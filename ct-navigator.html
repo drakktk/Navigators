@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1220"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>/*pwa-shim*/(function(){var K="nav-edits:"+location.pathname.split("/").pop();var sv=null;try{sv=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}var cur,base=null;Object.defineProperty(window,"APP_DATA",{configurable:true,get:function(){return cur},set:function(v){if(base===null){base=JSON.stringify(v,function(k,x){return k==="fmap"?undefined:x}).length;if(sv&&sv.base===base){cur=sv.data;return}if(sv){try{localStorage.setItem(K+".old",JSON.stringify(sv))}catch(e){}}}cur=v}});window.__pwaSaveEdits=function(){var d=JSON.stringify({base:base,data:cur},function(k,x){return k==="fmap"?undefined:x});localStorage.setItem(K,d)};window.__pwaResetEdits=function(){localStorage.removeItem(K);location.reload()};})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CT Navigator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;min-height:100vh;padding-bottom:60px}
+
+header{background:#161b22;border-bottom:1px solid #30363d;padding:14px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:#58a6ff;white-space:nowrap}
+header .sub{font-size:11px;color:#8b949e;font-style:italic}
+.hdr-btns{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.hbtn{background:none;border:1px solid #30363d;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.hbtn:hover{color:#e6edf3;border-color:#58a6ff}
+.hbtn.active{border-color:#58a6ff;color:#58a6ff;background:#0e1d30}
+.hbtn.save{border-color:#7ec8a4;color:#7ec8a4}
+.hbtn.save:hover{background:#0d2019}
+.hbtn.danger{border-color:#f47c7c;color:#f47c7c}
+.hbtn.add{border-color:#7ec8a4;color:#7ec8a4}
+
+#breadcrumb{padding:8px 20px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b949e;min-height:30px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bc-active{color:#e6edf3}
+
+main{padding:0 20px}
+.step-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8b949e;margin:20px 0 9px}
+
+/* REGION TABS */
+.region-tabs{display:flex;gap:0;margin-bottom:0;border-bottom:1px solid #30363d}
+
+/* SEARCH */
+#search-wrap{position:relative;padding:10px 20px 0;max-width:520px}
+#search-input{width:100%;background:#161b22;border:1.5px solid #30363d;color:#e6edf3;border-radius:8px;padding:10px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;transition:border-color .15s}
+#search-input:focus{border-color:#58a6ff}
+#search-input::placeholder{color:#8b949e}
+#search-results{position:absolute;left:20px;right:20px;top:calc(100% + 4px);background:#161b22;border:1px solid #30363d;border-radius:8px;max-height:320px;overflow-y:auto;z-index:50;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#search-results.show{display:block}
+.sr-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid #ffffff08;display:flex;align-items:center;gap:9px}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover{background:#1c2330}
+.sr-name{font-size:13px;color:#e6edf3;font-weight:500}
+.sr-hint{font-size:11px;color:#8b949e;font-style:italic;margin-top:1px}
+.sr-region{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;flex-shrink:0;margin-left:auto}
+.sr-empty{padding:14px;font-size:12px;color:#8b949e;font-style:italic}
+.rtab{padding:8px 18px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:#8b949e;transition:color .15s,border-color .15s;user-select:none}
+.rtab:hover{color:#e6edf3}
+.rtab.active{color:#58a6ff;border-bottom-color:#58a6ff}
+.rtab.r-Brain{} .rtab.r-Chest{} .rtab.r-Abdomen{}
+
+/* DENSITY PILLS */
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:6px;border:1.5px solid transparent;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.03em;transition:transform .1s,box-shadow .15s,opacity .15s;user-select:none}
+.pill:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.pill.selected{box-shadow:0 0 0 2px #ffffff22,0 4px 14px rgba(0,0,0,.5)}
+.pill.inactive{opacity:.28;pointer-events:none}
+.pill .cnt{opacity:.6;font-size:10px}
+
+.dn-hyperdense{background:#2a1508;border-color:#ff9d5c;color:#ff9d5c}
+.dn-hypodense {background:#0e1a2a;border-color:#4a90d9;color:#4a90d9}
+.dn-isodense  {background:#0d2018;border-color:#7ec8a4;color:#7ec8a4}
+.dn-mixed     {background:#1e1008;border-color:#f7c948;color:#f7c948}
+.dn-enhancement{background:#1e0a2a;border-color:#c778dd;color:#c778dd}
+
+/* CONDITION CARDS */
+.cond-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-bottom:6px}
+.cond-card{background:#161b22;border:1.5px solid #30363d;border-radius:8px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.cond-card:hover{border-color:#58a6ff;background:#1c2330}
+.cond-card.selected{border-color:#58a6ff;background:#1c2330}
+.cond-name{font-size:13px;font-weight:500;color:#e6edf3;margin-bottom:3px;padding-right:24px}
+.cond-hint{font-size:11px;color:#8b949e;font-style:italic}
+.edit-btn{position:absolute;top:8px;right:8px;background:none;border:1px solid #30363d;color:#8b949e;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;font-family:'IBM Plex Mono',monospace;display:none}
+.edit-mode .cond-card:hover .edit-btn,.edit-mode .edit-btn{display:block}
+
+/* DETAIL */
+#detail{margin-top:18px;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;display:none}
+.det-hdr{padding:14px 20px;border-bottom:1px solid #30363d;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.det-title{font-size:15px;font-weight:600;color:#e6edf3}
+.det-sub{font-size:11px;color:#8b949e;font-style:italic;margin-top:2px}
+.det-region-badge{display:inline-block;padding:2px 9px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;margin-top:4px}
+.det-body{padding:16px 20px}
+
+/* CT FINDINGS TABLE */
+.ct-table{width:100%;border-collapse:collapse;margin-bottom:16px}
+.ct-table th{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8b949e;padding-bottom:8px;border-bottom:1px solid #30363d}
+.ct-table td{padding:9px 0;border-bottom:1px solid #ffffff08;font-size:13px;vertical-align:top}
+.ct-table td:first-child{font-family:'IBM Plex Mono',monospace;font-size:11px;width:110px;color:#8b949e;padding-right:12px;white-space:nowrap}
+.ct-table .hu-row td:first-child{color:#f7c948}
+.badge{display:inline-block;padding:2px 9px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600}
+.b-hyperdense{background:#2a1508;color:#ff9d5c}
+.b-hypodense{background:#0e1a2a;color:#4a90d9}
+.b-isodense{background:#0d2018;color:#7ec8a4}
+.b-mixed{background:#1e1008;color:#f7c948}
+.b-enhancement{background:#1e0a2a;color:#c778dd}
+.b-na{color:#ffffff20;font-size:11px;font-family:'IBM Plex Mono',monospace}
+.b-var{background:#1e1e1e;color:#8b949e}
+
+.det-note{font-size:12px;color:#8b949e;line-height:1.75;border-top:1px solid #30363d;padding-top:12px;margin-top:4px}
+.det-note strong{color:#e6edf3}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:12px;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;padding:22px}
+.modal-hdr{display:flex;align-items:center;margin-bottom:18px}
+.modal-title{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#58a6ff}
+.modal-close{margin-left:auto;background:none;border:none;color:#8b949e;font-size:20px;cursor:pointer;line-height:1;padding:0 4px}
+.lbl{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8b949e;margin-bottom:5px}
+.inp{width:100%;background:#1c2330;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:8px 12px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;margin-bottom:12px;outline:none}
+.inp:focus{border-color:#58a6ff}
+textarea.inp{resize:vertical;line-height:1.5}
+select.inp{font-family:'IBM Plex Mono',monospace;font-size:12px}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.field-grid .field-full{grid-column:1/-1}
+.modal-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btn-primary{flex:1;padding:9px 0;border-radius:6px;border:none;background:#58a6ff;color:#0d1117;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer;min-width:120px}
+.btn-del{padding:9px 14px;border-radius:6px;border:1px solid #f47c7c;background:none;color:#f47c7c;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer}
+.btn-cancel{padding:9px 14px;border-radius:6px;border:1px solid #30363d;background:none;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer}
+
+.toast{position:fixed;bottom:22px;right:22px;z-index:999;background:#1c2330;border:1px solid #7ec8a4;color:#7ec8a4;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 18px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:fadein .2s ease}
+.toast.err{border-color:#f47c7c;color:#f47c7c}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.foot{text-align:center;font-size:11px;color:#8b949e;font-style:italic;margin-top:36px}
+
+@media(max-width:500px){.field-grid{grid-template-columns:1fr}.modal-actions{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CT Navigator</h1>
+  <span class="sub">region → density → condition → CT findings</span>
+  <div class="hdr-btns">
+    <button class="hbtn add" id="btn-add" style="display:none" onclick="openNewCond()">⊕ Add Condition</button>
+    <button class="hbtn danger" id="btn-reset" style="display:none" onclick="resetDefaults()">↺ Defaults</button>
+    <button class="hbtn active" id="btn-edit" onclick="toggleEdit()">✎ Edit</button>
+    <button class="hbtn save" onclick="saveFile()">💾 Save File</button>
+    <button class="hbtn" onclick="resetNav()">↺ Reset</button>
+  </div>
+</header>
+
+<div id="breadcrumb"><span style="font-style:italic">Select a region to begin</span></div>
+<div id="search-wrap">
+  <input id="search-input" type="text" placeholder="🔍 Search a condition by name…" autocomplete="off" oninput="onSearchInput()" onfocus="onSearchInput()">
+  <div id="search-results"></div>
+</div>
+
+<main>
+  <!-- STEP 1: REGION -->
+  <div class="step-lbl">Step 1 — Select region</div>
+  <div class="region-tabs" id="region-tabs"></div>
+
+  <!-- STEP 2: DENSITY -->
+  <div id="step2" style="display:none">
+    <div class="step-lbl">Step 2 — CT density / finding on NCCT</div>
+    <div class="pill-row" id="density-row"></div>
+  </div>
+
+  <!-- STEP 3: CONDITIONS -->
+  <div id="step3" style="display:none">
+    <div class="step-lbl">Step 3 — Select condition</div>
+    <div class="cond-grid" id="cond-grid"></div>
+  </div>
+
+  <!-- DETAIL -->
+  <div id="detail">
+    <div class="det-hdr">
+      <div>
+        <div class="det-title" id="det-title"></div>
+        <div class="det-sub" id="det-sub"></div>
+        <div id="det-region-badge" class="det-region-badge"></div>
+      </div>
+      <button class="hbtn active" id="det-edit-btn" style="margin-left:auto;display:none" onclick="openEditCondCurrent()">✎ Edit</button>
+    </div>
+    <div class="det-body">
+      <table class="ct-table" id="ct-table"></table>
+      <div class="det-note" id="det-note"></div>
+    </div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<!-- CONDITION MODAL -->
+<div class="modal-overlay" id="cond-modal" style="display:none" onclick="overlayClose(event,'cond-modal')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title" id="cond-modal-title">New condition</span>
+      <button class="modal-close" onclick="closeModal('cond-modal')">✕</button>
+    </div>
+    <div class="field-grid">
+      <div class="field-full">
+        <label class="lbl">Condition name *</label>
+        <input class="inp" id="f-name" placeholder="e.g. Renal Infarct">
+      </div>
+      <div class="field-full">
+        <label class="lbl">Hint / subtype</label>
+        <input class="inp" id="f-hint" placeholder="e.g. Wedge-shaped hypodensity">
+      </div>
+      <div>
+        <label class="lbl">Region *</label>
+        <select class="inp" id="f-region">
+          <option value="Brain">Brain</option>
+          <option value="Chest">Chest</option>
+          <option value="Abdomen/Pelvis">Abdomen/Pelvis</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">NCCT density *</label>
+        <select class="inp" id="f-ncct-density">
+          <option value="hyperdense">Hyperdense</option>
+          <option value="hypodense">Hypodense</option>
+          <option value="isodense">Isodense</option>
+          <option value="mixed">Mixed</option>
+          <option value="enhancement">Enhancement</option>
+          <option value="variable">Variable</option>
+        </select>
+      </div>
+      <div class="field-full">
+        <label class="lbl">NCCT appearance</label>
+        <input class="inp" id="f-ncct" placeholder="e.g. Hyperdense in basal cisterns">
+      </div>
+      <div class="field-full">
+        <label class="lbl">CECT appearance</label>
+        <input class="inp" id="f-cect" placeholder="e.g. Ring enhancement, central necrosis">
+      </div>
+      <div class="field-full">
+        <label class="lbl">CTA / special phase</label>
+        <input class="inp" id="f-cta" placeholder="e.g. Filling defect in pulmonary artery">
+      </div>
+      <div>
+        <label class="lbl">Bone window</label>
+        <input class="inp" id="f-bone" placeholder="e.g. Skull fracture">
+      </div>
+      <div>
+        <label class="lbl">Lung window</label>
+        <input class="inp" id="f-lung" placeholder="e.g. Ground glass opacity">
+      </div>
+      <div class="field-full">
+        <label class="lbl">HU values (if relevant)</label>
+        <input class="inp" id="f-hu" placeholder="e.g. 50–80 HU (fresh blood)">
+      </div>
+      <div class="field-full" style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <input type="checkbox" id="f-enhancement" style="width:16px;height:16px;accent-color:#c778dd;cursor:pointer">
+        <label for="f-enhancement" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#c778dd;cursor:pointer">
+          Also appears under <strong>Enhancement</strong> (CECT enhancement pattern is a key diagnostic feature)
+        </label>
+      </div>
+      <div class="field-full">
+        <label class="lbl">Clinical pearl / note</label>
+        <textarea class="inp" id="f-note" rows="4" placeholder="Key CT findings, differentials, clinical pearls..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="f-save-btn" onclick="saveCond()">Add condition</button>
+      <button class="btn-del" id="f-del-btn" style="display:none" onclick="deleteCond()">Delete</button>
+      <button class="btn-cancel" onclick="closeModal('cond-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════════
+// APP_DATA — rewritten on Save File
+var APP_DATA = {"regions": ["Brain", "Chest", "Abdomen/Pelvis"], "conditions": [{"id": "b1", "region": "Brain", "name": "Acute Haemorrhage", "hint": "Intracerebral / subarachnoid", "ncct_density": "hyperdense", "ncct": "Hyperdense 50\u201380 HU. SAH: blood in basal cisterns/sulci", "cect": "No enhancement acutely", "cta": "Spot sign = active extravasation", "bone": "Skull fracture if traumatic", "lung": "\u2014", "hu": "50\u201380 HU", "note": "<strong>Key pearl:</strong> Hyperdense fresh blood on NCCT is the hallmark \u2014 protein in the clot. <strong>Spot sign</strong> on CTA = active arterial extravasation \u2192 predicts haematoma expansion, poor prognosis. SAH: Fisher/modified Fisher grade on NCCT predicts vasospasm risk. Thunderclap headache + negative NCCT \u2192 LP for xanthochromia.", "extra_densities": []}, {"id": "b2", "region": "Brain", "name": "Subacute Haemorrhage", "hint": "1\u20133 weeks \u2014 isodense phase", "ncct_density": "isodense", "ncct": "Isodense (1\u20133 wks) \u2192 hypodense (>3 wks). Clot density falls as it lyses", "cect": "Rim enhancement possible", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "30\u201360 HU (falling over days)", "note": "<strong>Key pearl:</strong> Isodense phase (approx 1\u20133 weeks) \u2014 the haematoma blends with brain and can be <em>missed</em> on NCCT. Clues: mass effect, effaced sulci, midline shift without visible lesion. Always check for subtle asymmetry. MRI is far more sensitive in this phase.", "extra_densities": []}, {"id": "b3", "region": "Brain", "name": "Chronic Subdural Haematoma", "hint": "Crescent-shaped, hypodense", "ncct_density": "hypodense", "ncct": "Crescent-shaped hypodense collection following brain contour. May have mixed density if rebleed", "cect": "Enhancing membrane", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "0\u201330 HU", "note": "<strong>Key pearl:</strong> Crescent shape follows brain surface (unlike epidural = biconvex). Hypodense (CSF-like) in chronic phase. <strong>Mixed density</strong> = acute-on-chronic rebleed. Bilateral chronic SDH: midline may appear falsely central \u2014 compare both hemispheres. Disproportionate mass effect in elderly.", "extra_densities": []}, {"id": "b4", "region": "Brain", "name": "Acute Ischaemic Stroke", "hint": "First 6 hours \u2014 subtle NCCT signs", "ncct_density": "hypodense", "ncct": "Early: hyperdense MCA sign, loss of grey-white differentiation, sulcal effacement. Established: hypodense vascular territory", "cect": "No enhancement acutely", "cta": "Vessel occlusion / filling defect at stroke site", "bone": "\u2014", "lung": "\u2014", "hu": "<30 HU (infarcted tissue)", "note": "<strong>Early NCCT signs:</strong> Hyperdense MCA/basilar sign (clot in vessel) \u2014 most specific. Loss of insular ribbon. Loss of grey-white differentiation in basal ganglia. Sulcal effacement. <strong>ASPECTS score</strong> on NCCT guides thrombolysis (\u22656 = eligible). CTA: identifies occlusion site and collaterals. Established infarct: well-defined hypodense territory matching a vascular distribution.", "extra_densities": []}, {"id": "b5", "region": "Brain", "name": "Brain Abscess", "hint": "Ring lesion \u2014 smooth thin wall", "ncct_density": "hypodense", "ncct": "Hypodense centre, isodense rim, surrounding hypodense oedema", "cect": "Smooth thin ring enhancement", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "0\u201320 HU (necrotic centre)", "note": "<strong>Key pearl:</strong> Smooth, thin, regular ring enhancement on CECT favours abscess over GBM (thick, irregular). Surrounding hypodense vasogenic oedema. Gas within lesion = gas-forming organism (Klebsiella). Multiloculated = pyogenic. Single large right lobe = consider amoebic. MRI with DWI is more specific \u2014 restricted diffusion inside cavity.", "extra_densities": ["enhancement"]}, {"id": "b6", "region": "Brain", "name": "GBM / High-grade Glioma", "hint": "Thick irregular ring, necrosis", "ncct_density": "mixed", "ncct": "Mixed density mass with hypodense necrosis and surrounding oedema", "cect": "Thick irregular ring enhancement with central necrosis", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "variable", "note": "<strong>Key pearl:</strong> Thick, nodular, irregular ring enhancement (vs thin smooth ring of abscess). Central hypodense necrosis. Surrounding extensive vasogenic oedema (finger-like, white matter). Crossing corpus callosum = butterfly glioma. Cannot reliably distinguish from single metastasis on CT \u2014 MRI + DWI + perfusion needed.", "extra_densities": ["enhancement"]}, {"id": "b7", "region": "Brain", "name": "Brain Metastasis", "hint": "Multiple, grey-white junction", "ncct_density": "isodense", "ncct": "Isodense or hypodense. Hyperdense if haemorrhagic (melanoma, RCC)", "cect": "Solid or ring enhancement at grey-white junction", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "variable", "note": "<strong>Key pearl:</strong> Multiple lesions at grey-white junction (watershed between grey and white matter) strongly favour metastases. Disproportionate surrounding oedema relative to lesion size. Hyperdense on NCCT \u2192 haemorrhagic mets: melanoma, RCC, choriocarcinoma, thyroid. Single lesion: MRI needed to distinguish from abscess, GBM, or primary tumour.", "extra_densities": ["enhancement"]}, {"id": "b8", "region": "Brain", "name": "Meningioma", "hint": "Extra-axial, calcified, dural-based", "ncct_density": "isodense", "ncct": "Isodense/hyperdense. Calcification common. Extra-axial with CSF cleft", "cect": "Intense homogeneous enhancement + dural tail", "cta": "\u2014", "bone": "Adjacent hyperostosis of calvarium", "lung": "\u2014", "hu": "35\u201350 HU (NCCT)", "note": "<strong>Key pearl:</strong> Slightly hyperdense on NCCT (vs normal brain). Intense, homogeneous enhancement on CECT \u2014 helpful distinguishing feature. Dural tail sign. Bone window: adjacent hyperostosis (reactive bone thickening) is specific for meningioma. Extra-axial location: CSF cleft between mass and cortex, white matter buckling inward.", "extra_densities": ["enhancement"]}, {"id": "b9", "region": "Brain", "name": "Subarachnoid Haemorrhage", "hint": "Blood in basal cisterns and sulci", "ncct_density": "hyperdense", "ncct": "Hyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect": "\u2014", "cta": "Aneurysm detection (sensitivity >95%)", "bone": "\u2014", "lung": "\u2014", "hu": "50\u201380 HU", "note": "<strong>Key pearl:</strong> Thunderclap headache \u2192 NCCT first. Modified Fisher grade predicts vasospasm. <strong>CTA immediately</strong> for aneurysm (sensitivity >95% for >3mm). If NCCT negative and high suspicion \u2192 LP for xanthochromia (peaks at 12h, persists 2 weeks). Aneurysm location: AComm (most common), MCA bifurcation, PComm (CN III palsy).", "extra_densities": []}, {"id": "b10", "region": "Brain", "name": "Extradural Haematoma", "hint": "Biconvex, lens-shaped \u2014 temporal", "ncct_density": "hyperdense", "ncct": "Biconvex (lens-shaped) hyperdense collection \u2014 does not cross sutures", "cect": "\u2014", "cta": "\u2014", "bone": "Adjacent temporal skull fracture", "lung": "\u2014", "hu": "50\u201380 HU", "note": "<strong>Key pearl:</strong> Biconvex shape because blood strips dura from inner table \u2014 limited by sutures (unlike SDH which is crescent). Usually from middle meningeal artery (temporal blow). Lucid interval: transient LOC \u2192 recovery \u2192 rapid deterioration. Bone window: ipsilateral temporal fracture in majority. Neurosurgical emergency \u2014 rapid decompression.", "extra_densities": []}, {"id": "b11", "region": "Brain", "name": "Hydrocephalus", "hint": "Dilated ventricles \u00b1 periventricular lucency", "ncct_density": "hypodense", "ncct": "Dilated ventricles (CSF density). Periventricular hypodensity = active transependymal flow", "cect": "\u2014", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "~0 HU (CSF)", "note": "<strong>Obstructive:</strong> Ventricles dilated proximal to block, normal distal (find the obstruction level). <strong>Communicating:</strong> All ventricles dilated. <strong>Active:</strong> Periventricular low density = transependymal CSF flow (raised ICP). <strong>Ex vacuo:</strong> Dilated ventricles + enlarged sulci = cerebral atrophy (not raised ICP). NPH: triad of gait apraxia, incontinence, dementia \u2014 disproportionately dilated ventricles vs sulci.", "extra_densities": []}, {"id": "b12", "region": "Brain", "name": "Meningitis", "hint": "Often normal NCCT \u2014 CT excludes mass effect before LP", "ncct_density": "isodense", "ncct": "Frequently normal. Sulcal effacement, mild ventricular narrowing if raised ICP", "cect": "Leptomeningeal (pial/sulcal) or pachymeningeal (dural) enhancement", "cta": "\u2014", "bone": "Mastoiditis/sinusitis as source if bacterial", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> NCCT's main role is <em>not</em> diagnosis \u2014 it excludes mass lesion/raised ICP/herniation risk before LP (per IDSA criteria: immunocompromise, prior CNS disease, new seizure, papilloedema, altered consciousness, focal deficit). <strong>Leptomeningeal enhancement</strong> (follows pial surface into sulci) on CECT suggests bacterial/pyogenic meningitis but is often absent early \u2014 a normal CT does NOT exclude meningitis. <strong>Pachymeningeal</strong> (dural, does not follow sulci) enhancement suggests low-pressure headache, post-surgical, or TB. Complications to actively search for: hydrocephalus (basal exudates obstructing CSF flow, esp. TB), subdural empyema, venous sinus thrombosis, cerebral infarction (vasculitis/vasospasm). Do not delay antibiotics for imaging if LP contraindication unclear \u2014 blood cultures + empirical therapy first.", "extra_densities": ["enhancement"]}, {"id": "b13", "region": "Brain", "name": "Encephalitis (HSV)", "hint": "Temporal/insular hypodensity \u2014 CT often insensitive early", "ncct_density": "hypodense", "ncct": "Often normal in first 3\u20135 days. Later: hypodensity in medial temporal lobe, insula, cingulate gyrus \u00b1 petechial haemorrhage", "cect": "Gyral enhancement in affected regions (variable, often absent early)", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> NCCT is <strong>insensitive early</strong> \u2014 can be normal in the first 3\u20135 days despite fulminant HSV encephalitis. <strong>MRI with DWI is the modality of choice</strong> (restricted diffusion in temporal lobe/insula precedes CT changes by days) \u2014 do not let a normal CT delay empirical IV aciclovir in a compatible clinical picture (fever, altered mentation, focal seizures, personality change). Classic distribution: unilateral or asymmetric bilateral medial temporal lobe, insular cortex, inferior frontal lobe, cingulate gyrus \u2014 limbic system predilection. Petechial haemorrhage within affected cortex is a late but fairly specific sign. Mass effect can develop rapidly with life-threatening oedema. CSF PCR is the diagnostic gold standard \u2014 send even if imaging is unremarkable.", "extra_densities": ["enhancement"]}, {"id": "b14", "region": "Brain", "name": "Cerebral Venous Sinus Thrombosis", "hint": "Dense triangle / empty delta / cord sign", "ncct_density": "hyperdense", "ncct": "Dense triangle sign (hyperdense clot in sinus on axial), cord sign (hyperdense cortical vein), \u00b1 venous infarct \u2014 often haemorrhagic and not confined to an arterial territory", "cect": "Empty delta sign \u2014 filling defect (non-enhancing thrombus) within enhancing sinus wall on CT venography", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Easily missed \u2014 maintain high suspicion in postpartum, OCP use, thrombophilia, dehydration, malignancy, or mastoiditis/sinusitis (septic thrombosis) with headache \u00b1 seizure \u00b1 focal deficit not fitting an arterial territory. <strong>Dense triangle sign</strong>: acute thrombus hyperdense on NCCT within superior sagittal sinus. <strong>Empty delta sign</strong>: on CECT/CTV, triangular filling defect (thrombus) surrounded by enhancing collateral venous channels/dural wall \u2014 diagnostic. <strong>Cord sign</strong>: hyperdense thrombosed cortical vein. Venous infarcts are characteristically <strong>haemorrhagic</strong> and cross arterial boundaries (parasagittal for SSS, temporal lobe for transverse/sigmoid). <strong>CT/MR venography is required</strong> for definitive diagnosis \u2014 NCCT alone misses up to 30%. Treatment: therapeutic anticoagulation even in the presence of haemorrhagic venous infarct.", "extra_densities": ["enhancement"]}, {"id": "b15", "region": "Brain", "name": "Diffuse Axonal Injury / Cerebral Oedema", "hint": "Grey-white blurring, petechial haemorrhages, sulcal effacement", "ncct_density": "mixed", "ncct": "DAI: often subtle/normal acutely \u2014 punctate haemorrhages at grey-white junction, corpus callosum, dorsolateral midbrain. Diffuse oedema: loss of grey-white differentiation, sulcal/cisternal effacement, 'reversal sign' in severe hypoxic injury", "cect": "Not routinely indicated", "cta": "\u2014", "bone": "Associated skull fracture pattern supports high-energy mechanism", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>DAI is a clinical-radiological mismatch classic</strong> \u2014 severe impairment of consciousness with a disproportionately unremarkable NCCT. CT is insensitive (detects only the haemorrhagic minority); <strong>MRI (SWI/GRE, DWI)</strong> is far more sensitive for the non-haemorrhagic majority of axonal shear injury. Grading (Adams): Grade I \u2014 grey-white junction; Grade II \u2014 + corpus callosum; Grade III \u2014 + dorsolateral brainstem (worst prognosis). <strong>Diffuse cerebral oedema</strong> (post-arrest hypoxic-ischaemic injury, fulminant hepatic failure, malignant MCA infarct): loss of grey-white differentiation, effacement of sulci/basal cisterns, 'reversal sign' (grey matter appears hypodense relative to white matter) \u2014 poor prognostic sign post-cardiac arrest. Malignant MCA syndrome: >50% MCA territory hypodensity within 6h \u2014 consider decompressive hemicraniectomy.", "extra_densities": []}, {"id": "b16", "region": "Brain", "name": "Ventriculitis / Subdural Empyema", "hint": "Ependymal enhancement; extra-axial rim-enhancing collection", "ncct_density": "hypodense", "ncct": "Ventriculitis: debris/fluid level in dependent ventricle, mild ventricular dilatation. Empyema: crescentic/lentiform extra-axial hypodense collection", "cect": "Ventriculitis: ependymal (periventricular) enhancement. Empyema: rim enhancement of collection \u00b1 adjacent cortical vein thrombosis/venous infarct", "cta": "\u2014", "bone": "Adjacent sinusitis/mastoiditis/osteomyelitis as source", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Both represent <strong>direct extension</strong> of untreated/inadequately treated meningitis, sinusitis, mastoiditis, or post-neurosurgical infection \u2014 neurosurgical emergencies. <strong>Ventriculitis:</strong> ependymal enhancement lining the ventricle \u00b1 debris-fluid level (pus layering dependently) \u00b1 hydrocephalus from ependymal scarring/aqueductal obstruction. <strong>Subdural empyema:</strong> crescentic extra-axial collection with rim enhancement, mass effect disproportionate to collection size, often with adjacent cortical vein thrombosis or venous infarction \u2014 differentiate from sterile subdural effusion (no/minimal enhancement) or chronic SDH (well-defined, no enhancing rim, no acute inflammatory picture). Rapid clinical deterioration is typical; management is urgent surgical drainage + broad-spectrum antibiotics, not antibiotics alone.", "extra_densities": ["enhancement"]}, {"id": "c1", "region": "Chest", "name": "Pulmonary Embolism", "hint": "Filling defect in pulmonary artery", "ncct_density": "hypodense", "ncct": "Hampton's hump (wedge infarct), Westermark sign (oligaemia)", "cect": "Filling defect in opacified pulmonary artery (CTPA protocol)", "cta": "Central saddle embolus or segmental/subsegmental filling defects", "bone": "\u2014", "lung": "Peripheral wedge-shaped infarct, pleural effusion", "hu": "\u2014", "note": "<strong>CTPA</strong> (CTA with pulmonary protocol) is gold standard. Filling defect in enhanced PA = thrombus. <strong>Saddle embolus</strong>: straddles main PA bifurcation. <strong>RV:LV ratio >1</strong> on axial = RV strain \u2192 massive/submassive PE \u2192 systemic thrombolysis consideration. Lung window: Hampton's hump (pleural-based wedge opacity), Westermark sign (focal oligaemia). Wells score + D-dimer guide CT ordering.", "extra_densities": ["enhancement"]}, {"id": "c2", "region": "Chest", "name": "Pneumonia / Consolidation", "hint": "Lobar or segmental opacity", "ncct_density": "hyperdense", "ncct": "Lobar/segmental hyperdense consolidation with air bronchograms", "cect": "Enhancing consolidated lung parenchyma", "cta": "\u2014", "bone": "\u2014", "lung": "Consolidation + air bronchograms. GGO in atypical/viral", "hu": ">\u2212100 HU (consolidated lung)", "note": "<strong>Lung window is key.</strong> Consolidation = complete air-space opacification, air bronchograms (patent bronchi within dense lung). <strong>GGO (ground glass opacity)</strong> = partial filling \u2014 atypical, viral (COVID-19, PCP), early oedema. Lobar = bacterial. Bilateral GGO = atypical/viral/pulmonary oedema/PCP. CECT: enhancing consolidated lung, non-enhancing necrotic areas = necrotising pneumonia.", "extra_densities": []}, {"id": "c3", "region": "Chest", "name": "Lung Abscess", "hint": "Thick-walled cavity with air-fluid level", "ncct_density": "mixed", "ncct": "Thick-walled cavitary lesion, air-fluid level inside", "cect": "Rim enhancement of thick wall, non-enhancing necrotic centre", "cta": "\u2014", "bone": "\u2014", "lung": "Thick-walled cavity with air-fluid level, surrounding consolidation", "hu": "variable", "note": "<strong>Key pearl:</strong> Lung window: thick-walled cavity with air-fluid level. Compare with empyema: abscess is <em>round</em>, crosses fissures; empyema is <em>lenticular</em>, compresses lung, split pleura sign on CECT (enhancing visceral + parietal pleura). Location: posterior segments (aspiration). Causative organisms: mixed anaerobes, Klebsiella (diabetics), Staph aureus (haematogenous).", "extra_densities": ["enhancement"]}, {"id": "c4", "region": "Chest", "name": "Pleural Effusion", "hint": "Dependent fluid, meniscus sign", "ncct_density": "hypodense", "ncct": "Dependent homogeneous hypodense opacity with meniscus. HU helps characterise", "cect": "Enhancing pleural thickening = exudate/empyema (split pleura sign)", "cta": "\u2014", "bone": "\u2014", "lung": "Meniscus sign, dependent opacity, atelectasis of adjacent lung", "hu": "0\u201315 HU (transudate), >15 HU (exudate), 35\u201370 HU (haemothorax)", "note": "<strong>HU characterisation:</strong> Transudate \u2248 water density (0\u201315 HU). Exudate/empyema: higher HU, loculations. Haemothorax: 35\u201370 HU. <strong>Split pleura sign</strong> on CECT: enhancing visceral and parietal pleura separated by fluid = empyema \u2192 drainage needed. <strong>Loculated</strong> effusion: does not shift with position. Lung window: ipsilateral atelectasis, contralateral mediastinal shift if large.", "extra_densities": []}, {"id": "c5", "region": "Chest", "name": "Pneumothorax", "hint": "Air in pleural space, absent lung markings", "ncct_density": "hypodense", "ncct": "Hypodense pleural air with visible lung edge (visceral pleural line)", "cect": "\u2014", "cta": "\u2014", "bone": "\u2014", "lung": "Sharp visceral pleural line with absent lung markings peripheral to it", "hu": "\u22121000 HU (air)", "note": "<strong>Key pearl:</strong> CT far more sensitive than CXR (especially supine patients). Lung window: sharp visceral pleural line, absent lung markings beyond. <strong>Tension PTX:</strong> mediastinal shift away, ipsilateral diaphragm depression, contralateral venous engorgement \u2014 clinical emergency, decompress before CT if suspected. Occult PTX on trauma CT: if ventilating, observe; if going to theatre/intubated \u2192 drain.", "extra_densities": []}, {"id": "c6", "region": "Chest", "name": "Aortic Dissection", "hint": "Intimal flap, true vs false lumen", "ncct_density": "hyperdense", "ncct": "Hyperdense intramural haematoma or intimal flap. Widened mediastinum", "cect": "Intimal flap with differential enhancement of true and false lumen", "cta": "Full extent, branch vessel involvement, true vs false lumen", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>NCCT:</strong> Hyperdense crescentic intramural haematoma (no flap visible \u2014 variant). <strong>CTA:</strong> Intimal flap. True lumen: smaller, anterolateral, enhances early. False lumen: larger, posterolateral, delayed/no enhancement, may thrombose (good prognostic sign). <strong>Stanford A</strong> (involves ascending aorta) = surgical emergency. <strong>Stanford B</strong> = medical unless complicated (malperfusion, rupture) \u2192 TEVAR.", "extra_densities": ["enhancement"]}, {"id": "c7", "region": "Chest", "name": "Lung Carcinoma", "hint": "Spiculated mass, hilar adenopathy", "ncct_density": "isodense", "ncct": "Spiculated or lobulated pulmonary mass, isodense soft tissue", "cect": "Heterogeneous enhancement. Mediastinal/hilar nodal involvement", "cta": "Vascular invasion assessment", "bone": "Rib/vertebral destruction if chest wall invasion", "lung": "Spiculated margins, satellite nodules, cavitation, post-obstructive collapse", "hu": "20\u201340 HU (soft tissue)", "note": "<strong>Lung window features of malignancy:</strong> Spiculation (corona radiata), pleural tethering, satellite nodules, cavitation (squamous cell). Central mass: hilar enlargement, post-obstructive collapse/consolidation. <strong>Staging on same CT:</strong> Mediastinal nodes (N2/N3), pleural effusion (M1a), adrenal/liver/bone mets (M1b). Bone window for rib/vertebral invasion. CT-guided biopsy for peripheral lesions.", "extra_densities": ["enhancement"]}, {"id": "c8", "region": "Chest", "name": "Pulmonary Fibrosis (ILD)", "hint": "Bilateral basal reticulation, honeycombing", "ncct_density": "mixed", "ncct": "\u2014", "cect": "\u2014", "cta": "\u2014", "bone": "\u2014", "lung": "Reticulation, honeycombing, traction bronchiectasis, GGO \u2014 bilateral, basal, subpleural", "hu": "\u2014", "note": "<strong>HRCT (thin-slice) is the diagnostic tool.</strong> <strong>UIP pattern (IPF):</strong> Bilateral basal subpleural honeycombing \u00b1 traction bronchiectasis \u00b1 GGO. <strong>NSIP:</strong> Bilateral GGO + reticulation, subpleural sparing \u2014 more symmetric. <strong>COP:</strong> Peribronchovascular consolidation, migratory. <strong>Hypersensitivity pneumonitis:</strong> Upper/mid predominant, mosaic attenuation. Pattern determines diagnosis \u2014 multidisciplinary discussion (radiologist + pulmonologist + pathologist).", "extra_densities": []}, {"id": "c9", "region": "Chest", "name": "Pericardial Effusion", "hint": "Fluid surrounding heart", "ncct_density": "hypodense", "ncct": "Hypodense fluid in pericardial space surrounding heart", "cect": "Enhancing pericardium if pericarditis. RV collapse if tamponade", "cta": "\u2014", "bone": "\u2014", "lung": "Enlarged cardiac silhouette. Bilateral pleural effusions", "hu": "0\u201320 HU (transudate), 35\u201370 HU (haemopericardium)", "note": "<strong>HU characterisation:</strong> Simple transudate \u2248 0 HU. Haemopericardium (trauma, aortic rupture): 35\u201370 HU. <strong>Tamponade physiology on CECT:</strong> RV free wall collapse, dilated IVC, hepatic venous distension, interventricular septum bowing left. Lung window: enlarged cardiac silhouette, bilateral effusions. Pericarditis: CECT shows enhancing, thickened pericardium.", "extra_densities": []}, {"id": "c10", "region": "Chest", "name": "Mediastinal Mass", "hint": "Anterior / middle / posterior compartment", "ncct_density": "isodense", "ncct": "Soft tissue density mass in mediastinum displacing adjacent structures", "cect": "Variable enhancement \u2014 characterises lesion type", "cta": "Vascular involvement", "bone": "\u2014", "lung": "Tracheal deviation, SVC compression", "hu": "variable", "note": "<strong>Anterior (4 T's):</strong> Thymoma (most common adult anterior), Teratoma/GCT (fat + calcium = teratoma), Thyroid (retrosternal, iodine-dense), Terrible lymphoma. <strong>Middle:</strong> Lymphoma, bronchogenic cyst (water density, no enhancement), vascular. <strong>Posterior (neurogenic):</strong> Schwannoma, neurofibroma, paraganglion tumour. CECT: calcification (teratoma), fat (lipoma/mature teratoma), homogeneous (lymphoma), cystic (bronchogenic cyst).", "extra_densities": ["enhancement"]}, {"id": "c11", "region": "Chest", "name": "Pulmonary Tuberculosis", "hint": "Primary, reactivation, miliary patterns differ", "ncct_density": "mixed", "ncct": "\u2014", "cect": "\u2014", "cta": "\u2014", "bone": "Vertebral destruction if Pott's disease coexists", "lung": "Primary: Ghon focus + hilar/mediastinal LAD (calcified = Ranke complex). Reactivation: apical/posterior upper lobe cavitation, tree-in-bud nodularity, fibrosis. Miliary: innumerable 1\u20133mm random nodules", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>Primary TB</strong>: Ghon focus (peripheral parenchymal nodule) + ipsilateral hilar/mediastinal lymphadenopathy \u2014 nodes often show central low-attenuation necrosis with rim enhancement on CECT (highly suggestive of TB over lymphoma/sarcoid). <strong>Post-primary/reactivation TB</strong>: apical/posterior segment upper lobe or superior segment lower lobe cavitary disease, thick or thin-walled cavities, satellite tree-in-bud nodules (endobronchial spread) \u2014 tree-in-bud strongly suggests active infectious process. <strong>Miliary TB</strong>: innumerable 1\u20133mm nodules randomly distributed throughout both lungs (haematogenous spread) \u2014 also screen for hepatosplenic and adrenal involvement. Calcified granuloma/Ranke complex = healed primary infection. Always correlate with sputum AFB/GeneXpert; imaging pattern alone is not diagnostic.", "extra_densities": ["enhancement"]}, {"id": "c12", "region": "Chest", "name": "ARDS", "hint": "Bilateral diffuse GGO/consolidation \u2014 non-cardiogenic", "ncct_density": "mixed", "ncct": "\u2014", "cect": "\u2014", "cta": "\u2014", "bone": "\u2014", "lung": "Bilateral, often gravity-dependent, diffuse GGO and consolidation with air bronchograms; relative sparing may occur in non-dependent lung early", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Diagnosis is clinical (Berlin criteria: bilateral opacities within 1 week of insult, PaO2/FiO2 \u2264300 on PEEP \u22655, not fully explained by cardiac failure/fluid overload) \u2014 CT supports but does not replace this. <strong>Distinguishing from cardiogenic pulmonary oedema</strong>: ARDS tends to be more patchy/heterogeneous, gravity-dependent, with normal-to-small heart size and absent septal (Kerley B) lines/pleural effusions being less prominent proportionally; cardiogenic oedema shows symmetric perihilar batwing pattern, cardiomegaly, septal thickening, pleural effusions. CT evolution: exudative phase (diffuse GGO/consolidation) \u2192 fibroproliferative phase (reticulation, traction bronchiectasis, architectural distortion) if prolonged/ventilator-associated injury. Barotrauma complications to actively check for: pneumothorax, pneumomediastinum, subcutaneous emphysema in ventilated patients.", "extra_densities": []}, {"id": "c13", "region": "Chest", "name": "Cardiogenic Pulmonary Oedema", "hint": "Perihilar batwing, septal lines, cardiomegaly", "ncct_density": "mixed", "ncct": "\u2014", "cect": "\u2014", "cta": "\u2014", "bone": "\u2014", "lung": "Symmetric perihilar/central GGO (\"batwing\"), interlobular septal thickening (Kerley B lines), peribronchovascular cuffing, bilateral pleural effusions", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Cardiomegaly + bilateral symmetric perihilar GGO/consolidation (\"batwing/bat's wing\" distribution) + smooth interlobular septal thickening + bilateral pleural effusions (often right > left) \u2014 the constellation is fairly specific for hydrostatic (cardiogenic) oedema vs ARDS. Progression: interstitial oedema (septal lines, peribronchovascular cuffing, subpleural interstitial thickening) \u2192 alveolar oedema (central GGO/consolidation) as hydrostatic pressure rises. Flash pulmonary oedema (e.g., hypertensive emergency, papillary muscle rupture, severe AS) can show asymmetric/unilateral (often right upper lobe) distribution \u2014 a recognised diagnostic pitfall, mimicking pneumonia. Correlate with BNP/NT-proBNP and echo (LV function, valvular disease) \u2014 imaging alone cannot distinguish cardiogenic from volume-overload non-cardiogenic causes (renal failure).", "extra_densities": []}, {"id": "c14", "region": "Chest", "name": "COPD / Emphysema", "hint": "Low attenuation destruction \u2014 centrilobular vs panlobular", "ncct_density": "hypodense", "ncct": "\u2014", "cect": "\u2014", "cta": "\u2014", "bone": "Barrel chest, flattened diaphragms", "lung": "Low-attenuation areas without visible walls; centrilobular (upper zone predominant, smoking-related) vs panlobular (lower zone, alpha-1-antitrypsin deficiency) vs paraseptal (subpleural, bulla formation, pneumothorax risk)", "hu": "<-950 HU threshold commonly used for emphysema quantification", "note": "<strong>Key pearl:</strong> <strong>Centrilobular emphysema</strong>: upper lobe predominant, focal low-attenuation areas around centrilobular core (destroyed respiratory bronchioles) \u2014 classic smoking-related pattern. <strong>Panlobular emphysema</strong>: diffuse, lower lobe predominant, uniform destruction of the whole secondary pulmonary lobule \u2014 think alpha-1-antitrypsin deficiency, especially in a young or non-smoking patient with basal-predominant disease (also check for co-existing bronchiectasis and liver disease). <strong>Paraseptal emphysema</strong>: subpleural distribution, may coalesce into bullae \u2014 risk factor for spontaneous pneumothorax in young thin patients. Bullae >1cm with thin (<1mm) wall favour emphysematous bulla over cyst/cavity. Quantitative CT (% low-attenuation lung <-950HU) used for lung volume reduction surgery/bronchoscopic valve candidacy assessment. Always screen for co-existing lung cancer given shared risk factor.", "extra_densities": []}, {"id": "c15", "region": "Chest", "name": "Bronchiectasis", "hint": "Signet ring sign, tram-tracking, lack of tapering", "ncct_density": "mixed", "ncct": "\u2014", "cect": "\u2014", "cta": "\u2014", "bone": "\u2014", "lung": "Dilated bronchi with bronchoarterial ratio >1 (signet ring sign), lack of normal tapering, bronchial wall thickening, mucus plugging (tree-in-bud/finger-in-glove), cystic clusters in severe disease", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Diagnostic criteria on HRCT: internal bronchial lumen diameter greater than adjacent pulmonary artery (<strong>signet ring sign</strong>, bronchoarterial ratio >1), lack of bronchial tapering toward periphery, and bronchi visible within 1cm of pleura. Morphological classification: cylindrical (mild, uniform dilation) \u2192 varicose (irregular, beaded) \u2192 cystic (severe, string-of-cysts/grape-cluster). <strong>Distribution clues to aetiology</strong>: upper lobe = cystic fibrosis, TB sequelae, ABPA (central bronchiectasis with mucus plugging \u2014 \"finger-in-glove\" sign, especially in asthmatics); lower lobe = chronic aspiration, post-infective, immunodeficiency; middle lobe/lingula predominant with nodules = non-tuberculous mycobacteria (\"Lady Windermere syndrome\"); situs inversus + bronchiectasis + sinusitis = primary ciliary dyskinesia (Kartagener). Mucus-filled dilated bronchi appear as branching tubular/nodular opacities (\"finger-in-glove\" or tree-in-bud) \u2014 a treatable, infection-driven finding worth flagging separately from fixed structural disease.", "extra_densities": []}, {"id": "c16", "region": "Chest", "name": "Solitary Pulmonary Nodule", "hint": "Fleischner criteria guide follow-up by size/risk", "ncct_density": "isodense", "ncct": "Solid, part-solid, or pure ground-glass nodule <3cm surrounded by normal lung", "cect": "Enhancement >15 HU on dedicated nodule protocol suggests malignancy (historic technique, largely superseded by PET/growth assessment)", "cta": "\u2014", "bone": "\u2014", "lung": "Assess margins (smooth = benign favour; spiculated/lobulated = malignant favour), internal characteristics (fat = hamartoma; popcorn/central/laminated calcification = benign; eccentric/stippled calcification = indeterminate), and growth on serial imaging (volume doubling time)", "hu": "Fat-containing (hamartoma) typically -40 to -120 HU", "note": "<strong>Key pearl:</strong> <strong>Fleischner Society guidelines</strong> stratify follow-up by nodule type, size, and patient risk factors \u2014 solid nodules <6mm in low-risk patients often need no follow-up; \u22658mm or high-risk warrants CT at 3 months \u00b1 PET/biopsy. <strong>Part-solid nodules</strong> carry the highest malignancy risk per unit size (persistent solid component after antibiotic trial/interval scan is concerning for adenocarcinoma spectrum \u2014 AIS/MIA/invasive adenocarcinoma). <strong>Pure ground-glass nodules</strong> that persist >3 months should be followed long-term (can represent slow-growing AIS). <strong>Benign calcification patterns</strong>: central, diffuse solid, laminated, popcorn (hamartoma \u2014 combine with fat = essentially diagnostic). <strong>Concerning features</strong>: spiculated margins (corona radiata), lobulated contour, size >8mm, upper lobe location, part-solid morphology, interval growth. Prior imaging comparison is critical \u2014 stability over 2 years for solid nodules traditionally implied benignity, though this is now considered less reliable for subsolid nodules.", "extra_densities": ["enhancement"]}, {"id": "c17", "region": "Chest", "name": "Empyema", "hint": "Lentiform, split pleura sign, does not shift with position", "ncct_density": "hypodense", "ncct": "Lentiform (biconvex) pleural fluid collection compressing adjacent lung, loculated", "cect": "Split pleura sign \u2014 enhancing thickened visceral and parietal pleura separated by non-enhancing fluid", "cta": "\u2014", "bone": "Rib destruction/periostitis if chronic (empyema necessitans)", "lung": "Compressed adjacent lung parenchyma, adjacent consolidation, air-fluid level if gas-forming organism or bronchopleural fistula", "hu": "Variable, often higher than simple transudate; gas locules suggest anaerobic infection or fistula", "note": "<strong>Key pearl:</strong> Empyema is a discrete surgical entity distinct from simple parapneumonic effusion \u2014 recognising it changes management from antibiotics alone to drainage. <strong>Split pleura sign</strong> on CECT (thickened, enhancing visceral and parietal pleural layers separated by fluid) is the key distinguishing feature from a peripheral lung abscess. <strong>Shape</strong>: lentiform/biconvex, does not conform to lung fissures the way an abscess can, and typically does not shift freely with patient position (loculated) unlike simple effusion. <strong>Extrapleural fat sign</strong>: increased density of extrapleural fat adjacent to the collection, a chronic empyema marker. Gas within the collection in the absence of prior intervention suggests either a gas-forming organism or a bronchopleural fistula \u2014 actively look for a fistulous tract. Light's criteria (pleural fluid LDH/protein ratios) remain the biochemical gold standard for exudate/empyema definition; imaging guides the drainage approach (pigtail catheter vs surgical VATS decortication) based on loculation complexity.", "extra_densities": ["enhancement"]}, {"id": "c18", "region": "Chest", "name": "Sarcoidosis", "hint": "Bilateral hilar/mediastinal LAD, perilymphatic nodules", "ncct_density": "isodense", "ncct": "\u2014", "cect": "Enlarged, often symmetric, non-necrotic mediastinal/hilar nodes (may calcify \u2014 \"eggshell\" pattern with chronicity)", "cta": "\u2014", "bone": "Lytic lesions in phalanges (lace-like pattern) in chronic disease \u2014 uncommon on routine chest CT", "lung": "Bilateral hilar and right paratracheal lymphadenopathy (1-2-3 sign/Garland triad), perilymphatic micronodules along bronchovascular bundles/fissures/subpleural regions, upper-lobe predominant fibrosis in advanced disease (Scadding stage IV)", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>Scadding staging</strong> (still clinically useful despite being CXR-derived): 0 = normal, I = bilateral hilar lymphadenopathy (BHL) alone, II = BHL + parenchymal disease, III = parenchymal disease alone, IV = fibrosis. <strong>Perilymphatic nodule distribution</strong> (along bronchovascular bundles, interlobular septa, subpleural/fissural surfaces) is the key HRCT differentiator from miliary TB (random) or metastases (random/vascular). Nodules may coalesce into larger masses mimicking malignancy (\"galaxy sign\" \u2014 central confluent nodule with satellite micronodules radiating outward \u2014 highly suggestive of sarcoid). Symmetric, non-necrotic, well-defined mediastinal/hilar nodes (vs necrotic/matted nodes of TB or lymphoma) \u2014 though can calcify in an \"eggshell\" pattern with chronicity (also seen in silicosis). Fibrotic stage: upper-lobe, perihilar fibrotic masses with traction bronchiectasis, conglomerate masses, and volume loss \u2014 mimics TB scarring. Diagnosis requires tissue (non-caseating granulomas) + exclusion of other granulomatous disease \u2014 imaging pattern is supportive, not definitive.", "extra_densities": ["enhancement"]}, {"id": "c19", "region": "Chest", "name": "Thoracic Aortic Aneurysm", "hint": "Dilated aorta >4cm ascending / >3.5cm descending", "ncct_density": "isodense", "ncct": "Dilated aortic contour; mural thrombus may be isodense to lumen without contrast \u2014 easily missed on NCCT alone", "cect": "Fusiform or saccular dilatation, mural thrombus (non-enhancing crescent), assess for periaortic haematoma (rupture/leak)", "cta": "Precise diameter measurement, extent, relationship to great vessels/coronary ostia for surgical planning", "bone": "Vertebral body erosion with chronic large aneurysms", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Normal thresholds: ascending aorta <3.7cm (age/BSA-dependent), descending thoracic <2.5\u20133cm. Surgical/intervention thresholds: ascending \u22655.5cm (\u22655cm if bicuspid valve, connective tissue disease, or rapid growth >0.5cm/year lowers threshold further, e.g. Marfan/Loeys-Dietz \u22654.5\u20135cm), descending/TEVAR candidacy generally \u22655.5\u20136cm. <strong>Rupture/impending rupture signs</strong>: periaortic/mediastinal haematoma, indistinct aortic wall, hyperdense crescent within thrombus (intramural haemorrhage), rapid interval growth. Distinguish from dissection (intimal flap, true/false lumen) \u2014 a TAA can coexist with or without dissection. Saccular morphology and rapid growth carry higher rupture risk than fusiform for a given diameter. Screen for coexisting AAA (concurrent aneurysmal disease is common) and connective tissue stigmata if young/family history positive.", "extra_densities": ["enhancement"]}, {"id": "c20", "region": "Chest", "name": "Oesophageal Rupture (Boerhaave Syndrome)", "hint": "Pneumomediastinum + left pleural effusion post-vomiting", "ncct_density": "mixed", "ncct": "Pneumomediastinum, extraluminal oral contrast if given, mediastinal fluid/oesophageal wall thickening/discontinuity", "cect": "Mediastinal fluid collection, oesophageal wall enhancement defect at perforation site", "cta": "\u2014", "bone": "\u2014", "lung": "Left-sided (more common) pneumothorax and/or pleural effusion, subcutaneous emphysema tracking into neck/chest wall", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Classic trigger: forceful vomiting/retching (Mackler's triad: vomiting, chest pain, subcutaneous emphysema \u2014 present in a minority, so absence doesn't exclude). CT findings: <strong>pneumomediastinum</strong> (earliest and most sensitive sign), mediastinal widening/fluid, extraluminal contrast leak if oral water-soluble contrast administered (never barium \u2014 chemical mediastinitis risk), and left-sided pleural effusion/pneumothorax (rupture most commonly occurs in the distal left posterolateral oesophagus, just above the GOJ). Distinguish from Mallory-Weiss tear (mucosal only, no perforation, no pneumomediastinum) \u2014 a critical distinction since Boerhaave is a surgical/interventional emergency with high mortality if diagnosis is delayed >24h. Iatrogenic perforation (post-endoscopy/dilatation) is now the most common overall cause of oesophageal perforation and can occur at any level \u2014 correlate with recent procedure history. Mediastinitis, sepsis, and empyema are the feared complications.", "extra_densities": ["enhancement"]}, {"id": "c21", "region": "Chest", "name": "Rib Fracture / Pulmonary Contusion (Trauma)", "hint": "Non-segmental GGO/consolidation, flail segment", "ncct_density": "mixed", "ncct": "\u2014", "cect": "\u2014", "cta": "Assess for associated great vessel injury in high-energy trauma (esp. first/second rib fractures)", "bone": "Cortical discontinuity, displaced fracture fragments; \u22653 contiguous ribs fractured in \u22652 places = flail segment (paradoxical chest wall movement)", "lung": "Pulmonary contusion: non-segmental (does not respect fissures/lobar boundaries) patchy GGO/consolidation adjacent to the injury, appearing within hours and typically peaking/worsening over 24\u201372h before resolving over 1\u20132 weeks", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>Pulmonary contusion vs laceration</strong>: contusion is non-segmental parenchymal haemorrhage/oedema abutting the site of impact (does not respect anatomic boundaries \u2014 key differentiator from infective consolidation); laceration is a discrete parenchymal tear that may form a pneumatocele or haematoma cavity. <strong>Flail chest</strong> (\u22653 contiguous ribs, each fractured in \u22652 places) causes paradoxical chest wall motion and often coexists with underlying contusion \u2014 a marker of high-energy trauma. <strong>First/second rib fractures</strong> and scapular fractures are markers of severe force transfer \u2014 actively screen for associated great vessel injury (aortic injury), brachial plexus injury, and pneumothorax even if not immediately apparent. Rib fractures at multiple ages (healing stages) in a context inconsistent with reported mechanism should raise suspicion for non-accidental injury. Bone window essential \u2014 fractures are frequently missed on soft tissue/lung window alone. Associated findings to screen for: pneumothorax, haemothorax, subcutaneous emphysema, diaphragmatic injury, sternal fracture (blunt cardiac injury risk).", "extra_densities": []}, {"id": "a1", "region": "Abdomen/Pelvis", "name": "Liver Metastases", "hint": "Most common hepatic malignancy", "ncct_density": "hypodense", "ncct": "Hypodense lesions relative to normal liver parenchyma", "cect": "Peripheral rim enhancement (arterial). Washout (portal/delayed)", "cta": "Hypervascular mets: arterial hyperenhancement (NET, RCC, melanoma)", "bone": "\u2014", "lung": "\u2014", "hu": "<40 HU (vs normal liver 50\u201365 HU)", "note": "<strong>Portal phase CECT</strong> is standard: most mets are hypovascular = hypodense. <strong>Hypervascular mets</strong> (RCC, NET, melanoma, thyroid, breast) require arterial phase. Target sign: central necrosis + enhancing rim. <strong>Calcified mets:</strong> Mucinous colorectal, treated lesions. Normal liver should be denser than spleen \u2014 if isodense with spleen, suspect fatty infiltration/diffuse disease. HU: liver 50\u201365, mets <40 HU.", "extra_densities": ["enhancement"]}, {"id": "a2", "region": "Abdomen/Pelvis", "name": "Hepatocellular Carcinoma", "hint": "Arterial hyperenhancement + washout", "ncct_density": "hypodense", "ncct": "Iso/hypodense mass in cirrhotic liver. May contain fat (fat-containing HCC)", "cect": "Arterial phase hyperenhancement + portal/delayed washout + capsule", "cta": "Tumour thrombus in portal vein (enhancing thrombus)", "bone": "\u2014", "lung": "\u2014", "hu": "variable", "note": "<strong>LI-RADS criteria (in cirrhotic liver):</strong> Arterial hyperenhancement + washout on portal/delayed + capsule = LR-5 \u2192 HCC, no biopsy needed. <strong>Tumour thrombus</strong> in portal vein: enhancing (vs bland thrombus = non-enhancing). Three-phase CT (arterial, portal, delayed) is mandatory. Background cirrhosis: nodular liver, splenomegaly, varices. AFP correlation. Size >2cm + classic enhancement = diagnostic.", "extra_densities": ["enhancement"]}, {"id": "a3", "region": "Abdomen/Pelvis", "name": "Liver Abscess (Pyogenic)", "hint": "Rim-enhancing hypodense, cluster sign", "ncct_density": "hypodense", "ncct": "Hypodense lesion with thick wall and surrounding oedema", "cect": "Rim enhancement. Cluster sign (multiple coalescing abscesses)", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "0\u201330 HU (centre)", "note": "<strong>CECT:</strong> Rim-enhancing hypodense lesion. <strong>Cluster sign</strong> = multiple small abscesses coalescing \u2192 pyogenic. <strong>Gas within</strong> = gas-forming organism \u2014 Klebsiella pneumoniae (especially in diabetics, associated with endophthalmitis \u2192 check eyes). Amoebic abscess: single large, right lobe, anchovy-paste (homogeneous, no internal debris on CT). Drainage + IV antibiotics. Blood cultures before antibiotics.", "extra_densities": ["enhancement"]}, {"id": "a4", "region": "Abdomen/Pelvis", "name": "Acute Pancreatitis", "hint": "Peripancreatic fat stranding \u00b1 necrosis", "ncct_density": "mixed", "ncct": "Enlarged oedematous pancreas, peripancreatic fat stranding. Necrosis = non-enhancing areas", "cect": "Necrosis: non-enhancing pancreatic parenchyma. Peripancreatic fluid collections", "cta": "\u2014", "bone": "\u2014", "lung": "Pleural effusion (left > bilateral)", "hu": "<30 HU (necrosis) vs >50 HU (normal enhanced pancreas)", "note": "<strong>CECT best at 72h</strong> (not acutely \u2014 wait for necrosis to declare). <strong>Modified CTSI (MCTSI):</strong> Grades inflammation + necrosis \u2192 predicts severity. <strong>Necrosis</strong> = non-enhancing areas (<30 HU vs normal >50 HU). Peripancreatic collections: no wall (acute) \u2192 pseudocyst (wall, >4 weeks, sterile) or walled-off necrosis (>4 weeks, contains solid debris). <strong>Infected necrosis:</strong> Gas bubbles within \u2014 step-up approach (percutaneous drainage \u2192 minimally invasive necrosectomy).", "extra_densities": ["enhancement"]}, {"id": "a5", "region": "Abdomen/Pelvis", "name": "Appendicitis", "hint": "Dilated appendix >6mm, periappendiceal stranding", "ncct_density": "isodense", "ncct": "Dilated appendix (>6mm), periappendiceal fat stranding, appendicolith", "cect": "Appendix wall enhancement, periappendiceal inflammatory change", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>CECT criteria:</strong> Dilated appendix >6mm, wall thickening (>2mm), periappendiceal fat stranding, appendicolith (hyperdense, 25%). <strong>Perforation signs:</strong> Periappendiceal abscess, extraluminal gas, free fluid. Appendix tip can be retrocaecal, pelvic, or subhepatic \u2014 scan from diaphragm to pelvis. <strong>In young women:</strong> Consider MRI (avoid radiation), US first. Alvarado score guides imaging. If perforated with abscess \u2192 interval appendicectomy after drainage.", "extra_densities": ["enhancement"]}, {"id": "a6", "region": "Abdomen/Pelvis", "name": "Small Bowel Obstruction", "hint": "Dilated loops, transition point", "ncct_density": "mixed", "ncct": "Dilated small bowel >2.5cm, decompressed colon, air-fluid levels", "cect": "Transition point identification, bowel wall viability assessment", "cta": "Mesenteric vessel occlusion if ischaemia suspected", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Find the transition point</strong> (adhesion = most common, hernia, tumour). <strong>Closed loop obstruction:</strong> Two transition points, C-shaped or coffee-bean loop, mesenteric swirl \u2192 strangulation risk. <strong>Signs of strangulation/ischaemia:</strong> Bowel wall thickening, pneumatosis intestinalis (air in bowel wall), mesenteric oedema, portal venous gas, free fluid \u2014 surgical emergency. Conservative if partial/adhesional without ischaemia signs.", "extra_densities": []}, {"id": "a7", "region": "Abdomen/Pelvis", "name": "Abdominal Aortic Aneurysm", "hint": "Dilated aorta \u00b1 retroperitoneal haematoma", "ncct_density": "mixed", "ncct": "Dilated aorta >3cm. Calcified wall. Hyperdense crescent sign = impending rupture", "cect": "Lumen size, mural thrombus, extent to iliac vessels", "cta": "Neck diameter, iliac anatomy for EVAR planning", "bone": "Vertebral erosion in large AAA", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Normal aorta <3cm.</strong> AAA \u22653cm. Surgical threshold \u22655.5cm (men) or \u22655cm (women). <strong>Hyperdense crescent sign</strong> on NCCT = acute intramural haematoma \u2192 impending rupture \u2192 urgent surgery. Rupture: retroperitoneal hyperdense haematoma, loss of fat planes around aorta. <strong>Contained rupture</strong> may be temporarily stable. CTA for EVAR planning: measure neck length/angle, iliac diameters, access vessel size.", "extra_densities": []}, {"id": "a8", "region": "Abdomen/Pelvis", "name": "Renal Cell Carcinoma", "hint": "Enhancing renal mass \u2014 Bosniak classification", "ncct_density": "isodense", "ncct": "Iso/hypodense renal mass, distorting renal contour", "cect": "Arterial enhancement (>15 HU increase) and washout", "cta": "Renal vein and IVC tumour thrombus", "bone": "Lytic metastases (hypervascular primary)", "lung": "\u2014", "hu": ">15 HU enhancement = vascular (diagnostic)", "note": "<strong>Enhancement >15 HU</strong> on CECT = vascular mass \u2192 RCC until proven otherwise. <strong>Bosniak classification</strong> for cystic renal lesions (I\u2013IV): I/II benign, IIF follow, III/IV surgical. Clear cell RCC: hypervascular (arterial phase). Papillary: hypovascular. Chromophobe: intermediate. <strong>IVC tumour thrombus</strong>: enhancing thrombus extending into renal vein/IVC (surgical planning \u2014 level I\u2013IV). Staging determines partial vs radical nephrectomy.", "extra_densities": ["enhancement"]}, {"id": "a9", "region": "Abdomen/Pelvis", "name": "Urolithiasis", "hint": "Hyperdense calculus, hydronephrosis", "ncct_density": "hyperdense", "ncct": "Hyperdense calculus in ureter with proximal hydronephrosis and perinephric stranding", "cect": "Not usually required", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "500\u20131000 HU (calcium oxalate), 200\u2013500 HU (uric acid)", "note": "<strong>Low-dose NCCT</strong> is gold standard \u2014 no contrast needed. Hyperdense calculus (usually >500 HU) in ureter with proximal hydroureteronephrosis and perinephric fat stranding. <strong>Soft tissue rim sign</strong>: rim of soft tissue around calculus = it's within ureter (vs phlebolith). <strong>HU value</strong> predicts composition: >500 HU = calcium (ESWL may work but harder); 200\u2013500 HU = uric acid \u2192 medical dissolution with urinary alkalinisation (potassium citrate). Uric acid stones are invisible on plain XR.", "extra_densities": []}, {"id": "a10", "region": "Abdomen/Pelvis", "name": "Diverticulitis", "hint": "Pericolonic fat stranding, sigmoid", "ncct_density": "isodense", "ncct": "Colonic wall thickening with pericolonic fat stranding centred on diverticular segment", "cect": "Pericolic fat stranding, wall enhancement. Abscess or free air if complicated", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>CECT criteria:</strong> Pericolic fat stranding centred on sigmoid colon, wall thickening, diverticula. <strong>Hinchey classification:</strong> I = pericolic abscess (drain if >3cm), II = pelvic abscess, III = purulent peritonitis (surgery), IV = faecal peritonitis (surgery). Free air = perforation \u2192 surgery. Uncomplicated (Hinchey I with small abscess) \u2192 IV antibiotics \u00b1 outpatient. Colonoscopy 6\u20138 weeks after resolution to exclude malignancy.", "extra_densities": ["enhancement"]}, {"id": "a11", "region": "Abdomen/Pelvis", "name": "Free Air (Pneumoperitoneum)", "hint": "Hollow viscus perforation", "ncct_density": "hypodense", "ncct": "Free air under diaphragm or anterior to liver. Rigler's sign. Football sign", "cect": "Confirms and may localise perforation site", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u22121000 HU (air)", "note": "<strong>Signs:</strong> Free air under right hemidiaphragm (most common, upright). Rigler's sign: air on both sides of bowel wall (supine). Falciform ligament sign: air outlines ligament. Football sign: massive pneumoperitoneum. <strong>CT far more sensitive than CXR.</strong> <strong>Localisation:</strong> Upper abdomen = gastric/duodenal. Pelvic/widespread = colonic. Exception: post-surgical/procedural free air (expected, compare to previous). Clinically unstable with perforation \u2192 resuscitate + surgery, don't delay for CT.", "extra_densities": []}, {"id": "a12", "region": "Abdomen/Pelvis", "name": "Mesenteric Ischaemia", "hint": "Pneumatosis, portal venous gas \u2014 emergency", "ncct_density": "mixed", "ncct": "Pneumatosis intestinalis (air in bowel wall), portal venous gas, thickened/thinned bowel wall", "cect": "Absent bowel wall enhancement = transmural ischaemia (surgical emergency)", "cta": "Mesenteric artery occlusion (SMA thrombosis or embolus)", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Surgical emergency</strong> \u2014 high mortality. <strong>Pneumatosis intestinalis</strong>: air within bowel wall (bubbly or linear) = advanced ischaemia. <strong>Portal venous gas</strong>: branching air in peripheral portal radicles (vs central biliary air = benign). <strong>CTA:</strong> SMA embolus (filling defect, usually at first jejunal branch) vs SMA thrombosis (origin). Absent bowel wall enhancement = full-thickness necrosis \u2192 resection. Low threshold to operate in elderly AF patient with acute abdomen and raised lactate.", "extra_densities": ["enhancement"]}, {"id": "a13", "region": "Abdomen/Pelvis", "name": "Renal Infarction", "hint": "Wedge-shaped cortical hypodensity", "ncct_density": "hypodense", "ncct": "Wedge-shaped peripheral hypodensity in renal cortex", "cect": "Wedge-shaped non-enhancing area, cortical rim sign", "cta": "Renal artery occlusion or embolic source", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>CECT:</strong> Wedge-shaped peripheral hypodensity pointing to hilum. <strong>Cortical rim sign:</strong> Thin enhancing rim of cortex preserved by capsular vessels (distinguishes from tumour). CTA: renal artery filling defect (embolus) or thrombosis. <strong>Causes:</strong> AF (embolus), vasculitis, aortic dissection extending to renal artery, thrombophilia. Presentation: flank pain, haematuria, raised LDH \u2014 can mimic renal colic. Anticoagulation \u00b1 revascularisation if acute.", "extra_densities": ["enhancement"]}, {"id": "a14", "region": "Abdomen/Pelvis", "name": "Acute Cholecystitis", "hint": "Wall thickening, pericholecystic fluid, stone impacted at neck", "ncct_density": "mixed", "ncct": "Gallbladder wall thickening (>3mm), pericholecystic fat stranding/fluid, distended gallbladder, may show impacted hyperdense stone at neck/cystic duct", "cect": "Mucosal hyperenhancement, wall thickening enhancement, pericholecystic fluid; absent/patchy wall enhancement suggests gangrenous change", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Ultrasound remains first-line, but CT is frequently the actual first study in undifferentiated acute abdomen and the internist should recognise it. <strong>CECT criteria</strong>: gallbladder wall thickening >3mm, distension >4cm transverse, pericholecystic fat stranding/fluid, impacted calculus (often at neck/cystic duct \u2014 a hyperdense focus is easy to miss if not specifically sought). <strong>Complications to actively search for</strong>: <em>gangrenous cholecystitis</em> (irregular/absent mucosal enhancement, intramural gas or membranes, wall discontinuity \u2014 surgical urgency, higher conversion-to-open rate); <em>emphysematous cholecystitis</em> (intramural or intraluminal gas, more common in diabetics, higher perforation/mortality risk, may need emergent cholecystectomy or percutaneous drainage if unfit); <em>perforation</em> (discontinuous wall, pericholecystic abscess, free fluid); <em>gallstone ileus</em> (pneumobilia + ectopic gallstone + SBO \u2014 Rigler's triad, from cholecystoenteric fistula). Acalculous cholecystitis occurs in critically ill/ICU patients without stones \u2014 same wall/pericholecystic findings, high mortality if diagnosis delayed.", "extra_densities": ["enhancement"]}, {"id": "a15", "region": "Abdomen/Pelvis", "name": "Choledocholithiasis / Ascending Cholangitis", "hint": "CBD dilatation, hyperdense stone, periportal enhancement", "ncct_density": "mixed", "ncct": "Dilated common bile duct (>6-8mm, age-adjusted), hyperdense intraluminal calculus if calcified (many CBD stones are isodense to bile and missed on CT \u2014 MRCP more sensitive)", "cect": "Periportal/periductal enhancement, transient hepatic attenuation differences (segmental parenchymal enhancement changes from cholangitis/inflammation)", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> CT is <strong>insensitive for choledocholithiasis</strong> \u2014 many stones are isodense to bile and invisible; a dilated CBD without a visible stone does not exclude the diagnosis, and MRCP or EUS is often needed for confirmation. What CT reliably shows: <strong>biliary ductal dilatation</strong> (intra- and extrahepatic), and in cholangitis, <strong>periportal tracking/oedema</strong> and patchy segmental hepatic parenchymal enhancement abnormalities reflecting ascending infection. <strong>Charcot's triad</strong> (fever, jaundice, RUQ pain) and <strong>Reynolds' pentad</strong> (+ shock, altered mentation) remain clinical diagnoses \u2014 cholangitis is a life-threatening emergency requiring urgent biliary decompression (ERCP) regardless of imaging certainty if clinical suspicion is high. Look for pneumobilia (post-sphincterotomy, biliary-enteric fistula, or emphysematous cholangitis \u2014 the latter is a surgical emergency) and hepatic abscesses as a complication of untreated ascending infection.", "extra_densities": ["enhancement"]}, {"id": "a16", "region": "Abdomen/Pelvis", "name": "Acute Pyelonephritis", "hint": "Striated nephrogram, wedge-shaped hypoattenuation", "ncct_density": "mixed", "ncct": "Renal enlargement, perinephric fat stranding; often subtle/normal on NCCT alone", "cect": "Striated (\"tiger-stripe\") nephrogram \u2014 wedge-shaped or linear bands of reduced enhancement radiating from papilla to cortex, reflecting tubular obstruction/vasospasm from inflammation", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Pyelonephritis is primarily a clinical diagnosis; CT is reserved for atypical presentation, failure to improve on antibiotics at 48\u201372h, or suspected complication. <strong>Striated nephrogram</strong> on CECT (alternating bands of normal and diminished enhancement, wedge-shaped, radiating from the papilla) is the classic finding, reflecting focal areas of reduced perfusion/tubular obstruction from interstitial oedema \u2014 not infarction. <strong>Complications to actively exclude</strong>: <em>renal/perinephric abscess</em> (rim-enhancing hypodense collection, may require drainage in addition to antibiotics); <em>emphysematous pyelonephritis</em> (gas within renal parenchyma/collecting system, near-exclusively in diabetics, life-threatening \u2014 often needs emergent nephrectomy or aggressive drainage); <em>obstructing calculus with pyonephrosis</em> (hydronephrosis + debris/gas in collecting system = surgical emergency requiring urgent decompression \u2014 nephrostomy or stent, do not delay for antibiotics alone). Xanthogranulomatous pyelonephritis (chronic, staghorn calculus association, \"bear's paw\" appearance) is a mimicker of renal malignancy on imaging.", "extra_densities": ["enhancement"]}, {"id": "a17", "region": "Abdomen/Pelvis", "name": "Large Bowel Obstruction / Sigmoid Volvulus", "hint": "Coffee bean sign, whirl sign, massively dilated colon", "ncct_density": "mixed", "ncct": "Colonic dilatation (>6cm, caecum >9cm = perforation risk), transition point; sigmoid volvulus shows a grossly dilated, inverted U-shaped loop (\"coffee bean sign\") with a whirl sign at the mesenteric twist point", "cect": "Assess bowel wall enhancement for viability \u2014 non-enhancement indicates ischaemia/impending perforation", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>Sigmoid volvulus</strong> (most common colonic volvulus, elderly/chronically constipated/institutionalised patients): massively dilated sigmoid loop forming an inverted U (\"coffee bean\" or \"bent inner tube\" sign) extending toward the right upper quadrant, with a <strong>whirl sign</strong> at the point of mesenteric twist \u2014 highly specific. <strong>Caecal volvulus</strong> (younger patients, mobile caecum): dilated caecum displaced toward the epigastrium/LUQ with a whirl sign at the ileocolic mesentery. <strong>Distinguish mechanical LBO from pseudo-obstruction (Ogilvie syndrome)</strong>: true mechanical obstruction has a discrete transition point (tumour, stricture, volvulus, hernia); Ogilvie shows diffuse colonic dilatation without a transition point, typically in critically ill/post-operative/electrolyte-deranged patients \u2014 managed medically/with decompression, not surgery. <strong>Caecal diameter >9cm</strong> (or rapid rate of dilatation) predicts imminent perforation regardless of cause \u2014 this is a genuine surgical emergency threshold to know cold. Malignancy (usually rectosigmoid) is the most common cause of mechanical LBO overall \u2014 always characterise the transition point mass.", "extra_densities": ["enhancement"]}, {"id": "a18", "region": "Abdomen/Pelvis", "name": "Ischaemic Colitis", "hint": "Watershed distribution, thumbprinting, wall thickening", "ncct_density": "mixed", "ncct": "Segmental colonic wall thickening, often in watershed territories (splenic flexure \u2014 Griffiths' point; rectosigmoid \u2014 Sudek's point); \"thumbprinting\" from submucosal oedema/haemorrhage", "cect": "Variable/diminished mural enhancement in ischaemic segment; pneumatosis and portal venous gas in advanced/transmural ischaemia", "cta": "Usually patent major mesenteric vessels (non-occlusive, low-flow state) \u2014 distinguishes from acute mesenteric ischaemia (typically occlusive, SMA territory)", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Distinct clinical/anatomic entity from acute mesenteric (small bowel) ischaemia \u2014 ischaemic colitis is usually a <strong>non-occlusive, low-flow phenomenon</strong> (hypotension, cardiac surgery, vasopressors, dehydration in the elderly) affecting <strong>watershed zones</strong> between arterial territories: <strong>splenic flexure</strong> (SMA/IMA watershed \u2014 Griffiths' point) and <strong>rectosigmoid junction</strong> (IMA/hypogastric watershed \u2014 Sudek's point). Segmental colonic wall thickening with \"thumbprinting\" (rounded submucosal haemorrhage/oedema projections into the lumen) is the classic finding. Rectum is often spared (dual blood supply from middle/inferior rectal arteries) \u2014 a useful clue against IBD when segmental colitis stops at the rectosigmoid. Major mesenteric vessels are typically patent on CTA (unlike acute occlusive mesenteric ischaemia) \u2014 if you find arterial occlusion, reconsider the diagnosis toward embolic/thrombotic mesenteric ischaemia instead. Progression to pneumatosis/portal venous gas signals transmural infarction \u2014 surgical emergency. Most cases are transient and resolve with supportive care/haemodynamic optimisation; gangrenous progression requires resection.", "extra_densities": ["enhancement"]}, {"id": "a19", "region": "Abdomen/Pelvis", "name": "Perforated Peptic Ulcer", "hint": "Free air, adjacent fat stranding, focal wall defect", "ncct_density": "mixed", "ncct": "Free intraperitoneal or retroperitoneal (if posterior duodenal perforation) air, adjacent gastric/duodenal wall thickening and fat stranding, focal wall discontinuity", "cect": "Extraluminal oral contrast leak if given; adjacent fluid collection/early abscess if contained/sealed perforation", "cta": "\u2014", "bone": "\u2014", "lung": "Basal atelectasis reactive to subdiaphragmatic process (non-specific)", "hu": "\u2014", "note": "<strong>Key pearl:</strong> A subset of the broader \"free air\" differential (already covered separately) but worth flagging as its own high-frequency entity given its distinct localisation pattern and management pathway. <strong>Anterior gastric/duodenal perforations</strong> produce free intraperitoneal air, often tracking to the falciform ligament region or subdiaphragmatic space, with adjacent fat stranding and focal wall discontinuity at the ulcer site \u2014 usually best seen at the lesser curve (gastric) or first part of duodenum. <strong>Posterior duodenal perforations</strong> (classically from posterior duodenal bulb ulcers eroding into the gastroduodenal artery \u2014 a feared cause of massive GI bleed) leak into the <strong>retroperitoneum</strong> rather than the peritoneal cavity, producing retroperitoneal air/fluid tracking along the right pararenal space \u2014 easily missed if only scanning for intraperitoneal free air. <strong>Contained/sealed perforation</strong>: localised fat stranding and small fluid collection adjacent to the ulcer without free air or with only trace air \u2014 may be managed non-operatively (Taylor's approach: NG decompression, IV PPI, antibiotics) in a clinically stable patient without peritonitis, but requires close monitoring. Clinically unstable with peritonitis \u2192 resuscitate + emergent laparotomy/laparoscopy, do not delay for imaging characterisation.", "extra_densities": ["enhancement"]}, {"id": "a20", "region": "Abdomen/Pelvis", "name": "Colorectal Carcinoma", "hint": "Apple-core lesion, asymmetric wall thickening", "ncct_density": "isodense", "ncct": "Focal, asymmetric, irregular colonic/rectal wall thickening (>3-5mm) with luminal narrowing (\"apple-core\" appearance when circumferential)", "cect": "Heterogeneous enhancement of the mass; assess for pericolic fat invasion, regional lymphadenopathy, and liver/peritoneal metastases in same study", "cta": "\u2014", "bone": "Sacral/pelvic bone destruction with locally advanced rectal primary", "lung": "Metastatic nodules if advanced staging scan", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>Asymmetric, irregular, focal</strong> wall thickening with shouldered/overhanging margins and luminal narrowing (\"apple-core\" sign when circumferential) distinguishes malignant from the more symmetric, longer-segment thickening of inflammatory/infectious colitis. CT is not a primary diagnostic tool (colonoscopy + biopsy is) but is central to <strong>staging</strong>: T-stage assessed by degree of extramural extension/pericolic fat stranding beyond the wall (though MRI is superior for rectal T-staging), N-stage by regional nodal size/morphology (irregular border, heterogeneous, or >8-10mm short axis suspicious), M-stage by liver (most common site), peritoneal, and pulmonary metastases \u2014 all assessable on the same CT. <strong>Complications frequently presenting acutely</strong> and prompting the initial CT: large bowel obstruction (transition point at the mass), perforation (localised or free, often at the tumour site or proximal to an obstructing lesion \u2014 caecum is the classic site of \"blow-out\" perforation with a competent ileocaecal valve and closed-loop physiology), and fistulisation (colovesical \u2014 pneumaturia + gas in bladder; colovaginal). Right-sided tumours more often present with occult bleeding/anaemia (wider lumen, later obstruction); left-sided/rectosigmoid more often present with obstruction/altered bowel habit given narrower lumen and firmer stool.", "extra_densities": ["enhancement"]}, {"id": "a21", "region": "Abdomen/Pelvis", "name": "Splenic Infarction / Rupture", "hint": "Wedge-shaped hypodensity; subcapsular/perisplenic haematoma if traumatic", "ncct_density": "mixed", "ncct": "Infarction: peripheral wedge-shaped hypodensity pointing to hilum. Rupture: hyperdense free fluid (blood) around spleen, subcapsular crescent, splenic parenchymal laceration/fracture line", "cect": "Infarct: non-enhancing wedge, cortical rim sign (thin enhancing rim from capsular collateral supply) may be preserved. Rupture: contrast blush = active extravasation (high-grade, often requires embolisation/splenectomy)", "cta": "Splenic artery embolus/occlusion source in infarction; active extravasation site in trauma", "bone": "Adjacent lower rib fractures often coexist in traumatic rupture", "lung": "Left pleural effusion/basal atelectasis reactive to subphrenic process", "hu": "\u2014", "note": "<strong>Key pearl:</strong> <strong>Splenic infarction</strong>: peripheral, wedge-shaped, non-enhancing hypodensity pointing toward the splenic hilum \u2014 causes include embolic sources (AF, endocarditis), haematological malignancies with splenomegaly (sluggish flow), sickle cell disease (progressive autosplenectomy over time \u2014 recognise chronic small/calcified spleen as the end-stage), and vasculitis. Cortical rim sign (thin peripheral enhancing rim from capsular collaterals) may be preserved and does not indicate viable parenchyma requiring salvage. <strong>Splenic rupture/laceration</strong> (traumatic, or spontaneous in an enlarged pathological spleen \u2014 infectious mononucleosis, malaria, lymphoma): graded by AAST scale (parenchymal laceration depth, subcapsular vs intraperitoneal haematoma extent, vascular injury); <strong>active contrast extravasation (\"blush\")</strong> on CECT is the critical finding predicting need for angioembolisation or splenectomy rather than observation \u2014 actively distinguish blush (irregular, matches vessel/aortic phase density, may increase on delayed phase) from a pseudoaneurysm (rounded, well-defined). Non-operative management is increasingly favoured for haemodynamically stable patients without a blush, given hyposplenism/OPSI risk post-splenectomy (ensure post-splenectomy vaccination \u2014 pneumococcal, meningococcal, Hib \u2014 if splenectomy performed or functional asplenia develops).", "extra_densities": ["enhancement"]}, {"id": "a22", "region": "Abdomen/Pelvis", "name": "Ovarian Torsion / Adnexal Mass", "hint": "Enlarged oedematous ovary, twisted pedicle, absent/diminished enhancement", "ncct_density": "mixed", "ncct": "Enlarged, oedematous ovary (often >4cm, frequently markedly enlarged) displaced from usual position, peripherally displaced follicles, underlying mass/cyst as lead point (majority of cases)", "cect": "Diminished or absent ovarian enhancement relative to contralateral side; whirled appearance of twisted vascular pedicle; free pelvic fluid", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> CT is not the first-line modality (transvaginal ultrasound with Doppler is), but ovarian torsion is a frequent occult diagnosis on CT ordered for undifferentiated abdominal/pelvic pain in a woman of reproductive age \u2014 the internist should recognise it as a time-critical surgical diagnosis (ovarian salvage is time-dependent, target <8-12h from symptom onset for best viability outcomes). <strong>Key CT findings</strong>: markedly enlarged, oedematous ovary (often the single most sensitive sign \u2014 normal ovarian size makes torsion unlikely though does not fully exclude it), an identifiable underlying cyst/mass as the lead point in the majority of cases (dermoid/mature cystic teratoma is classically implicated given its mobility and weight), diminished/absent parenchymal enhancement compared to the contralateral ovary, twisted vascular pedicle (\"whirl sign\"), and free pelvic fluid. Uterine deviation toward the twisted side can occur. Intermittent torsion (torsion-detorsion) can produce a normal-appearing ovary between episodes \u2014 a normal CT with a compatible clinical picture (colicky, intermittent pain) should not fully reassure. Absence of enhancement suggests progression toward infarction/necrosis and raises urgency for surgical detorsion \u00b1 cystectomy over expectant management.", "extra_densities": ["enhancement"]}, {"id": "a23", "region": "Abdomen/Pelvis", "name": "Psoas Abscess", "hint": "Rim-enhancing fluid collection within psoas, gas suggests source", "ncct_density": "hypodense", "ncct": "Enlarged, hypodense psoas muscle with loss of normal fat planes; may contain gas if gas-forming organism or enteric fistula source", "cect": "Rim/peripheral enhancement of the collection wall; adjacent soft tissue/fat stranding", "cta": "\u2014", "bone": "Adjacent vertebral body destruction/discitis strongly suggests Pott's disease (TB spondylitis) as the primary source \u2014 actively check the spine", "lung": "\u2014", "hu": "\u2014", "note": "<strong>Key pearl:</strong> Classified as <strong>primary</strong> (haematogenous seeding, more common in immunocompromised/IVDU, often Staph aureus) or <strong>secondary</strong> (contiguous spread from an adjacent source \u2014 this is the more common and clinically important category to recognise, since it changes the diagnostic workup). Always trace the source: <strong>vertebral osteomyelitis/discitis</strong> (especially TB \u2014 Pott's disease is a classic secondary psoas abscess cause, look for vertebral body destruction, disc space narrowing, and paravertebral soft tissue extension on bone windows and adjacent sequences), <strong>Crohn's disease</strong> (fistulising terminal ileal disease tracking into the psoas \u2014 a recognised extraintestinal complication), <strong>diverticulitis/appendicitis</strong> with retroperitoneal extension, or <strong>renal source</strong> (perinephric abscess extension). CT shows an enlarged, hypodense psoas muscle with a rim-enhancing collection, loss of normal fascial planes, and gas within the collection if the source is enteric fistula or gas-forming organism. Management requires both source control (drainage of the abscess, percutaneous or surgical) and treatment of the underlying cause (e.g., anti-TB therapy for Pott's disease, IBD management for Crohn's-related fistula) \u2014 draining the abscess alone without addressing the source leads to recurrence.", "extra_densities": ["enhancement"]}, {"id": "a24", "region": "Abdomen/Pelvis", "name": "Cirrhosis / Portal Hypertension", "hint": "Nodular liver contour, splenomegaly, varices, ascites", "ncct_density": "mixed", "ncct": "Nodular, irregular hepatic contour, relative right lobe atrophy with caudate/left lateral segment hypertrophy, splenomegaly", "cect": "Heterogeneous parenchymal enhancement (regenerative/dysplastic nodules), portosystemic collaterals (oesophageal, gastric, paraumbilical/recanalised umbilical vein, splenorenal shunts) opacifying on portal venous phase", "cta": "Portal vein patency assessment \u2014 critical to exclude bland vs tumoural (enhancing) thrombus, especially if HCC is suspected", "bone": "\u2014", "lung": "Right-sided pleural effusion (hepatic hydrothorax) can occur without significant ascites", "hu": "\u2014", "note": "<strong>Key pearl:</strong> CT findings are a constellation rather than any single diagnostic sign: <strong>nodular hepatic contour</strong> (surface irregularity from regenerative nodules \u2014 best seen against ascites or perihepatic fat), <strong>relative segmental volume redistribution</strong> (right lobe atrophy with compensatory caudate lobe and left lateral segment hypertrophy \u2014 caudate:right lobe ratio has historically been used), <strong>splenomegaly</strong>, and <strong>portosystemic collaterals</strong> (oesophageal and gastric varices seen as serpiginous enhancing structures at the GOJ/lesser curve \u2014 direct CT correlate of variceal bleeding risk; recanalised paraumbilical vein; splenorenal and retroperitoneal shunts). <strong>Ascites</strong> characterisation (simple vs loculated/complex \u2014 raising suspicion for spontaneous bacterial peritonitis if febrile/tender, though this remains primarily a paracentesis diagnosis). <strong>Portal vein evaluation is essential</strong> whenever cirrhosis is identified or an HCC workup is underway: bland (non-tumoural) thrombus is non-enhancing and a marker of severe portal hypertension/flow stasis; <strong>tumoural thrombus</strong> shows internal enhancement and vascularity matching the primary HCC (a critical distinction \u2014 tumoural PVT changes HCC staging (BCLC) and eliminates transplant candidacy, while bland thrombus alone does not necessarily). Regenerative and dysplastic nodules can be difficult to distinguish from early HCC on CT alone \u2014 multiphase (arterial, portal, delayed) protocol and LI-RADS criteria are essential in this population, and any new arterially-enhancing nodule with washout should be treated as HCC until proven otherwise (see HCC entry).", "extra_densities": ["enhancement"]}, {"id": "a25", "region": "Abdomen/Pelvis", "name": "Adrenal Incidentaloma / Haemorrhage", "hint": "HU <10 favours benign adenoma; bilateral enlargement in haemorrhage", "ncct_density": "mixed", "ncct": "Incidentaloma: well-defined, often homogeneous adrenal nodule; lipid-rich adenoma is hypodense (<10 HU) on NCCT. Haemorrhage: hyperdense (50-90 HU acutely) adrenal enlargement, often bilateral in critical illness/anticoagulation", "cect": "Washout characteristics (absolute/relative percentage washout on delayed phase) further characterise indeterminate adenomas vs other aetiology", "cta": "\u2014", "bone": "\u2014", "lung": "\u2014", "hu": "<10 HU on NCCT is highly specific for a lipid-rich benign adenoma; acute haemorrhage typically 50\u201390 HU", "note": "<strong>Key pearl:</strong> <strong>Incidentaloma workup</strong> (ACC/AHA-adjacent endocrine society guidance): NCCT attenuation <10 HU is highly specific for a lipid-rich benign adenoma \u2014 no further imaging needed. If indeterminate (>10 HU), <strong>washout CT</strong> distinguishes adenoma from other pathology: absolute washout \u226560% or relative washout \u226540% on delayed (15 min) imaging favours adenoma even when the unenhanced HU is indeterminate (lipid-poor adenoma). Size and functional status (not imaging density alone) drive further action: size >4cm, irregular margins, heterogeneity, interval growth on follow-up, or biochemical evidence of hormonal excess (screen ALL incidentalomas for hypercortisolism, phaeochromocytoma with plasma/urine metanephrines, and \u2014 if hypertensive \u2014 primary aldosteronism) warrant further characterisation/resection regardless of density criteria. <strong>Never biopsy an adrenal mass before biochemically excluding phaeochromocytoma</strong> \u2014 needle biopsy of an unrecognised phaeo can precipitate a hypertensive crisis. <strong>Adrenal haemorrhage</strong>: bilateral hyperdense adrenal enlargement in the context of critical illness, sepsis (Waterhouse-Friderichsen syndrome \u2014 classically meningococcaemia), anticoagulation, antiphospholipid syndrome, or post-traumatic (usually unilateral, right-sided predominance in trauma) \u2014 a missed cause of unexplained hypotension/shock refractory to fluids, since bilateral involvement causes acute adrenal insufficiency. Have a low threshold to check cortisol and empirically treat with stress-dose steroids in the appropriate critically ill context rather than waiting for confirmatory testing.", "extra_densities": ["enhancement"]}, {"id": "a26", "region": "Abdomen/Pelvis", "name": "Retroperitoneal / Rectus Sheath Haematoma", "hint": "Hyperdense collection, active blush if ongoing bleed", "ncct_density": "hyperdense", "ncct": "Hyperdense (typically 30\u201370 HU, fresh blood can be higher) collection within retroperitoneal space or rectus sheath, may show fluid-fluid/haematocrit level with layering", "cect": "Active contrast extravasation (\"blush\") indicates ongoing haemorrhage requiring urgent intervention; well-defined non-blushing collection suggests a stable/contained bleed", "cta": "Identifies bleeding vessel for embolisation planning (lumbar arteries, epigastric vessels, renal capsular vessels depending on location)", "bone": "\u2014", "lung": "\u2014", "hu": "30\u201370 HU acute haematoma (higher with very fresh/hyperacute bleeding, approaching 80\u201390 HU)", "note": "<strong>Key pearl:</strong> High-yield internal medicine diagnosis \u2014 classically the anticoagulated patient (warfarin, DOAC, heparin) with unexplained abdominal/flank pain and a falling haemoglobin, often with minimal or no trauma history. <strong>Rectus sheath haematoma</strong>: typically from inferior epigastric artery/vein injury (spontaneous rupture with anticoagulation, forceful coughing/Valsalva, or post-injection) \u2014 presents as a tender abdominal wall mass that does NOT cross the midline below the arcuate line (fascial planes fuse above it, so haematomas above the arcuate line can be bilateral/cross midline while those below are typically unilateral and bounded \u2014 <strong>Fothergill's sign</strong>, a mass that remains palpable and does not change with abdominal wall tensing, is the clinical correlate). <strong>Retroperitoneal haematoma</strong>: iliopsoas, perinephric, or pararenal location \u2014 consider femoral arterial access complication (post-catheterisation, especially if high puncture above the inguinal ligament), spontaneous (anticoagulation \u00b1 underlying renal mass \u2014 angiomyolipoma rupture is a classic spontaneous perinephric bleed, Wunderlich syndrome), or ruptured aneurysm extension. <strong>Active contrast extravasation on CECT is the critical actionable finding</strong> \u2014 mandates urgent reversal of anticoagulation, interventional radiology consultation for embolisation, and closely monitored resuscitation; its absence supports a trial of conservative management (reversal/holding anticoagulation, transfusion as needed, serial haemoglobin) in a haemodynamically stable patient.", "extra_densities": ["enhancement"]}]}
+;
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ── DENSITY OPTIONS ──
+var DENSITY_OPTS = [
+  {id:"hyperdense", label:"▲ Hyperdense",    cls:"dn-hyperdense"},
+  {id:"hypodense",  label:"▼ Hypodense",     cls:"dn-hypodense"},
+  {id:"isodense",   label:"◆ Isodense",      cls:"dn-isodense"},
+  {id:"mixed",      label:"⬡ Mixed density", cls:"dn-mixed"},
+  {id:"enhancement",label:"⊕ Enhancement",   cls:"dn-enhancement"},
+];
+
+var REGION_COLORS = {
+  "Brain":           {color:"#f47c7c", bg:"#2a0e0e"},
+  "Chest":           {color:"#4a90d9", bg:"#0e1a2a"},
+  "Abdomen/Pelvis":  {color:"#7ec8a4", bg:"#0e2019"},
+};
+
+// ── STATE ──
+var state = {region:null, density:null, condIdx:null, editMode:false};
+var _editingId = null;
+var _defaultData = null;
+
+// ── INDEX ──
+function buildIndex(){
+  var idx = {};
+  APP_DATA.regions.forEach(function(r){ idx[r]={}; DENSITY_OPTS.forEach(function(d){ idx[r][d.id]=[]; }); });
+  APP_DATA.conditions.forEach(function(cond,ci){
+    var r=cond.region, d=cond.ncct_density;
+    // Primary density
+    if(idx[r] && idx[r][d] !== undefined) idx[r][d].push(ci);
+    // variable → all densities
+    if(d==="variable" && idx[r]){
+      DENSITY_OPTS.forEach(function(opt){ if(idx[r][opt.id].indexOf(ci)===-1) idx[r][opt.id].push(ci); });
+    }
+    // Extra densities (e.g. enhancement)
+    var extras = cond.extra_densities || [];
+    extras.forEach(function(ed){
+      if(idx[r] && idx[r][ed] !== undefined && idx[r][ed].indexOf(ci)===-1){
+        idx[r][ed].push(ci);
+      }
+    });
+  });
+  return idx;
+}
+
+// ── RENDER REGIONS ──
+function renderRegions(){
+  var tabs=document.getElementById("region-tabs");
+  tabs.innerHTML="";
+  APP_DATA.regions.forEach(function(r){
+    var t=document.createElement("div");
+    t.className="rtab r-"+r.split("/")[0]+(state.region===r?" active":"");
+    var rc=REGION_COLORS[r]||{color:"#8b949e"};
+    if(state.region===r) t.style.color=rc.color, t.style.borderBottomColor=rc.color;
+    t.textContent=r;
+    t.onclick=function(){selectRegion(r)};
+    tabs.appendChild(t);
+  });
+}
+
+// ── RENDER DENSITIES ──
+function renderDensities(){
+  var idx=buildIndex();
+  var row=document.getElementById("density-row");
+  row.innerHTML="";
+  DENSITY_OPTS.forEach(function(opt){
+    var count=(idx[state.region]&&idx[state.region][opt.id])?idx[state.region][opt.id].length:0;
+    var p=document.createElement("div");
+    p.className="pill "+opt.cls+(count===0?" inactive":"")+(state.density===opt.id?" selected":"");
+    p.innerHTML=opt.label+(count>0?' <span class="cnt">('+count+')</span>':"");
+    if(count>0) p.onclick=(function(id){return function(){selectDensity(id)}})(opt.id);
+    row.appendChild(p);
+  });
+  document.getElementById("step2").style.display="block";
+}
+
+// ── RENDER CONDITIONS ──
+function renderConds(){
+  var idx=buildIndex();
+  var grid=document.getElementById("cond-grid");
+  grid.innerHTML="";
+  var indices=(idx[state.region]&&idx[state.region][state.density])||[];
+  if(!indices.length){
+    grid.innerHTML='<div style="color:#8b949e;font-size:13px;padding:8px 0">No conditions found for this combination.</div>';
+  } else {
+    indices.forEach(function(ci){
+      var cond=APP_DATA.conditions[ci];
+      var card=document.createElement("div");
+      card.className="cond-card"+(state.condIdx===ci?" selected":"");
+      card.innerHTML='<div class="cond-name">'+escHtml(cond.name)+'</div><div class="cond-hint">'+escHtml(cond.hint)+'</div>';
+      if(state.editMode){
+        var eb=document.createElement("button");
+        eb.className="edit-btn"; eb.textContent="✎";
+        (function(c){eb.onclick=function(e){e.stopPropagation();openEditCond(c)}})(cond);
+        card.appendChild(eb);
+      }
+      (function(i){card.onclick=function(){selectCond(i)}})(ci);
+      grid.appendChild(card);
+    });
+  }
+  document.getElementById("step3").style.display="block";
+}
+
+// ── RENDER DETAIL ──
+var CT_FIELDS = [
+  {key:"ncct",  label:"NCCT"},
+  {key:"cect",  label:"CECT"},
+  {key:"cta",   label:"CTA / Special"},
+  {key:"bone",  label:"Bone window"},
+  {key:"lung",  label:"Lung window"},
+  {key:"hu",    label:"HU values", special:"hu"},
+];
+
+function renderDetail(){
+  var cond=APP_DATA.conditions[state.condIdx];
+  var rc=REGION_COLORS[cond.region]||{color:"#8b949e",bg:"#1e1e1e"};
+  document.getElementById("det-title").textContent=cond.name;
+  document.getElementById("det-sub").textContent=cond.hint;
+  var badge=document.getElementById("det-region-badge");
+  badge.textContent=cond.region;
+  badge.style.background=rc.bg; badge.style.color=rc.color;
+
+  // Build table
+  var table=document.getElementById("ct-table");
+  table.innerHTML='<thead><tr><th style="width:110px">Phase / Window</th><th>Appearance</th></tr></thead>';
+  var tbody=document.createElement("tbody");
+  CT_FIELDS.forEach(function(f){
+    var val=cond[f.key]||"";
+    if(!val||val==="—") return; // skip empty rows
+    var tr=document.createElement("tr");
+    if(f.special==="hu") tr.className="hu-row";
+    var tdKey=document.createElement("td");
+    tdKey.style.color=f.special==="hu"?"#f7c948":"#8b949e";
+    tdKey.style.fontFamily="'IBM Plex Mono',monospace";
+    tdKey.style.fontSize="11px";
+    tdKey.style.width="110px";
+    tdKey.style.paddingRight="12px";
+    tdKey.textContent=f.label;
+    var tdVal=document.createElement("td");
+    tdVal.style.fontSize="13px";
+    tdVal.textContent=val;
+    tr.appendChild(tdKey); tr.appendChild(tdVal);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  // NCCT density badge row
+  var densityBadgeRow=document.createElement("tr");
+  var dk=document.createElement("td");
+  dk.style.fontFamily="'IBM Plex Mono',monospace"; dk.style.fontSize="11px";
+  dk.style.color="#8b949e"; dk.style.paddingRight="12px";
+  dk.textContent="NCCT density";
+  var dv=document.createElement("td");
+  dv.innerHTML=densityBadge(cond.ncct_density);
+  densityBadgeRow.appendChild(dk); densityBadgeRow.appendChild(dv);
+  if(tbody.firstChild) tbody.insertBefore(densityBadgeRow, tbody.firstChild);
+
+  document.getElementById("det-note").innerHTML=cond.note||"";
+  document.getElementById("det-edit-btn").style.display=state.editMode?"block":"none";
+  document.getElementById("detail").style.display="block";
+  document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function densityBadge(val){
+  var map={
+    hyperdense:{cls:"b-hyperdense",label:"Hyperdense ▲"},
+    hypodense: {cls:"b-hypodense", label:"Hypodense ▼"},
+    isodense:  {cls:"b-isodense",  label:"Isodense ◆"},
+    mixed:     {cls:"b-mixed",     label:"Mixed ⬡"},
+    enhancement:{cls:"b-enhancement",label:"Enhancement ⊕"},
+    variable:  {cls:"b-var",       label:"Variable"},
+  };
+  if(!val) return '<span class="b-na">—</span>';
+  var m=map[val]||{cls:"b-var",label:val};
+  return '<span class="badge '+m.cls+'">'+m.label+'</span>';
+}
+
+// ── BREADCRUMB ──
+function renderBreadcrumb(){
+  var bc=document.getElementById("breadcrumb");
+  if(!state.region){bc.innerHTML='<span style="font-style:italic">Select a region to begin</span>';return;}
+  var rc=REGION_COLORS[state.region]||{color:"#e6edf3"};
+  var parts=['<span class="bc-active" style="color:'+rc.color+'">'+state.region+'</span>'];
+  if(state.density){
+    parts.push('<span style="color:#30363d">›</span>');
+    parts.push('<span class="bc-active">'+state.density+'</span>');
+  }
+  if(state.condIdx!==null){
+    parts.push('<span style="color:#30363d">›</span>');
+    parts.push('<span class="bc-active">'+escHtml(APP_DATA.conditions[state.condIdx].name)+'</span>');
+  }
+  bc.innerHTML=parts.join(" ");
+}
+
+function renderFoot(){
+  document.getElementById("foot").textContent=
+    APP_DATA.conditions.length+" conditions · "+APP_DATA.regions.length+" regions"+
+    (state.editMode?" · edit mode active":"");
+}
+
+// ── ACTIONS ──
+function selectRegion(r){
+  state.region=r; state.density=null; state.condIdx=null;
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderDensities(); renderBreadcrumb(); renderFoot();
+}
+function selectDensity(d){
+  state.density=d; state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  renderDensities(); renderConds(); renderBreadcrumb(); renderFoot();
+}
+function selectCond(ci){
+  state.condIdx=ci; renderConds(); renderDetail(); renderBreadcrumb(); renderFoot();
+}
+
+// ── SEARCH ──
+function onSearchInput(){
+  var q=document.getElementById("search-input").value.trim().toLowerCase();
+  var box=document.getElementById("search-results");
+  if(!q){ box.classList.remove("show"); box.innerHTML=""; return; }
+  var matches=APP_DATA.conditions
+    .map(function(c,ci){return {c:c,ci:ci};})
+    .filter(function(o){
+      return o.c.name.toLowerCase().indexOf(q)!==-1 || (o.c.hint||"").toLowerCase().indexOf(q)!==-1;
+    })
+    .slice(0,10);
+  box.innerHTML="";
+  if(!matches.length){
+    box.innerHTML='<div class="sr-empty">No conditions match "'+escHtml(q)+'"</div>';
+  } else {
+    matches.forEach(function(o){
+      var rc=REGION_COLORS[o.c.region]||{color:"#8b949e",bg:"#1e1e1e"};
+      var item=document.createElement("div");
+      item.className="sr-item";
+      item.innerHTML=
+        '<div><div class="sr-name">'+escHtml(o.c.name)+'</div><div class="sr-hint">'+escHtml(o.c.hint||"")+'</div></div>'+
+        '<span class="sr-region" style="background:'+rc.bg+';color:'+rc.color+'">'+escHtml(o.c.region)+'</span>';
+      item.onclick=(function(ci){return function(){jumpToCondition(ci)};})(o.ci);
+      box.appendChild(item);
+    });
+  }
+  box.classList.add("show");
+}
+function jumpToCondition(ci){
+  var cond=APP_DATA.conditions[ci];
+  state.region=cond.region;
+  state.density=cond.ncct_density;
+  state.condIdx=ci;
+  document.getElementById("search-input").value="";
+  document.getElementById("search-results").classList.remove("show");
+  document.getElementById("search-results").innerHTML="";
+  document.getElementById("step2").style.display="block";
+  document.getElementById("step3").style.display="block";
+  renderRegions(); renderDensities(); renderConds(); renderDetail(); renderBreadcrumb(); renderFoot();
+}
+document.addEventListener("click",function(e){
+  var wrap=document.getElementById("search-wrap");
+  if(wrap && !wrap.contains(e.target)){
+    document.getElementById("search-results").classList.remove("show");
+  }
+});
+function resetNav(){
+  state.region=null; state.density=null; state.condIdx=null;
+  document.getElementById("step2").style.display="none";
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderBreadcrumb(); renderFoot();
+}
+
+// ── EDIT MODE ──
+function toggleEdit(){
+  state.editMode=!state.editMode;
+  var btn=document.getElementById("btn-edit");
+  btn.textContent=state.editMode?"✕ Done":"✎ Edit";
+  btn.classList.toggle("active",state.editMode);
+  document.getElementById("btn-add").style.display=state.editMode?"inline-block":"none";
+  document.getElementById("btn-reset").style.display=state.editMode?"inline-block":"none";
+  document.body.classList.toggle("edit-mode",state.editMode);
+  if(state.condIdx!==null) document.getElementById("det-edit-btn").style.display=state.editMode?"block":"none";
+  renderRegions();
+  if(state.density) renderConds();
+  renderFoot();
+}
+
+// ── CONDITION MODAL ──
+function openNewCond(){
+  _editingId=null;
+  document.getElementById("cond-modal-title").textContent="New condition";
+  document.getElementById("f-name").value="";
+  document.getElementById("f-hint").value="";
+  document.getElementById("f-region").value=state.region||"Brain";
+  document.getElementById("f-ncct-density").value="hypodense";
+  document.getElementById("f-ncct").value="";
+  document.getElementById("f-cect").value="";
+  document.getElementById("f-cta").value="";
+  document.getElementById("f-bone").value="";
+  document.getElementById("f-lung").value="";
+  document.getElementById("f-hu").value="";
+  document.getElementById("f-enhancement").checked=false;
+  document.getElementById("f-note").value="";
+  document.getElementById("f-save-btn").textContent="Add condition";
+  document.getElementById("f-del-btn").style.display="none";
+  document.getElementById("cond-modal").style.display="flex";
+  document.getElementById("f-name").focus();
+}
+function openEditCond(cond){
+  _editingId=cond.id;
+  document.getElementById("cond-modal-title").textContent="Edit condition";
+  document.getElementById("f-name").value=cond.name||"";
+  document.getElementById("f-hint").value=cond.hint||"";
+  document.getElementById("f-region").value=cond.region||"Brain";
+  document.getElementById("f-ncct-density").value=cond.ncct_density||"hypodense";
+  document.getElementById("f-ncct").value=cond.ncct||"";
+  document.getElementById("f-cect").value=cond.cect||"";
+  document.getElementById("f-cta").value=cond.cta||"";
+  document.getElementById("f-bone").value=cond.bone||"";
+  document.getElementById("f-lung").value=cond.lung||"";
+  document.getElementById("f-hu").value=cond.hu||"";
+  document.getElementById("f-enhancement").checked=(cond.extra_densities||[]).indexOf('enhancement')!==-1;
+  document.getElementById("f-note").value=(cond.note||"").replace(/<[^>]+>/g,"");
+  document.getElementById("f-save-btn").textContent="Save changes";
+  document.getElementById("f-del-btn").style.display="inline-block";
+  document.getElementById("cond-modal").style.display="flex";
+}
+function openEditCondCurrent(){
+  if(state.condIdx===null) return;
+  openEditCond(APP_DATA.conditions[state.condIdx]);
+}
+function saveCond(){
+  var name=document.getElementById("f-name").value.trim();
+  if(!name){showToast("Condition name is required","err");return;}
+  var obj={
+    id:_editingId||(Date.now()+""),
+    region:document.getElementById("f-region").value,
+    name:name,
+    hint:document.getElementById("f-hint").value.trim(),
+    ncct_density:document.getElementById("f-ncct-density").value,
+    ncct:document.getElementById("f-ncct").value.trim(),
+    cect:document.getElementById("f-cect").value.trim(),
+    cta:document.getElementById("f-cta").value.trim(),
+    bone:document.getElementById("f-bone").value.trim(),
+    lung:document.getElementById("f-lung").value.trim(),
+    hu:document.getElementById("f-hu").value.trim(),
+    extra_densities:document.getElementById("f-enhancement").checked?['enhancement']:[],
+    note:document.getElementById("f-note").value.trim(),
+  };
+  if(_editingId){
+    APP_DATA.conditions=APP_DATA.conditions.map(function(c){return c.id===_editingId?obj:c;});
+    showToast("Condition updated ✓");
+  } else {
+    APP_DATA.conditions.push(obj);
+    showToast("Condition added ✓");
+  }
+  closeModal("cond-modal");
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.density) renderConds();
+  renderFoot();
+}
+function deleteCond(){
+  if(!_editingId) return;
+  if(!confirm("Delete this condition? Cannot be undone.")) return;
+  APP_DATA.conditions=APP_DATA.conditions.filter(function(c){return c.id!==_editingId;});
+  closeModal("cond-modal");
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.density) renderConds();
+  renderFoot();
+  showToast("Condition deleted");
+}
+
+// ── RESET DEFAULTS ──
+function resetDefaults(){
+  if(!confirm("Reset ALL conditions to factory defaults? Your custom additions will be lost.")) return;
+  APP_DATA.conditions=JSON.parse(JSON.stringify(_defaultData));
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.density) renderConds();
+  renderFoot();
+  showToast("Reset to defaults ✓");
+}
+
+// ── SAVE FILE ──
+function saveFile(){
+  var html=document.documentElement.outerHTML;
+  var newData=JSON.stringify(APP_DATA);
+  var startMarker='var APP_DATA = ';
+  var endMarker=';\n// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550';
+  var startIdx=html.indexOf(startMarker);
+  var endIdx=html.indexOf(endMarker,startIdx);
+  if(startIdx===-1||endIdx===-1){showToast("Save error — marker not found","err");return;}
+  var newHtml=html.substring(0,startIdx)+startMarker+newData+"\n"+html.substring(endIdx);
+  var blob=new Blob([newHtml],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="ct-navigator.html";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  showToast("File saved — replace your old copy ✓");
+}
+
+// ── HELPERS ──
+function closeModal(id){document.getElementById(id).style.display="none";}
+function overlayClose(e,id){if(e.target===e.currentTarget)closeModal(id);}
+var _toastTimer=null;
+function showToast(msg,type){
+  var t=document.getElementById("toast");
+  t.textContent=msg; t.className="toast"+(type==="err"?" err":"");
+  t.style.display="block";
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(function(){t.style.display="none"},2500);
+}
+function escHtml(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+// ── INIT ──
+window.addEventListener("DOMContentLoaded",function(){
+  _defaultData=JSON.parse(JSON.stringify(APP_DATA.conditions));
+  renderRegions(); renderBreadcrumb(); renderFoot();
+});
+
+// Verify save marker on load (silent check)
+window.addEventListener("load",function(){
+  var html=document.documentElement.outerHTML;
+  var endMarker=';\n// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550';
+  if(html.indexOf(endMarker)===-1) console.warn("CT Navigator: save marker not detected");
+});
+</script>
+<script>/*pwa-post*/(function(){var o=window.saveFile;window.saveFile=function(){try{window.__pwaSaveEdits();if(typeof DIRTY!=="undefined")DIRTY=false;var m="Saved on this phone \u2713";if(typeof toast==="function")toast(m);else if(typeof showToast==="function")showToast(m)}catch(e){alert("Could not save edits: "+e)}};})();</script>
+</body>
+</html>

@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1220"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>/*pwa-shim*/(function(){var K="nav-edits:"+location.pathname.split("/").pop();var sv=null;try{sv=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}var cur,base=null;Object.defineProperty(window,"APP_DATA",{configurable:true,get:function(){return cur},set:function(v){if(base===null){base=JSON.stringify(v,function(k,x){return k==="fmap"?undefined:x}).length;if(sv&&sv.base===base){cur=sv.data;return}if(sv){try{localStorage.setItem(K+".old",JSON.stringify(sv))}catch(e){}}}cur=v}});window.__pwaSaveEdits=function(){var d=JSON.stringify({base:base,data:cur},function(k,x){return k==="fmap"?undefined:x});localStorage.setItem(K,d)};window.__pwaResetEdits=function(){localStorage.removeItem(K);location.reload()};})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acid-Base Navigator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;min-height:100vh;padding-bottom:60px}
+
+/* HEADER */
+header{background:#161b22;border-bottom:1px solid #30363d;padding:14px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:#58a6ff;white-space:nowrap}
+header .sub{font-size:11px;color:#8b949e;font-style:italic}
+.hdr-btns{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.hbtn{background:none;border:1px solid #30363d;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.hbtn:hover{color:#e6edf3;border-color:#58a6ff}
+.hbtn.active{border-color:#58a6ff;color:#58a6ff;background:#0e1d30}
+.hbtn.save{border-color:#7ec8a4;color:#7ec8a4}
+.hbtn.save:hover{background:#0d2019}
+.hbtn.danger{border-color:#f47c7c;color:#f47c7c}
+.hbtn.danger:hover{background:#2a0e0e}
+.hbtn.add{border-color:#7ec8a4;color:#7ec8a4}
+
+/* BREADCRUMB */
+#breadcrumb{padding:8px 20px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b949e;min-height:30px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bc-active{color:#e6edf3}
+
+/* SEARCH */
+#search-wrap{position:relative;padding:0 20px 10px;max-width:520px}
+#search-input{width:100%;background:#161b22;border:1.5px solid #30363d;color:#e6edf3;border-radius:8px;padding:10px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;transition:border-color .15s}
+#search-input:focus{border-color:#58a6ff}
+#search-input::placeholder{color:#8b949e}
+#search-results{position:absolute;left:20px;right:20px;top:calc(100% - 6px);background:#161b22;border:1px solid #30363d;border-radius:8px;max-height:320px;overflow-y:auto;z-index:50;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#search-results.show{display:block}
+.sr-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid #ffffff08;display:flex;align-items:center;gap:9px}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover{background:#1c2330}
+.sr-name{font-size:13px;color:#e6edf3;font-weight:500}
+.sr-hint{font-size:11px;color:#8b949e;font-style:italic;margin-top:1px}
+.sr-cat{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;flex-shrink:0;margin-left:auto;border:1px solid currentColor;white-space:nowrap}
+.sr-empty{padding:14px;font-size:12px;color:#8b949e;font-style:italic}
+
+/* CALCULATOR */
+#calc-wrap{margin:0 20px 8px;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden}
+.calc-hdr{padding:12px 18px;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.calc-hdr h2{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#e6edf3}
+.calc-hdr .chev{margin-left:auto;color:#8b949e;font-size:11px;transition:transform .15s}
+.calc-hdr .chev.open{transform:rotate(90deg)}
+.calc-body{padding:16px 18px;display:none}
+.calc-body.open{display:block}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:6px}
+.calc-field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8b949e;margin-bottom:5px}
+.calc-section-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#58a6ff;margin:16px 0 8px;padding-top:10px;border-top:1px solid #ffffff08}
+.calc-section-lbl:first-of-type{margin-top:0;padding-top:0;border-top:none}
+.calc-field input{width:100%;background:#0d1117;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none}
+.calc-field input:focus{border-color:#58a6ff}
+.calc-field .opt,.calc-section-lbl .opt{color:#8b949e;font-size:9px;font-weight:400;text-transform:none;letter-spacing:0}
+.calc-actions{display:flex;gap:8px;margin:12px 0 4px}
+.calc-btn{padding:8px 16px;border-radius:6px;border:none;background:#58a6ff;color:#0d1117;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer}
+.calc-btn.clear{background:none;border:1px solid #30363d;color:#8b949e}
+#calc-results{margin-top:14px;border-top:1px solid #30363d;padding-top:14px;display:none}
+#calc-results.show{display:block}
+.cr-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid #ffffff08;font-size:13px}
+.cr-row:last-child{border-bottom:none}
+.cr-label{color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.cr-value{color:#e6edf3;font-weight:500;text-align:right}
+.cr-value.flag{color:#f7c948}
+.cr-verdict{margin-top:12px;padding:12px 14px;border-radius:8px;background:#0e1d30;border:1px solid #58a6ff44}
+.cr-verdict.secondary{background:#0d2019;border-color:#7ec8a444}
+.cr-verdict.secondary .cr-verdict-title{color:#7ec8a4}
+.cr-verdict-title{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#58a6ff;margin-bottom:5px}
+.cr-verdict-body{font-size:13px;line-height:1.6}
+.cr-jump{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:5px;border:1px solid #58a6ff;color:#58a6ff;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;background:none}
+.cr-warn{margin-top:8px;font-size:11px;color:#f47c7c;font-style:italic}
+.calc-disclaimer{font-size:10px;color:#8b949e;font-style:italic;margin-top:10px;line-height:1.5}
+
+/* MAIN */
+main{padding:0 20px}
+.step-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8b949e;margin:20px 0 9px}
+
+/* CATEGORY TABS */
+.region-tabs{display:flex;flex-wrap:wrap;gap:0;margin-bottom:0;border-bottom:1px solid #30363d}
+.rtab{padding:10px 16px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#8b949e;cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap}
+.rtab:hover{color:#e6edf3}
+.rtab.active{color:#e6edf3}
+
+/* PILLS */
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:6px;border:1.5px solid #30363d;background:#161b22;color:#8b949e;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.03em;transition:transform .1s,box-shadow .15s,opacity .15s,color .15s,border-color .15s;user-select:none}
+.pill:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.4);color:#e6edf3;border-color:#58a6ff}
+.pill.selected{border-color:#58a6ff;color:#58a6ff;background:#0e1d30;box-shadow:0 0 0 2px #58a6ff22}
+.pill.inactive{opacity:.28;pointer-events:none}
+.pill .cnt{opacity:.6;font-size:10px}
+
+/* CONDITION CARDS */
+.cond-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px;margin-bottom:6px}
+.cond-card{background:#161b22;border:1.5px solid #30363d;border-radius:8px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.cond-card:hover{border-color:#58a6ff;background:#1c2330}
+.cond-card.selected{border-color:#58a6ff;background:#1c2330}
+.cond-name{font-size:13px;font-weight:500;color:#e6edf3;margin-bottom:3px;padding-right:24px}
+.cond-hint{font-size:11px;color:#8b949e;font-style:italic}
+.edit-btn{position:absolute;top:8px;right:8px;background:none;border:1px solid #30363d;color:#8b949e;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;font-family:'IBM Plex Mono',monospace;display:none}
+.edit-mode .cond-card:hover .edit-btn,.edit-mode .edit-btn{display:block}
+
+/* DETAIL PANEL */
+#detail{margin-top:18px;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;display:none}
+.det-hdr{padding:14px 20px;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:12px}
+.det-title{font-size:15px;font-weight:600;color:#e6edf3}
+.det-sub{font-size:11px;color:#8b949e;font-style:italic;margin-top:2px}
+.det-cat-badge{display:inline-block;padding:2px 9px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;margin-top:4px}
+.det-body{padding:16px 20px}
+.abg-table{width:100%;border-collapse:collapse;margin-bottom:14px}
+.abg-table td{padding:9px 0;border-bottom:1px solid #ffffff08;font-size:13px;vertical-align:top}
+.abg-table td:first-child{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b949e;width:120px;padding-right:14px;white-space:nowrap}
+.det-note{font-size:12px;color:#8b949e;line-height:1.7;border-top:1px solid #30363d;padding-top:12px;margin-top:4px}
+.det-note strong{color:#e6edf3}
+
+/* MODAL OVERLAY */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:12px;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;padding:22px}
+.modal-hdr{display:flex;align-items:center;margin-bottom:18px}
+.modal-title{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#58a6ff}
+.modal-close{margin-left:auto;background:none;border:none;color:#8b949e;font-size:20px;cursor:pointer;line-height:1;padding:0 4px}
+.lbl{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8b949e;margin-bottom:5px}
+.inp{width:100%;background:#1c2330;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:8px 12px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;margin-bottom:12px;outline:none}
+.inp:focus{border-color:#58a6ff}
+textarea.inp{resize:vertical;line-height:1.5}
+.modal-actions{display:flex;gap:8px;margin-top:18px}
+.btn-primary{flex:1;padding:9px 0;border-radius:6px;border:none;background:#58a6ff;color:#0d1117;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer}
+.btn-del{padding:9px 14px;border-radius:6px;border:1px solid #f47c7c;background:none;color:#f47c7c;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer}
+.btn-cancel{padding:9px 14px;border-radius:6px;border:1px solid #30363d;background:none;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;z-index:999;background:#1c2330;border:1px solid #7ec8a4;color:#7ec8a4;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 18px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:fadein .2s ease}
+.toast.err{border-color:#f47c7c;color:#f47c7c}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* FOOTER */
+.foot{text-align:center;font-size:11px;color:#8b949e;font-style:italic;margin-top:36px}
+
+@media(max-width:480px){
+  .modal-actions{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>Acid-Base Navigator</h1>
+  <span class="sub">ABG calculator → category → mechanism → cause</span>
+  <div class="hdr-btns">
+    <button class="hbtn add" id="btn-add-cond" style="display:none" onclick="openNewCond()">⊕ Add Condition</button>
+    <button class="hbtn active" id="btn-edit" onclick="toggleEdit()">✎ Edit</button>
+    <button class="hbtn save" onclick="saveFile()">💾 Save File</button>
+    <button class="hbtn" onclick="resetNav()">↺ Reset</button>
+  </div>
+</header>
+
+<!-- BREADCRUMB -->
+<div id="breadcrumb"><span style="font-style:italic">Select a category to begin, or use the calculator below</span></div>
+
+<!-- SEARCH -->
+<div id="search-wrap">
+  <input id="search-input" type="text" placeholder="🔍 Search a condition by name…" autocomplete="off" oninput="onSearchInput()" onfocus="onSearchInput()">
+  <div id="search-results"></div>
+</div>
+
+<!-- CALCULATOR -->
+<div id="calc-wrap">
+  <div class="calc-hdr" onclick="toggleCalc()">
+    <h2>🧮 ABG Calculator</h2>
+    <span class="chev open" id="calc-chev">▶</span>
+  </div>
+  <div class="calc-body open" id="calc-body">
+    <div class="calc-section-lbl">Core ABG</div>
+    <div class="calc-grid">
+      <div class="calc-field"><label>pH *</label><input type="number" step="0.01" id="c-ph" placeholder="7.40"></div>
+      <div class="calc-field"><label>PaCO2 (mmHg) *</label><input type="number" step="0.1" id="c-paco2" placeholder="40"></div>
+      <div class="calc-field"><label>HCO3 (mEq/L) *</label><input type="number" step="0.1" id="c-hco3" placeholder="24"></div>
+      <div class="calc-field"><label>Base Excess <span class="opt">optional</span></label><input type="number" step="0.1" id="c-be" placeholder="0"></div>
+      <div class="calc-field"><label>Lactate (mmol/L) <span class="opt">optional</span></label><input type="number" step="0.1" id="c-lactate" placeholder="1.0"></div>
+    </div>
+
+    <div class="calc-section-lbl">Metabolic Panel <span class="opt">optional — for anion gap / delta ratio / K⁺ check</span></div>
+    <div class="calc-grid">
+      <div class="calc-field"><label>Na (mEq/L)</label><input type="number" step="0.1" id="c-na" placeholder="140"></div>
+      <div class="calc-field"><label>Cl (mEq/L)</label><input type="number" step="0.1" id="c-cl" placeholder="104"></div>
+      <div class="calc-field"><label>Albumin (g/dL)</label><input type="number" step="0.1" id="c-alb" placeholder="4.0"></div>
+      <div class="calc-field"><label>K⁺ (mEq/L)</label><input type="number" step="0.1" id="c-k" placeholder="4.0"></div>
+    </div>
+
+    <div class="calc-section-lbl">Oxygenation <span class="opt">optional — arterial/venous check + A-a gradient</span></div>
+    <div class="calc-grid">
+      <div class="calc-field"><label>PaO2 / PvO2 (mmHg)</label><input type="number" step="0.1" id="c-po2" placeholder="90"></div>
+      <div class="calc-field"><label>FiO2 (%)</label><input type="number" step="1" id="c-fio2" placeholder="21"></div>
+      <div class="calc-field"><label>Age (years)</label><input type="number" step="1" id="c-age" placeholder="50"></div>
+    </div>
+
+    <div class="calc-section-lbl">Osmolar Gap <span class="opt">optional — early toxic alcohol screen</span></div>
+    <div class="calc-grid">
+      <div class="calc-field"><label>Glucose (mg/dL)</label><input type="number" step="1" id="c-glucose" placeholder="90"></div>
+      <div class="calc-field"><label>BUN (mg/dL)</label><input type="number" step="1" id="c-bun" placeholder="14"></div>
+      <div class="calc-field"><label>Measured Osm (mOsm/kg)</label><input type="number" step="1" id="c-measosm" placeholder="290"></div>
+    </div>
+
+    <div class="calc-actions">
+      <button class="calc-btn" onclick="runCalc()">Calculate</button>
+      <button class="calc-btn clear" onclick="clearCalc()">Clear</button>
+    </div>
+    <div id="calc-results"></div>
+    <div class="calc-disclaimer">Decision-support aid only — always correlate with clinical context, trend, and the patient's own baseline. Not a substitute for clinical judgement. Glucose/BUN/osmolality assumed in conventional US units (mg/dL, mOsm/kg); convert first if your lab reports SI units (mmol/L).</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main>
+  <div class="step-lbl">Step 1 — Select category</div>
+  <div class="region-tabs" id="region-tabs"></div>
+
+  <div id="step2" style="display:none">
+    <div class="step-lbl">Step 2 — Mechanism / subtype</div>
+    <div class="pill-row" id="subtype-row"></div>
+  </div>
+
+  <div id="step3" style="display:none">
+    <div class="step-lbl">Step 3 — Select condition</div>
+    <div class="cond-grid" id="cond-grid"></div>
+  </div>
+
+  <div id="detail">
+    <div class="det-hdr">
+      <div>
+        <div class="det-title" id="det-title"></div>
+        <div class="det-sub" id="det-sub"></div>
+        <div id="det-cat-badge" class="det-cat-badge"></div>
+      </div>
+      <button class="hbtn active" id="det-edit-btn" style="margin-left:auto;display:none" onclick="openEditCond(null)">✎ Edit</button>
+    </div>
+    <div class="det-body">
+      <table class="abg-table" id="abg-table"></table>
+      <div class="det-note" id="det-note"></div>
+    </div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<!-- CONDITION MODAL -->
+<div class="modal-overlay" id="cond-modal" style="display:none" onclick="overlayClose(event,'cond-modal')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title" id="cond-modal-title">New condition</span>
+      <button class="modal-close" onclick="closeModal('cond-modal')">✕</button>
+    </div>
+    <label class="lbl">Category</label>
+    <select class="inp" id="f-category"></select>
+    <label class="lbl">Subtype / mechanism</label>
+    <input class="inp" id="f-subtype" placeholder="e.g. High Anion Gap">
+    <label class="lbl">Condition name *</label>
+    <input class="inp" id="f-name" placeholder="e.g. DKA">
+    <label class="lbl">Hint</label>
+    <input class="inp" id="f-hint" placeholder="e.g. Hyperglycaemia + ketonaemia + HAGMA">
+    <label class="lbl">Mechanism</label>
+    <textarea class="inp" id="f-mechanism" rows="2"></textarea>
+    <label class="lbl">Typical ABG pattern</label>
+    <textarea class="inp" id="f-abg" rows="2"></textarea>
+    <label class="lbl">Expected compensation</label>
+    <textarea class="inp" id="f-compensation" rows="2"></textarea>
+    <label class="lbl">Key labs / workup</label>
+    <textarea class="inp" id="f-labs" rows="2"></textarea>
+    <label class="lbl">Common causes</label>
+    <textarea class="inp" id="f-causes" rows="2"></textarea>
+    <label class="lbl">Treatment pearls</label>
+    <textarea class="inp" id="f-treatment" rows="2"></textarea>
+    <label class="lbl">Key pearl / note</label>
+    <textarea class="inp" id="f-note" rows="3"></textarea>
+    <div class="modal-actions">
+      <button class="btn-primary" id="f-save-btn" onclick="saveCond()">Add condition</button>
+      <button class="btn-del" id="f-del-btn" style="display:none" onclick="deleteCond()">Delete</button>
+      <button class="btn-cancel" onclick="closeModal('cond-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA — this block is rewritten on Save File
+// ═══════════════════════════════════════════════════════════
+var APP_DATA = {"categories":["Metabolic Acidosis","Metabolic Alkalosis","Respiratory Acidosis","Respiratory Alkalosis","Mixed/Complex Disorders"],"conditions":[{"id":"m1","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Diabetic Ketoacidosis (DKA)","hint":"Hyperglycaemia + ketonaemia + HAGMA","mechanism":"Absolute or relative insulin deficiency \u2192 unrestrained lipolysis \u2192 hepatic ketogenesis (beta-hydroxybutyrate, acetoacetate) \u2192 titration of HCO3 by ketoacid anions.","abg":"pH \u2193 (often 6.9\u20137.25), HCO3 \u2193\u2193 (often <15), PaCO2 \u2193 (Kussmaul respiration, appropriate respiratory compensation per Winters' formula).","compensation":"Expected PaCO2 = 1.5\u00d7HCO3 + 8 (\u00b12) via Winters' formula. A PaCO2 higher than expected suggests superimposed respiratory acidosis (e.g. fatigue, altered consciousness); lower than expected suggests superimposed respiratory alkalosis (e.g. concurrent sepsis/pain).","labs":"Glucose typically >250 mg/dL (euglycaemic DKA occurs with SGLT2 inhibitors \u2014 do not exclude on glucose alone), serum/urine ketones positive, beta-hydroxybutyrate elevated (more sensitive/specific than urine ketones, which detect acetoacetate only), anion gap typically 20-30, corrected Na for hyperglycaemia (add 1.6 mEq/L per 100 mg/dL glucose above 100), K often normal/high despite total body depletion (correct for insulin's intracellular shift once replacing).","causes":"New-onset T1DM, insulin non-adherence/pump failure, infection/sepsis as precipitant, MI, pancreatitis, SGLT2 inhibitor use (euglycaemic DKA), pregnancy.","treatment":"IV fluids first (do not start insulin until K confirmed >3.3 \u2014 insulin drives K intracellularly and can precipitate dangerous hypokalaemia/arrhythmia), then IV insulin infusion, K and phosphate repletion as needed, treat precipitant. Add dextrose once glucose <200-250 to allow continued insulin infusion until anion gap closes (not just until glucose normalises) \u2014 closing the gap, not the glucose, is the actual endpoint.","note":"<strong>Key pearl:</strong> The anion gap, not the glucose, is the marker of resolution \u2014 continue insulin infusion (with dextrose added) until the gap closes, since premature cessation risks rebound ketoacidosis. <strong>Euglycaemic DKA</strong> (SGLT2 inhibitors, prolonged fasting, pregnancy, heavy alcohol use) is an increasingly important trap \u2014 a normal or mildly elevated glucose does not exclude DKA if the anion gap and ketones are positive; actively screen SGLT2 inhibitor users with unexplained HAGMA regardless of glucose level."},{"id":"m2","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Lactic Acidosis (Type A & B)","hint":"Tissue hypoperfusion (A) vs non-hypoxic causes (B)","mechanism":"<strong>Type A</strong>: tissue hypoperfusion/hypoxia overwhelming oxidative capacity \u2192 anaerobic glycolysis \u2192 lactate accumulation (shock of any cause, severe hypoxaemia, mesenteric ischaemia, seizure/extreme exertion transiently). <strong>Type B</strong>: lactate overproduction or impaired clearance WITHOUT tissue hypoxia (metformin accumulation in renal failure, liver failure impairing clearance, thiamine deficiency, malignancy \u2014 especially haematological, nucleoside reverse transcriptase inhibitors, propylene glycol, cyanide toxicity, severe beta-agonist use).","abg":"pH \u2193, HCO3 \u2193, PaCO2 \u2193 (appropriate compensation per Winters'). Severity tracks lactate level more than any single ABG parameter.","compensation":"Winters' formula as for any primary HAGMA. A plasma lactate >4 mmol/L in the correct clinical context (sepsis, shock) is independently associated with mortality and should trigger aggressive resuscitation regardless of blood pressure.","labs":"Venous or arterial lactate (trend matters more than a single value \u2014 failure of lactate clearance at 2-6h in sepsis is a recognised marker of inadequate resuscitation), anion gap typically correlates with lactate level but can be masked by concurrent hypoalbuminaemia (always use albumin-corrected AG in critically ill patients). Screen for metformin level/renal function if on metformin, LFTs for hepatic clearance failure, thiamine level if malnourished/alcoholic.","causes":"Shock (septic, cardiogenic, hypovolaemic, obstructive) = Type A. Metformin-associated lactic acidosis (esp. with AKI \u2014 check renal function before and during metformin use), liver failure, thiamine deficiency (consider in malnourished/bariatric/alcoholic patients \u2014 treat empirically, it's cheap and low-risk), haematological malignancy, seizures (transient, resolves within 1-2h), severe asthma on high-dose beta-agonists = Type B.","treatment":"Treat the underlying cause \u2014 source control and resuscitation for Type A, remove the offending drug/correct deficiency for Type B. Sodium bicarbonate is NOT routinely recommended for lactic acidosis except in severe acidaemia (pH <7.1-7.15) with haemodynamic compromise \u2014 evidence for benefit is weak and it may transiently worsen intracellular acidosis and increase CO2 generation.","note":"<strong>Key pearl:</strong> Don't anchor on Type A (shock) reflexively \u2014 <strong>Type B lactic acidosis is frequently missed</strong>, especially metformin-associated lactic acidosis in a patient with evolving AKI (hold metformin proactively before contrast studies or in acute illness, per standard practice) and thiamine deficiency in a malnourished or heavy-alcohol-use patient presenting with unexplained lactic acidosis and a relatively well perfusion picture \u2014 a trial of empirical thiamine is low-risk and potentially high-yield. Lactate clearance trend is a more actionable resuscitation target than a single static value."},{"id":"m3","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Uraemic (Renal Failure) Acidosis","hint":"Reduced nephron mass \u2192 reduced NH4+ excretion + retained anions","mechanism":"Advanced CKD/AKI reduces the kidney's capacity to excrete the daily fixed acid load (as NH4+) and to regenerate HCO3, while retained sulphate/phosphate anions widen the gap \u2014 typically becomes high-AG once eGFR falls below ~20-30 mL/min (earlier CKD often shows a normal-AG pattern from reduced ammoniagenesis alone before retained anions accumulate).","abg":"pH mildly-moderately \u2193, HCO3 \u2193 (often 12-20, rarely as severe as DKA/lactic acidosis unless there is a superimposed acute process), PaCO2 \u2193 (appropriate compensation).","compensation":"Winters' formula applies. Chronic, relatively stable HAGMA in a patient with known advanced CKD on a stable trajectory is expected \u2014 a sudden worsening should prompt a search for a superimposed process (volume depletion, new toxin/drug, sepsis) rather than attribution to baseline renal failure alone.","labs":"eGFR/creatinine trend, phosphate and sulphate typically elevated (contributing to the gap), K often elevated (reduced excretion + acidosis-driven transcellular shift), PTH/calcium for associated mineral bone disease workup if chronic.","causes":"Advanced CKD (any aetiology), AKI with oliguria, especially with accompanying rhabdomyolysis/tumour lysis contributing additional anion/phosphate load.","treatment":"Oral sodium bicarbonate supplementation is recommended in CKD once serum HCO3 persistently <22 mEq/L (evidence supports slowing CKD progression and preserving muscle mass/functional status) \u2014 a genuinely actionable, guideline-supported intervention (KDIGO) rather than just a lab value to note. Dialysis for refractory/severe acidosis or when uraemia itself mandates it.","note":"<strong>Key pearl:</strong> Correcting metabolic acidosis in CKD (target HCO3 \u226522-24 mEq/L with oral bicarbonate) is a guideline-directed intervention with evidence for slowing progression to ESKD and improving nutritional/functional status \u2014 this is a frequently under-treated, easily actionable finding on a routine metabolic panel, not just an incidental acid-base observation."},{"id":"m4","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Toxic Alcohol Ingestion (Methanol / Ethylene Glycol)","hint":"Elevated osmolar gap + HAGMA \u2014 look for the crystals/vision changes","mechanism":"Both are metabolised by alcohol dehydrogenase to toxic organic acid metabolites: methanol \u2192 formaldehyde \u2192 formic acid (retinal/optic nerve toxicity); ethylene glycol \u2192 glycolic acid \u2192 oxalic acid (renal tubular injury, calcium oxalate crystal deposition).","abg":"pH \u2193\u2193, HCO3 \u2193\u2193, PaCO2 \u2193 (appropriate compensation), often a markedly elevated anion gap once metabolism has proceeded (the parent alcohol itself does not widen the AG \u2014 only the toxic metabolites do, so very early presentation can show a near-normal AG with a large osmolar gap instead).","compensation":"Winters' formula applies once the metabolic acidosis is established.","labs":"<strong>Osmolar gap</strong> (measured osmolality \u2212 calculated osmolality [2\u00d7Na + glucose/18 + BUN/2.8]) is elevated early, before the AG rises \u2014 a critical screening tool when ingestion is suspected but presentation is early. Ethylene glycol: urine calcium oxalate crystals (envelope or needle-shaped), fluorescent urine under Wood's lamp (from fluorescein additive in some antifreeze \u2014 unreliable, don't rely on it). Methanol: visual symptoms (blurred vision, \"snowstorm\" vision), funduscopy may show disc hyperaemia/oedema. Send specific levels (methanol/ethylene glycol) where available, but do not wait for results to start empirical treatment if suspicion is high and the gap pattern fits.","causes":"Accidental or intentional ingestion (antifreeze = ethylene glycol; windshield washer fluid, moonshine, some hand sanitisers = methanol), often in the context of alcohol use disorder or self-harm.","treatment":"<strong>Fomepizole</strong> (competitive alcohol dehydrogenase inhibitor, preferred) or ethanol infusion (if fomepizole unavailable) to block toxic metabolite formation \u2014 start empirically on clinical suspicion, do not wait for confirmatory levels. <strong>Haemodialysis</strong> for severe acidosis, visual symptoms (methanol), significant renal impairment (ethylene glycol), or very high levels \u2014 removes both parent compound and toxic metabolites. Folate (methanol, cofactor for formic acid metabolism) and thiamine/pyridoxine (ethylene glycol, cofactors shunting metabolism away from oxalate) as adjuncts.","note":"<strong>Key pearl:</strong> An elevated osmolar gap with a normal or only mildly elevated anion gap suggests early presentation (parent alcohol present, not yet metabolised) \u2014 this is actually the window where fomepizole is most effective at preventing toxicity, so a high index of suspicion with osmolar gap calculation is more useful early than waiting for the AG to rise. As metabolism proceeds, the pattern flips: osmolar gap falls as the AG rises (parent compound converted to anionic metabolites) \u2014 both gaps combined, and their trend over time, add diagnostic value beyond either alone."},{"id":"m5","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Salicylate Toxicity","hint":"Classic MIXED respiratory alkalosis + HAGMA","mechanism":"Direct stimulation of the medullary respiratory centre causes primary respiratory alkalosis (often the earliest finding), while uncoupling of oxidative phosphorylation and accumulation of salicylate and organic acids (lactate, ketones) produces a concurrent high anion gap metabolic acidosis \u2014 the two processes typically coexist rather than occurring in strict sequence.","abg":"Classically <strong>pH near-normal or mildly abnormal</strong> with a markedly abnormal PaCO2 (low, often strikingly so) AND a markedly abnormal HCO3 (low) simultaneously \u2014 the hallmark mixed pattern. In children and severe adult toxicity, the metabolic acidosis component can dominate and acidaemia develops.","compensation":"Compensation formulas do not apply cleanly here because this IS a primary mixed disorder by definition (two primary processes, not one primary + compensation) \u2014 attempting to apply Winters' formula and finding the PaCO2 far lower than predicted is itself the diagnostic clue pointing to a coexisting primary respiratory alkalosis rather than simple over-compensation.","labs":"Serum salicylate level (but correlate with time since ingestion \u2014 levels can be rising on serial measurement even as the patient initially looks stable, especially with enteric-coated preparations or large ingestions forming a bezoar), anion gap elevated, glucose can be low (cellular glucose utilisation increased) even with normal serum level \u2014 consider altered mentation with toxicity even if presenting glucose is reported normal. Urine alkalinisation response can be followed to guide elimination therapy.","causes":"Acute intentional or accidental overdose, chronic therapeutic use accumulation in the elderly (can present more insidiously with confusion/tinnitus misattributed to other causes \u2014 maintain suspicion in an elderly patient on chronic high-dose aspirin/salicylate-containing products with unexplained mixed acid-base picture).","treatment":"<strong>Urinary alkalinisation</strong> with IV sodium bicarbonate (target urine pH \u22657.5) enhances renal salicylate elimination via ion trapping \u2014 a genuinely disorder-specific intervention worth knowing cold. <strong>Avoid intubation/sedation where possible</strong> in a spontaneously hyperventilating salicylate-toxic patient \u2014 sedation blunting the compensatory respiratory alkalosis (their protective hyperventilation) can precipitate rapid, severe acidaemia and clinical deterioration; if intubation is unavoidable, match or exceed their pre-intubation minute ventilation. Haemodialysis for severe toxicity, renal failure, pulmonary oedema, altered mental status, or very high levels.","note":"<strong>Key pearl:</strong> The textbook teaching case for recognising a mixed disorder from the ABG alone \u2014 a PaCO2 that is far lower than Winters' formula would predict for the degree of metabolic acidosis is the tell that a second, independent process (respiratory alkalosis from direct respiratory centre stimulation) is present, not just vigorous compensation. This pattern-recognition skill generalises to any HAGMA where the actual PaCO2 falls materially outside the Winters' formula range."},{"id":"m6","category":"Metabolic Acidosis","subtype":"Normal Anion Gap","name":"Diarrhoea (GI Bicarbonate Loss)","hint":"Hyperchloraemic acidosis, urine AG negative","mechanism":"Intestinal/pancreatic/biliary secretions are HCO3-rich \u2014 substantial GI fluid loss (diarrhoea, ileostomy, pancreatic/biliary fistula) depletes HCO3 directly, with Cl retained to maintain electroneutrality, producing a hyperchloraemic normal-AG acidosis.","abg":"pH \u2193, HCO3 \u2193, PaCO2 \u2193 (appropriate compensation), anion gap normal, chloride elevated (reciprocal to the HCO3 fall).","compensation":"Winters' formula applies equally to normal-AG acidosis as to high-AG \u2014 the formula is driven by the degree of metabolic acidosis (HCO3 level), not by the gap category.","labs":"<strong>Urine anion gap</strong> (Na + K \u2212 Cl in urine) is the key discriminator in normal-AG acidosis: a <strong>negative urine AG</strong> indicates appropriate renal NH4+ (as NH4Cl) excretion in response to acidosis \u2014 consistent with GI loss as the cause, since the kidney is responding appropriately. A <strong>positive urine AG</strong> in the context of normal-AG acidosis instead points toward a renal cause (RTA) where the kidney is failing to excrete acid appropriately despite systemic acidaemia.","causes":"Infectious/secretory diarrhoea, inflammatory bowel disease flares, laxative abuse, ileostomy/short bowel, pancreatic or biliary external fistula/drain, ureterosigmoidostomy (urine mixing with colonic mucosa).","treatment":"Treat the underlying GI cause, volume and potassium repletion (concurrent hypokalaemia is common from GI K losses plus transcellular shift), oral or IV bicarbonate for significant acidosis once the underlying process is being addressed.","note":"<strong>Key pearl:</strong> The urine anion gap is the single most useful bedside tool for sorting GI loss (negative UAG, kidney responding appropriately) from renal tubular acidosis (positive UAG, kidney failing to acidify urine appropriately) when the systemic picture alone \u2014 hyperchloraemic normal-AG acidosis \u2014 looks identical in both. Order it specifically when the cause of a normal-AG acidosis isn't already obvious from the history."},{"id":"m7","category":"Metabolic Acidosis","subtype":"Normal Anion Gap","name":"Renal Tubular Acidosis (Type 1, 2, 4)","hint":"Distal (1), proximal (2), hyporeninemic hypoaldo (4) \u2014 distinguished by K and urine pH","mechanism":"<strong>Type 1 (distal)</strong>: impaired distal H+ secretion \u2192 cannot acidify urine below pH 5.5 even when systemically acidotic \u2192 hypokalaemia (impaired H+ secretion shifts the burden to K+ secretion), nephrocalcinosis/stones from alkaline urine and hypercalciuria. <strong>Type 2 (proximal)</strong>: impaired proximal HCO3 reabsorption \u2192 bicarbonaturia (until filtered load falls enough to re-equilibrate) \u2192 hypokalaemia, often part of a broader proximal tubulopathy (Fanconi syndrome \u2014 glucosuria, phosphaturia, aminoaciduria). <strong>Type 4 (hyporeninaemic hypoaldosteronism)</strong>: aldosterone deficiency or resistance \u2192 impaired distal Na reabsorption/K and H secretion \u2192 <strong>hyperkalaemia</strong> (the defining feature distinguishing it from types 1 and 2) with mild acidosis.","abg":"All three: pH \u2193 (usually mild-moderate), HCO3 \u2193 (mild-moderate, rarely severe), PaCO2 \u2193 (appropriate compensation), anion gap normal.","compensation":"Winters' formula applies.","labs":"<strong>The potassium level is the key initial discriminator</strong>: low K \u2192 Type 1 or 2; high K \u2192 Type 4. Urine pH during systemic acidosis distinguishes Type 1 (urine pH persistently >5.5 despite acidaemia \u2014 cannot acidify) from Type 2 (urine pH can fall <5.5 once bicarbonaturia has exhausted the filtered HCO3 load, since the distal acidifying mechanism is intact). Fractional excretion of HCO3 while treating with bicarbonate load is the formal proximal RTA test (>15-20% excretion = Type 2). Type 4: check renin, aldosterone, and causes of hypoaldosteronism/resistance (diabetic nephropathy is the single most common cause, also ACE-i/ARB, NSAIDs, heparin, severe illness, adrenal insufficiency).","causes":"Type 1: autoimmune disease (Sj\u00f6gren's, SLE, RA), nephrocalcinosis, amphotericin B, lithium. Type 2: multiple myeloma, heavy metal toxicity, Fanconi syndrome (inherited or acquired, e.g. from ifosfamide, tenofovir, valproate), carbonic anhydrase inhibitors. Type 4: diabetic nephropathy (by far the most common cause in clinical practice), obstructive uropathy, interstitial nephritis, medications (ACE-i/ARB, spironolactone, NSAIDs, trimethoprim, heparin), adrenal insufficiency.","treatment":"Type 1: alkali replacement (potassium citrate preferred over sodium bicarbonate \u2014 provides K and reduces stone/nephrocalcinosis risk), correct hypokalaemia. Type 2: alkali replacement (often requires large doses given ongoing bicarbonaturia until a new, lower steady-state HCO3 is reached), K repletion, thiazides can paradoxically help by inducing mild volume depletion that enhances proximal HCO3 reabsorption. Type 4: treat the underlying cause, fludrocortisone if truly aldosterone-deficient, dietary K restriction, loop diuretics to enhance K excretion, discontinue contributing medications (ACE-i/ARB/NSAIDs) where feasible.","note":"<strong>Key pearl:</strong> Potassium is the fast initial branch point in real practice (hypokalaemic normal-AG acidosis = Type 1 or 2; hyperkalaemic normal-AG acidosis = Type 4), with urine pH and the clinical context (diabetic nephropathy driving most Type 4 cases encountered clinically) refining further. Type 4 (hyporeninaemic hypoaldosteronism) is by far the <em>most commonly encountered</em> RTA in general internal medicine practice given its strong association with diabetic nephropathy, despite being taught last in most schemas."},{"id":"m8","category":"Metabolic Acidosis","subtype":"Normal Anion Gap","name":"Post-Hypocapnic / Dilutional (Saline-Induced) Acidosis","hint":"Large-volume 0.9% saline resuscitation \u2014 iatrogenic, usually mild and self-limited","mechanism":"<strong>Dilutional</strong>: large-volume 0.9% (\"normal\") saline resuscitation delivers Cl in a supraphysiological Na:Cl ratio (1:1 vs plasma's ~1.4:1), diluting plasma HCO3 and raising Cl, producing a mild hyperchloraemic normal-AG acidosis \u2014 increasingly recognised with high-volume crystalloid resuscitation in sepsis/perioperative care. <strong>Post-hypocapnic</strong>: rapid correction of a previously sustained respiratory alkalosis (e.g. mechanical ventilation correcting chronic hyperventilation) outpaces the kidney's ability to regenerate the HCO3 it had been excreting in compensation, producing a transient normal-AG acidosis.","abg":"pH mildly \u2193 or low-normal, HCO3 mildly \u2193, PaCO2 \u2193 (appropriate compensation if acidosis is the primary process) or recently normalised (if post-hypocapnic).","compensation":"Winters' formula applies for the dilutional mechanism; for post-hypocapnic acidosis the picture is transient and resolves over hours to a day or two as renal HCO3 regeneration catches up.","labs":"Chloride elevated, anion gap normal, mild acidosis (HCO3 rarely falls below ~18-20 from dilution alone) \u2014 largely a diagnosis of context and exclusion once more significant causes are ruled out.","causes":"Large-volume 0.9% saline resuscitation (sepsis, perioperative, trauma), rapid mechanical ventilation correction of a previously hyperventilating patient (e.g. post-intubation for a patient who was compensating chronic respiratory alkalosis).","treatment":"Usually self-limited and mild \u2014 balanced/buffered crystalloids (e.g. lactated Ringer's, Plasma-Lyte) in place of 0.9% saline for ongoing resuscitation reduce the degree of hyperchloraemic acidosis and are increasingly preferred in large-volume resuscitation scenarios based on accumulating outcomes evidence. No specific treatment needed for mild, transient post-hypocapnic acidosis.","note":"<strong>Key pearl:</strong> A genuinely common, usually clinically inconsequential, iatrogenic finding in hospitalised patients receiving large-volume 0.9% saline \u2014 worth recognising so it isn't mistaken for a more sinister new HAGMA process and triggering an unnecessary workup, while still being a reasonable prompt to switch ongoing resuscitation to a balanced crystalloid if large volumes are anticipated."},{"id":"a1","category":"Metabolic Alkalosis","subtype":"Saline-Responsive","name":"Vomiting / Nasogastric Suction","hint":"Loss of gastric HCl \u2014 urine Cl <20 mEq/L","mechanism":"Loss of HCl-rich gastric secretions directly removes H+ (generating alkalosis) while the accompanying volume depletion activates the renin-angiotensin-aldosterone system, driving renal Na/HCO3 retention and K/H secretion (contraction alkalosis + aldosterone-driven maintenance) \u2014 a self-perpetuating cycle until volume is restored.","abg":"pH \u2191, HCO3 \u2191\u2191, PaCO2 \u2191 (appropriate compensatory hypoventilation, though rarely rises above ~55 mmHg since hypoxia eventually overrides the hypoventilatory drive).","compensation":"Expected PaCO2 rises approximately 0.7 mmHg for each 1 mEq/L rise in HCO3 above 24 (expected PaCO2 \u2248 40 + 0.7\u00d7(HCO3\u221224), \u00b15 mmHg). Compensation is typically incomplete and the ceiling effect (rarely >55 mmHg) means severe metabolic alkalosis is often under-compensated \u2014 don't expect full normalisation of pH.","labs":"<strong>Urine chloride <20 mEq/L</strong> is the defining discriminator (vs >20 in saline-resistant causes) \u2014 reflects avid renal Cl/Na retention from volume depletion. Hypokalaemia common (both GI loss if vomiting, and renal K wasting from aldosterone/distal Na delivery). Urine pH can be paradoxically acidic (\"paradoxical aciduria\") despite systemic alkalosis, reflecting the kidney prioritising Na/volume retention over acid-base correction when volume-depleted \u2014 don't be misled by this into thinking there's a concurrent acidifying process.","causes":"Protracted vomiting (any cause \u2014 bowel obstruction, hyperemesis gravidarum, bulimia), nasogastric suction, prior diuretic use (if volume-depleted at time of testing, urine Cl can be transiently low even though diuretics are classically a saline-resistant-pattern cause when actively diuresing \u2014 timing matters).","treatment":"<strong>Volume and chloride repletion with 0.9% saline</strong> (hence \"saline-responsive\") corrects the stimulus for renal HCO3 retention and allows excess HCO3 to be excreted \u2014 this is the defining, disorder-specific intervention. Concurrent potassium repletion is essential (correcting volume alone without K often fails to fully correct the alkalosis, since hypokalaemia itself perpetuates renal H+ secretion/HCO3 generation).","note":"<strong>Key pearl:</strong> Urine chloride, not urine sodium, is the correct spot test here \u2014 urine Na can be misleadingly elevated from obligate HCO3-associated Na excretion (HCO3 is an unreabsorbable anion in this setting, dragging Na with it) even in a genuinely volume-depleted, saline-responsive patient, which is why urine Cl is specifically preferred over urine Na for this classification."},{"id":"a2","category":"Metabolic Alkalosis","subtype":"Saline-Responsive","name":"Diuretic-Induced Metabolic Alkalosis","hint":"Loop/thiazide \u2014 urine Cl may be transiently high if tested while actively diuresing","mechanism":"Loop and thiazide diuretics block Na/Cl reabsorption at their respective nephron segments, causing volume contraction (contraction alkalosis) and increased distal Na delivery, which drives K and H secretion via the distal nephron (aldosterone-mediated, amplified by the volume-depletion-driven RAAS activation) \u2014 mechanistically very similar to the vomiting pathway but iatrogenic.","abg":"pH \u2191, HCO3 \u2191, PaCO2 \u2191 (appropriate compensation, same ceiling effect as other metabolic alkaloses).","compensation":"Same formula as other metabolic alkalosis: expected PaCO2 \u2248 40 + 0.7\u00d7(HCO3\u221224).","labs":"Urine chloride is classically <20 only once the diuretic effect has worn off (i.e. testing several hours after the last dose, in the steady contracted state) \u2014 if tested while actively diuresing, urine Cl can be transiently elevated despite this being a fundamentally saline-responsive process once the diuretic effect abates. Hypokalaemia near-universal; hypomagnesaemia frequently coexists and should be actively corrected (refractory hypokalaemia often will not correct until magnesium is repleted).","causes":"Loop diuretics (furosemide, bumetanide, torsemide) and thiazides (hydrochlorothiazide, chlorthalidone, metolazone) \u2014 dose and duration-dependent, more pronounced with combination/sequential nephron blockade.","treatment":"Dose reduction or temporary discontinuation if alkalosis is significant and the clinical indication allows, potassium and magnesium repletion (treat the magnesium \u2014 it is very often the rate-limiting step for correcting the potassium), volume status reassessment since over-diuresis causing symptomatic volume depletion warrants its own correction.","note":"<strong>Key pearl:</strong> Correct the magnesium alongside the potassium \u2014 hypomagnesaemia (common with chronic loop/thiazide use) impairs the renal outer medullary K channel's regulation and causes ongoing renal K wasting that makes hypokalaemia refractory to potassium repletion alone until magnesium is also corrected. This single step resolves a disproportionate number of \"treatment-resistant\" hypokalaemia/alkalosis cases in diuretic-treated patients."},{"id":"a3","category":"Metabolic Alkalosis","subtype":"Saline-Responsive","name":"Post-Hypercapnic Metabolic Alkalosis","hint":"Rapid correction of chronic respiratory acidosis (e.g. new ventilation) outpaces renal HCO3 excretion","mechanism":"Chronic respiratory acidosis (e.g. longstanding COPD) drives renal HCO3 retention as compensation. If PaCO2 is then rapidly normalised (e.g. by mechanical ventilation, NIV, or acute clinical improvement), the elevated HCO3 persists transiently because the kidney cannot excrete the excess as quickly as it accumulated \u2014 producing a transient, iatrogenic-appearing metabolic alkalosis superimposed on a now-normalised respiratory picture.","abg":"pH may be normal, low-normal, or even alkalotic, HCO3 remains elevated (reflecting the prior chronic compensation), PaCO2 now acutely normalised/lowered.","compensation":"This is inherently a transitional/iatrogenic state rather than a steady-state primary-plus-compensation picture \u2014 formulas are less useful here than recognising the clinical sequence (known chronic CO2 retainer, recent acute correction of ventilation).","labs":"Often identified simply by the clinical trajectory (serial ABGs showing PaCO2 falling faster than HCO3) rather than a single discriminating lab test; urine Cl is typically not low here since volume status is usually preserved, distinguishing it mechanistically from the saline-responsive causes above even though it is grouped similarly by its tendency to self-resolve.","causes":"Initiation of mechanical ventilation or NIV in a chronic CO2 retainer (COPD, obesity hypoventilation, chronic neuromuscular disease) with overly aggressive correction of ventilation, or rapid clinical improvement of an acute-on-chronic respiratory failure episode.","treatment":"Usually self-limited over 2-3 days as the kidney excretes the excess HCO3, once the new, lower PaCO2 is maintained \u2014 avoid overcorrecting ventilation acutely in known chronic retainers (target their own baseline/near-baseline PaCO2, not a normal PaCO2, when titrating ventilation) to avoid provoking this in the first place.","note":"<strong>Key pearl:</strong> A frequently under-recognised cause of a confusing post-intubation/post-NIV-initiation acid-base picture in a known COPD or chronic hypercapnic patient \u2014 the metabolic alkalosis is not a new primary problem requiring correction in itself, but a predictable transient consequence of correcting the respiratory component too quickly; the fix is adjusting ventilator targets toward the patient's known baseline PaCO2, not treating the HCO3 directly."},{"id":"a4","category":"Metabolic Alkalosis","subtype":"Saline-Resistant","name":"Primary Hyperaldosteronism (Conn Syndrome)","hint":"Hypertension + hypokalaemia + urine Cl >20","mechanism":"Autonomous aldosterone excess (adrenal adenoma or bilateral hyperplasia) drives persistent distal Na reabsorption (volume expansion \u2192 hypertension) with obligate K and H secretion, independent of volume status \u2014 hence does not correct with saline (the patient is volume-expanded, not depleted, so saline repletion is both ineffective and potentially harmful).","abg":"pH \u2191, HCO3 \u2191, PaCO2 \u2191 (appropriate compensation).","compensation":"Standard metabolic alkalosis formula: expected PaCO2 \u2248 40 + 0.7\u00d7(HCO3\u221224).","labs":"<strong>Urine chloride >20 mEq/L</strong> (volume-expanded, not retaining Cl avidly) is the key discriminator from saline-responsive causes. Hypokalaemia often pronounced. <strong>Aldosterone:renin ratio</strong> elevated (high aldosterone, suppressed renin) is the screening test of choice \u2014 screen hypertensive patients with unexplained hypokalaemia or treatment-resistant hypertension. Confirmatory testing (saline suppression test, etc.) and subtype differentiation (adrenal CT, adrenal vein sampling) follow a positive screen.","causes":"Aldosterone-producing adenoma (Conn's, classically unilateral), bilateral adrenal hyperplasia (more common overall than adenoma), rarely adrenal carcinoma or familial hyperaldosteronism syndromes.","treatment":"Unilateral adenoma: laparoscopic adrenalectomy (often curative or markedly improves blood pressure/potassium). Bilateral hyperplasia or non-surgical candidates: mineralocorticoid receptor antagonists (spironolactone, eplerenone).","note":"<strong>Key pearl:</strong> A genuinely under-screened, treatable cause of hypertension \u2014 any hypertensive patient with unexplained or disproportionate hypokalaemia, or hypertension resistant to \u22653 agents, warrants an aldosterone:renin ratio screen before assuming essential hypertension; the hypokalaemic metabolic alkalosis pattern on a routine metabolic panel is often the first clue that triggers the workup."},{"id":"a5","category":"Metabolic Alkalosis","subtype":"Saline-Resistant","name":"Bartter / Gitelman Syndrome","hint":"Genetic loop/DCT transporter defects mimicking diuretic use \u2014 normotensive","mechanism":"<strong>Bartter syndrome</strong>: loss-of-function mutations in thick ascending limb transporters (mimicking chronic loop diuretic use) \u2192 salt wasting, secondary hyperaldosteronism, hypokalaemic alkalosis, usually presents in infancy/childhood with growth failure, polyuria. <strong>Gitelman syndrome</strong>: loss-of-function mutation in the distal convoluted tubule Na-Cl cotransporter (mimicking chronic thiazide use) \u2192 milder salt wasting, typically presents later (adolescence/adulthood), with the distinguishing feature of concurrent <strong>hypomagnesaemia and hypocalciuria</strong> (vs Bartter's normal-to-high urine calcium).","abg":"pH \u2191, HCO3 \u2191, PaCO2 \u2191 (appropriate compensation) \u2014 identical pattern to diuretic use, which is the key diagnostic trap.","compensation":"Standard metabolic alkalosis formula applies.","labs":"Urine chloride >20 (volume status is chronically adapted rather than acutely depleted, and the defect itself causes ongoing renal Cl wasting \u2014 hence classified saline-resistant despite superficial similarity to the saline-responsive diuretic mechanism). <strong>Blood pressure is normal or low</strong> (unlike the hypertension of hyperaldosteronism) \u2014 a key discriminator within the saline-resistant category. Gitelman: hypomagnesaemia + hypocalciuria (low urine Ca) is the classic distinguishing lab pair from Bartter (normal/high urine Ca). Both show elevated renin and aldosterone (secondary hyperaldosteronism, not primary) \u2014 distinguishing from Conn's by the renin level (elevated here vs suppressed in Conn's) despite a similar hypokalaemic alkalosis picture.","causes":"Inherited (autosomal recessive) loss-of-function mutations in specific renal tubular transporters \u2014 Bartter: NKCC2, ROMK, or ClC-Kb among others; Gitelman: NCC (SLC12A3).","treatment":"NSAIDs can reduce the renal salt wasting and secondary hyperaldosteronism in Bartter syndrome (by inhibiting prostaglandin-mediated effects) \u2014 a somewhat counterintuitive but established adjunct. Potassium and magnesium repletion (often needing to be aggressive and ongoing, particularly magnesium in Gitelman), potassium-sparing diuretics (spironolactone/amiloride) to reduce renal K wasting, salt supplementation as tolerated.","note":"<strong>Key pearl:</strong> The essential diagnostic step is excluding surreptitious diuretic use (or laxative/vomiting) first \u2014 Bartter/Gitelman syndromes mimic chronic loop/thiazide use so closely biochemically that a urine diuretic screen is a standard part of the workup before committing to a rare genetic diagnosis, especially in an adult presenting for the first time with this pattern. The combination of normal/low blood pressure + hypokalaemic metabolic alkalosis + elevated renin/aldosterone (not suppressed, as this is secondary not primary hyperaldosteronism) should prompt this differential once diuretic/laxative abuse and vomiting are excluded."},{"id":"a6","category":"Metabolic Alkalosis","subtype":"Saline-Resistant","name":"Milk-Alkali Syndrome / Exogenous Alkali Load","hint":"Hypercalcaemia + metabolic alkalosis + AKI triad","mechanism":"Excessive intake of calcium and absorbable alkali (classically calcium carbonate antacids, now more often seen with high-dose calcium carbonate used for osteoporosis prevention, renal phosphate binding, or heavy antacid use) causes hypercalcaemia, which itself impairs renal concentrating ability and promotes volume depletion/AKI, which in turn reduces calcium and HCO3 excretion \u2014 a self-perpetuating cycle.","abg":"pH \u2191, HCO3 \u2191, PaCO2 \u2191 (appropriate compensation).","compensation":"Standard metabolic alkalosis formula applies.","labs":"<strong>Hypercalcaemia</strong> is the key companion finding alongside the metabolic alkalosis (distinguishing this from most other saline-resistant causes, which do not typically feature hypercalcaemia) \u2014 the classic triad is hypercalcaemia + metabolic alkalosis + AKI. PTH is typically suppressed (distinguishing from primary hyperparathyroidism as the cause of the hypercalcaemia).","causes":"Chronic high-dose calcium carbonate ingestion (antacids, or supplemental calcium for osteoporosis/renal bone disease), historically associated with peptic ulcer treatment regimens (hence \"milk-alkali\" from older milk-and-alkali ulcer diets), now more often iatrogenic from calcium-based phosphate binders or over-the-counter antacid overuse.","treatment":"Discontinue the offending calcium/alkali source, IV saline rehydration (addressing the AKI/volume depletion component, which then improves calcium and HCO3 excretion), loop diuretics once adequately volume resuscitated (promote calciuresis), rarely dialysis for severe/refractory cases.","note":"<strong>Key pearl:</strong> Take a careful over-the-counter and supplement history (antacids, calcium supplements) in any patient presenting with the hypercalcaemia + metabolic alkalosis + renal impairment triad \u2014 this is an increasingly recognised cause given widespread over-the-counter calcium carbonate use, and the diagnosis is easily missed if the medication history is not specifically probed beyond prescribed medications."},{"id":"r1","category":"Respiratory Acidosis","subtype":"Acute","name":"Opioid / Sedative-Induced Respiratory Acidosis","hint":"Direct respiratory centre depression \u2014 reversible with antagonist/removal","mechanism":"Opioids and sedative-hypnotics (benzodiazepines, alcohol, some antipsychotics/anaesthetics) directly depress the medullary respiratory centre's responsiveness to CO2, reducing minute ventilation and causing CO2 retention.","abg":"pH \u2193 (acute, uncompensated or minimally compensated), PaCO2 \u2191\u2191, HCO3 near-normal or only mildly elevated (acute compensation is limited and slow \u2014 renal HCO3 generation takes 3-5 days to reach full chronic compensation).","compensation":"Acute respiratory acidosis compensation: expected HCO3 rises ~1 mEq/L for each 10 mmHg rise in PaCO2 above 40 (expected HCO3 \u2248 24 + 0.1\u00d7(PaCO2\u221240)). A measured HCO3 substantially higher than this acute-expected value suggests either a pre-existing chronic respiratory acidosis (baseline CO2 retainer) or a concurrent primary metabolic alkalosis.","labs":"Clinical context usually makes the diagnosis (known opioid/sedative exposure, pinpoint pupils with opioids, improved ventilation with naloxone/flumazenil trial where appropriate) \u2014 specific drug levels rarely needed acutely for diagnosis, though useful for confirmation/monitoring in overdose.","causes":"Opioid overdose (prescription or illicit), benzodiazepine/sedative overdose or combination use (synergistic respiratory depression, especially opioid+benzodiazepine together), post-operative/procedural sedation, severe alcohol intoxication.","treatment":"Naloxone for opioid-induced respiratory depression (titrate carefully to avoid precipitating acute withdrawal/pain crisis in opioid-dependent patients \u2014 use the smallest effective dose, repeat as needed given naloxone's shorter half-life than many opioids, risking re-sedation), supportive ventilation (bag-mask, NIV, or intubation depending on severity) while the causative agent clears, flumazenil for benzodiazepine reversal is used more cautiously (seizure risk, especially in chronic benzodiazepine users or mixed overdose with pro-convulsant co-ingestants).","note":"<strong>Key pearl:</strong> This is the classic acute respiratory acidosis where compensation genuinely has not had time to occur \u2014 don't be reassured by a near-normal HCO3 in a severely hypercapnic, acutely obtunded patient; the near-normal HCO3 is expected at this stage and does NOT indicate the process is mild or chronic. Naloxone dosing requires repeat administration planning given its shorter duration of action than most opioids causing the depression."},{"id":"r2","category":"Respiratory Acidosis","subtype":"Acute","name":"Acute Severe Asthma / COPD Exacerbation (Impending Failure)","hint":"Rising/normalising PaCO2 in a tiring patient is an ominous sign, not reassurance","mechanism":"Severe airflow obstruction initially causes tachypnoea and a low/normal PaCO2 (compensatory hyperventilation against the obstruction); as the patient fatigues and can no longer sustain the increased work of breathing, minute ventilation falls and PaCO2 rises \u2014 this transition marks impending respiratory failure.","abg":"Early/mild: PaCO2 low-normal (hyperventilating). <strong>Late/severe (the critical pattern to recognise)</strong>: PaCO2 rising toward or above normal, pH falling \u2014 in a patient who was previously tachypnoeic with a low PaCO2, a PaCO2 that has now \"normalised\" is not reassuring, it signals exhaustion and impending arrest.","compensation":"Acute pattern: expected HCO3 rise \u22480.1\u00d7(PaCO2\u221240) from baseline \u2014 minimal compensation given the short timeframe, meaning pH falls essentially in direct proportion to the PaCO2 rise, which is what makes this dangerous.","labs":"Serial ABGs/VBGs are far more informative than a single value \u2014 the trend (rising PaCO2, falling pH, falling pH despite clinical\"improvement\" in work of breathing from fatigue rather than true improvement) is the actionable data. Peak flow/FEV1 trend, lactate (can be elevated from beta-agonist use and increased work of breathing, a confounder worth knowing about rather than over-interpreting as sepsis/shock).","causes":"Severe asthma exacerbation, COPD exacerbation (often with an infective or environmental trigger), both progressing to exhaustion from sustained high work of breathing.","treatment":"Aggressive bronchodilator therapy (nebulised beta-agonist/anticholinergic), systemic corticosteroids, consider early NIV in COPD exacerbation with hypercapnic respiratory acidosis (strong evidence base \u2014 reduces intubation rates and mortality) \u2014 in severe asthma, NIV is used more cautiously/selectively, and a rising PaCO2 with falling mental status/fatigue in either condition should prompt early anaesthesia/ICU involvement for likely intubation rather than waiting for frank decompensation.","note":"<strong>Key pearl:</strong> The single most dangerous misreading in acute severe asthma/COPD is treating a \"normalising\" PaCO2 as good news \u2014 in a patient who was previously compensating with hyperventilation and a low PaCO2, a rising-toward-normal PaCO2 reflects fatigue and loss of compensatory capacity, not improvement, and should trigger escalation of respiratory support rather than reassurance. Always interpret the PaCO2 relative to the patient's respiratory rate and work of breathing, not in isolation."},{"id":"r3","category":"Respiratory Acidosis","subtype":"Acute","name":"Neuromuscular Respiratory Failure (Myasthenic Crisis / Guillain-Barr\u00e9)","hint":"Bedside spirometry (FVC, NIF) predicts failure before the ABG does","mechanism":"Progressive respiratory muscle (diaphragm, intercostal, bulbar) weakness from neuromuscular junction failure (myasthenic crisis) or acute demyelinating polyneuropathy (GBS) reduces tidal volume and the ability to cough/clear secretions, eventually causing alveolar hypoventilation and CO2 retention.","abg":"Often <strong>deceptively normal until very late</strong> \u2014 the ABG is an insensitive and late marker of neuromuscular respiratory failure, since patients can maintain near-normal gas exchange via tachypnoea and accessory muscle use until muscles are critically weakened, at which point decompensation can be abrupt.","compensation":"Not the clinically useful framework here \u2014 the point of this entry is that relying on ABG/compensation analysis in neuromuscular weakness is actively misleading; bedside pulmonary function trumps blood gas interpretation for monitoring and decision-making in this specific population.","labs":"<strong>Serial bedside spirometry is the correct monitoring tool, not serial ABGs</strong>: forced vital capacity (FVC) and negative inspiratory force (NIF/MIP) trending down are the actionable predictive markers. Classic thresholds prompting consideration of intubation: FVC <15-20 mL/kg (or <1 L absolute, or a rapid downward trend), NIF less negative than \u221220 to \u221225 cmH2O (weaker than this threshold) \u2014 the \"20/30/40\" rule (FVC <20 mL/kg, NIF less negative than \u221230 cmH2O, positive inspiratory force <40 cmH2O) is a commonly cited mnemonic framework, though absolute cutoffs are secondary to the trend and clinical trajectory.","causes":"Myasthenic crisis (triggered by infection, surgery, certain medications \u2014 aminoglycosides, fluoroquinolones, magnesium, beta-blockers can worsen neuromuscular transmission and precipitate crisis), Guillain-Barr\u00e9 syndrome (ascending weakness, can progress to respiratory failure over hours to days), other causes of acute neuromuscular weakness (botulism, severe hypophosphataemia/hypokalaemia-induced weakness, critical illness myopathy/neuropathy).","treatment":"Elective/early intubation based on the trending bedside pulmonary function parameters and clinical trajectory \u2014 <strong>waiting for the ABG to show hypercapnia means waiting too long</strong>, since decompensation in neuromuscular weakness can be rapid and difficult to manage emergently. Disease-specific treatment in parallel: plasma exchange or IVIG for myasthenic crisis or GBS, treat/remove precipitants.","note":"<strong>Key pearl:</strong> This is the one scenario in acid-base medicine where the ABG should NOT be the primary monitoring tool \u2014 trust serial bedside spirometry (FVC, NIF) over blood gas values to anticipate neuromuscular respiratory failure, since a reassuring ABG can coexist with critically compromised respiratory muscle reserve right up until sudden decompensation. Make the intubation decision on the trend in pulmonary function, not on waiting for hypercapnia to appear."},{"id":"r4","category":"Respiratory Acidosis","subtype":"Chronic","name":"COPD (Chronic Compensated Hypercapnia)","hint":"Baseline elevated HCO3 \u2014 know the patient's OWN normal, not population normal","mechanism":"Chronic airflow obstruction and/or alveolar destruction cause sustained CO2 retention; over days the kidney responds with substantial renal HCO3 regeneration (full chronic compensation), producing a near-normalised pH at the cost of a persistently elevated PaCO2 and HCO3 \u2014 a new, stable steady state rather than an acute derangement.","abg":"pH near-normal (often 7.35-7.40, i.e. at the lower end of normal rather than frankly acidotic), PaCO2 chronically elevated (commonly 50-70 mmHg or higher in advanced disease), HCO3 chronically elevated (often 30-40 mEq/L) reflecting full renal compensation.","compensation":"Chronic respiratory acidosis compensation: expected HCO3 rises ~3.5-4 mEq/L for each 10 mmHg rise in PaCO2 above 40 (expected HCO3 \u2248 24 + 0.4\u00d7(PaCO2\u221240)). <strong>The critical clinical application</strong>: know (or ask about/obtain from records) this specific patient's own baseline ABG \u2014 an acute-on-chronic exacerbation is identified by a PaCO2 and pH that have moved <em>away</em> from this individual's established chronic baseline, not by comparison to population-normal values, which will always look abnormal in a chronic retainer.","labs":"Compare current ABG directly against the patient's own documented baseline/previous ABGs where available \u2014 this is more clinically useful than any formula in an established chronic retainer. Oxygen saturation/PaO2 and clinical work of breathing/mental status for acute decompensation assessment.","causes":"Advanced COPD, chronic restrictive chest wall disease, longstanding untreated obesity hypoventilation, chronic neuromuscular disease \u2014 any cause of sustained alveolar hypoventilation present long enough (days to weeks) for full renal compensation to develop.","treatment":"Treat the underlying chronic disease (bronchodilators, long-term oxygen therapy if hypoxaemic per standard criteria, pulmonary rehabilitation, nocturnal NIV in selected patients with significant chronic hypercapnia). <strong>Critical safety point for oxygen therapy</strong>: in known chronic CO2 retainers, uncontrolled high-flow oxygen can worsen hypercapnia (via V/Q mismatch worsening and blunting of hypoxic respiratory drive in a minority, though the V/Q mechanism is now considered the dominant one) \u2014 titrate oxygen to a conservative target (commonly SpO2 88-92%) rather than standard saturation targets.","note":"<strong>Key pearl:</strong> Always ask \"what is this patient's normal?\" before labelling an ABG abnormal in a known chronic CO2 retainer \u2014 a PaCO2 of 60 with pH 7.37 might be this patient's unremarkable baseline, while the same values in someone without chronic lung disease would represent a dangerous acute process. Document and actively seek out baseline ABGs for chronic hypercapnic patients specifically so future presentations can be correctly triaged as acute-on-chronic vs at-baseline."},{"id":"r5","category":"Respiratory Acidosis","subtype":"Chronic","name":"Obesity Hypoventilation Syndrome","hint":"Awake daytime hypercapnia + obesity + sleep-disordered breathing, OSA usually coexists","mechanism":"Severe obesity increases the mechanical work of breathing (reduced chest wall/lung compliance, increased airway resistance) and is associated with blunted central respiratory drive responsiveness to CO2 \u2014 combined with near-universal coexisting obstructive sleep apnoea, this produces sustained nocturnal (and eventually daytime/awake) hypoventilation with chronic CO2 retention and full renal compensation, analogous to chronic COPD physiology but from a different mechanical/neurological basis.","abg":"Pattern identical to other chronic respiratory acidosis: pH near-normal, PaCO2 chronically elevated (defining feature requires <strong>awake</strong> PaCO2 \u226545 mmHg, distinguishing it from isolated OSA which causes only nocturnal hypercapnia/desaturation without daytime elevation), HCO3 chronically elevated reflecting full compensation.","compensation":"Same chronic formula: expected HCO3 \u2248 24 + 0.4\u00d7(PaCO2\u221240).","labs":"Awake daytime ABG showing PaCO2 \u226545 mmHg is required for diagnosis (distinguishing from simple OSA), polysomnography confirms coexisting severe OSA in the large majority, BMI \u226530 (typically much higher in practice), serum HCO3 \u226527 mEq/L on a routine metabolic panel is a useful, easily available screening clue prompting further workup in an obese patient.","causes":"Severe obesity (essentially the defining risk factor) with near-universal coexisting severe OSA; a minority have hypoventilation without significant OSA (more central/mechanical mechanism).","treatment":"Weight loss (most definitive but slowest), positive airway pressure therapy \u2014 CPAP for most patients, with bilevel/NIV (BiPAP) reserved for those who fail CPAP or have more severe hypoventilation \u2014 this is the mainstay of management and substantially improves daytime gas exchange, symptoms, and cardiovascular/mortality outcomes. Supplemental oxygen alone without addressing the underlying hypoventilation is inadequate and risks worsening hypercapnia (same mechanism concern as in COPD).","note":"<strong>Key pearl:</strong> An elevated serum HCO3 on a routine metabolic panel in an obese patient (especially with daytime somnolence, morning headaches, or unexplained polycythaemia/pulmonary hypertension) should prompt consideration of OHS rather than being dismissed as incidental \u2014 it is frequently under-diagnosed because clinicians look for it only in the context of overt respiratory symptoms, missing the opportunistic biochemical clue available on labs ordered for other reasons."},{"id":"ra1","category":"Respiratory Alkalosis","subtype":"Acute","name":"Anxiety / Hyperventilation Syndrome","hint":"Diagnosis of exclusion \u2014 rule out PE/sepsis/salicylates first","mechanism":"Voluntary or anxiety-driven increase in minute ventilation beyond metabolic demand lowers PaCO2 directly, producing an acute respiratory alkalosis; classic peripheral and perioral paraesthesiae and carpopedal spasm arise from the acute alkalosis-induced fall in ionised calcium (increased albumin binding at higher pH) causing neuromuscular irritability (Chvostek's/Trousseau's signs can be elicited).","abg":"pH \u2191, PaCO2 \u2193\u2193, HCO3 near-normal or only minimally reduced (acute compensation is limited, mirroring the acute respiratory acidosis side).","compensation":"Acute respiratory alkalosis compensation: expected HCO3 falls ~2 mEq/L for each 10 mmHg fall in PaCO2 below 40 (expected HCO3 \u2248 24 \u2212 0.2\u00d7(40\u2212PaCO2)).","labs":"This is fundamentally a <strong>diagnosis of exclusion</strong> \u2014 the ABG pattern of acute respiratory alkalosis is identical across anxiety, PE, sepsis, salicylate toxicity (early phase), and pain, so the workup must actively exclude these more dangerous causes (D-dimer/imaging for PE if risk factors present, lactate/cultures/sepsis workup if clinically indicated, salicylate level if ingestion is remotely possible) before attributing the finding to anxiety, especially on a first presentation.","causes":"Panic/anxiety disorder, acute pain, voluntary hyperventilation \u2014 but always considered alongside, not instead of, the organic mimickers above.","treatment":"Reassurance, breathing retraining/paper bag rebreathing techniques (used cautiously and selectively \u2014 now less favoured given case reports of harm if the diagnosis is wrong and true hypoxaemia from an organic cause is masked), anxiolytics for underlying panic disorder, treat pain if that is the driver. Treat the alternative diagnosis if the workup identifies PE, sepsis, or toxicity instead.","note":"<strong>Key pearl:</strong> Never anchor on \"anxiety\" as the cause of an acute respiratory alkalosis in a patient without an established psychiatric history or clear precipitant \u2014 pulmonary embolism, early sepsis, and salicylate toxicity are the three organic mimickers that are most dangerous to miss, and all can present with an identical ABG pattern plus genuine-feeling anxiety/distress as a symptom of the underlying organic process rather than its cause."},{"id":"ra2","category":"Respiratory Alkalosis","subtype":"Acute","name":"Sepsis-Induced Respiratory Alkalosis","hint":"Often the earliest objective sign of sepsis, predating fever/hypotension","mechanism":"Circulating inflammatory mediators (cytokines, endotoxin) directly stimulate the medullary respiratory centre and peripheral chemoreceptors, causing tachypnoea and hyperventilation independent of hypoxaemia or metabolic acidosis \u2014 this can be one of the earliest measurable physiological derangements in evolving sepsis, often preceding fever, hypotension, or overt hypoxaemia.","abg":"pH \u2191, PaCO2 \u2193, HCO3 near-normal or mildly reduced (acute pattern) \u2014 as sepsis progresses to shock, a superimposed lactic acidosis typically develops, shifting the picture toward a mixed or eventually acidaemic pattern (see Mixed Disorders section for this evolution).","compensation":"Acute formula applies while respiratory alkalosis remains the dominant/sole process: expected HCO3 \u2248 24 \u2212 0.2\u00d7(40\u2212PaCO2).","labs":"An unexplained acute respiratory alkalosis in an unwell or hospitalised patient \u2014 especially without an obvious alternative explanation (pain, anxiety, known PE) \u2014 should prompt an active search for occult infection/early sepsis (cultures, lactate, inflammatory markers, source identification) rather than being dismissed as nonspecific.","causes":"Any source of sepsis (pulmonary, urinary, intra-abdominal, skin/soft tissue, line-associated, etc.) in its early, often pre-shock phase.","treatment":"Treat the underlying infection per standard sepsis management (early cultures, appropriate empirical antibiotics, source control, fluid resuscitation guided by the full clinical and haemodynamic picture) \u2014 the respiratory alkalosis itself requires no specific directed treatment and resolves as the underlying sepsis is treated.","note":"<strong>Key pearl:</strong> An unexplained respiratory alkalosis in a hospitalised or acutely unwell patient is a recognised early warning sign of sepsis that can precede the more classically taught triggers for a sepsis workup (fever, hypotension, leukocytosis) \u2014 treat a new, otherwise-unexplained tachypnoea/respiratory alkalosis as a prompt to actively screen for occult infection rather than a benign incidental finding."},{"id":"ra3","category":"Respiratory Alkalosis","subtype":"Acute","name":"Pulmonary Embolism","hint":"Hyperventilation (hypoxic drive + reflex) often with a normal or near-normal PaO2","mechanism":"Acute PE causes reflex tachypnoea/hyperventilation (mediated partly by pulmonary vascular stretch receptors and the physiological response to V/Q mismatch) that is often disproportionate to the degree of hypoxaemia \u2014 a patient can be significantly tachypnoeic and alkalotic on ABG with a near-normal PaO2, especially with a small-to-moderate PE and good baseline cardiopulmonary reserve.","abg":"pH \u2191, PaCO2 \u2193, HCO3 near-normal (acute pattern), PaO2 often reduced but can be surprisingly preserved \u2014 <strong>a normal PaO2/A-a gradient does not reliably exclude PE</strong>, particularly in a younger patient with good reserve; the respiratory alkalosis itself (unexplained tachypnoea with low PaCO2) is frequently the more sensitive clue than oxygenation.","compensation":"Acute formula: expected HCO3 \u2248 24 \u2212 0.2\u00d7(40\u2212PaCO2).","labs":"D-dimer (sensitive but non-specific, most useful for its negative predictive value in low-pretest-probability patients), CT pulmonary angiography for definitive diagnosis, calculate A-a gradient (can be elevated even when absolute PaO2 looks reassuring \u2014 the gradient, not the raw PaO2, is the more sensitive oxygenation marker here), Wells/Geneva score to structure pretest probability.","causes":"Any VTE risk factor (immobility, malignancy, recent surgery, hormone therapy, inherited/acquired thrombophilia, prior VTE) \u2014 but PE occurs in patients without identifiable risk factors often enough that a compatible clinical and ABG picture should still prompt workup.","treatment":"Anticoagulation (choice and intensity per risk stratification \u2014 standard anticoagulation, or thrombolysis/catheter-directed therapy for high-risk/massive PE with haemodynamic compromise), supportive oxygen as needed.","note":"<strong>Key pearl:</strong> Don't be falsely reassured by a normal-looking PaO2 in a tachypnoeic patient with unexplained respiratory alkalosis \u2014 calculate the A-a gradient explicitly (it can be elevated even when absolute PaO2 is preserved) and maintain a structured pretest-probability approach (Wells/Geneva) rather than relying on oxygenation numbers alone to rule PE in or out."},{"id":"ra4","category":"Respiratory Alkalosis","subtype":"Chronic","name":"Pregnancy / High Altitude (Chronic Adaptive Hyperventilation)","hint":"Physiological, near-fully-compensated chronic respiratory alkalosis","mechanism":"<strong>Pregnancy</strong>: progesterone directly stimulates the medullary respiratory centre, increasing minute ventilation from early pregnancy onward \u2014 a normal physiological adaptation, not a pathological finding, with full renal compensation established over the course of gestation. <strong>High altitude</strong>: hypobaric hypoxia stimulates peripheral chemoreceptors (carotid body) driving sustained hyperventilation, with renal compensation developing over days to weeks of chronic exposure/acclimatisation.","abg":"pH near-normal (often at the upper end of normal, 7.40-7.45), PaCO2 chronically low (pregnancy: typically ~28-32 mmHg; high altitude: degree depends on elevation), HCO3 appropriately reduced reflecting full chronic renal compensation (increased HCO3 excretion).","compensation":"Chronic respiratory alkalosis compensation: expected HCO3 falls ~4-5 mEq/L for each 10 mmHg fall in PaCO2 below 40 (expected HCO3 \u2248 24 \u2212 0.5\u00d7(40\u2212PaCO2)). Important to recognise as the patient's new physiological baseline rather than a pathological process requiring correction.","labs":"No specific additional labs needed to confirm \u2014 this is a clinical/contextual diagnosis (known pregnancy, known altitude exposure/residence) with a compatible, fully-compensated chronic respiratory alkalosis pattern. Important mainly so it isn't misattributed to a pathological cause (anxiety, PE, early sepsis) when it is simply the expected baseline for the clinical context.","causes":"Normal pregnancy (physiological), chronic residence at high altitude (physiological acclimatisation).","treatment":"None required \u2014 this is a normal adaptive physiological state, not a disorder. The clinical task is recognising it as baseline so that genuine pathology (a NEW deviation from this baseline, e.g. a pregnant patient developing a disproportionately severe respiratory alkalosis or evidence of a superimposed process) is not missed by assuming all respiratory alkalosis in these populations is simply physiological.","note":"<strong>Key pearl:</strong> Know these as the expected baseline so you correctly interpret ABGs in pregnant patients or those living at altitude \u2014 a pregnant patient's \"normal\" PaCO2 of ~30 mmHg should not be treated as a red flag in isolation, but any ABG in this population should still be interpreted relative to this adjusted baseline (e.g. a PaCO2 of 40 in a pregnant patient, while population-normal, actually represents relative hypoventilation and may warrant the same concern as a materially elevated PaCO2 would in a non-pregnant patient)."},{"id":"ra5","category":"Respiratory Alkalosis","subtype":"Chronic","name":"Hepatic Encephalopathy / Chronic Liver Disease","hint":"Chronic hyperventilation from circulating toxins/ammonia + hyperdynamic circulation","mechanism":"Advanced chronic liver disease produces chronic hyperventilation via several proposed mechanisms (elevated circulating ammonia and other gut-derived toxins stimulating central chemoreceptors, hyperdynamic circulatory state with increased cardiac output, progesterone/oestrogen elevation from impaired hepatic clearance analogous to the pregnancy mechanism) \u2014 producing a sustained, chronically compensated respiratory alkalosis that is a recognised feature of advanced cirrhosis independent of overt encephalopathy.","abg":"pH near-normal, PaCO2 chronically low, HCO3 appropriately reduced reflecting chronic renal compensation \u2014 same chronic respiratory alkalosis pattern as pregnancy/altitude, different underlying driver.","compensation":"Same chronic formula: expected HCO3 \u2248 24 \u2212 0.5\u00d7(40\u2212PaCO2).","labs":"Context of known/suspected chronic liver disease (LFTs, synthetic function \u2014 albumin/INR, imaging/elastography, varices on endoscopy), ammonia level if encephalopathy is being actively assessed (though ammonia correlates poorly with encephalopathy grade and is not required to make that clinical diagnosis), hepatic hydrothorax/ascites assessment since these can independently affect respiratory mechanics.","causes":"Advanced cirrhosis of any aetiology, with or without overt hepatic encephalopathy \u2014 the chronic respiratory alkalosis can be present even in compensated cirrhosis before encephalopathy develops.","treatment":"Directed at the underlying liver disease and its complications rather than the acid-base finding itself (lactulose/rifaximin for overt encephalopathy, standard cirrhosis management) \u2014 the respiratory alkalosis itself is not independently treated.","note":"<strong>Key pearl:</strong> Recognise this as an expected feature of advanced chronic liver disease so it isn't misattributed to an acute new process (anxiety, PE, sepsis) in a cirrhotic patient \u2014 though a sudden, acute worsening beyond this chronic baseline should still prompt the standard exclusion of acute organic causes, since cirrhotic patients are not protected from developing PE or sepsis simply because chronic respiratory alkalosis is part of their baseline physiology."},{"id":"x1","category":"Mixed/Complex Disorders","subtype":"Worked Example","name":"Recognising a Mixed Disorder \u2014 The Delta Ratio Framework","hint":"When one formula isn't enough: using delta ratio to unmask a second process","mechanism":"A mixed acid-base disorder exists when two or more independent primary processes are present simultaneously, rather than one primary process with appropriate compensation for it. Compensation is a predictable physiological response and never fully normalises pH nor \"overshoots\" into the opposite direction \u2014 if the actual measured value falls outside the range predicted by the appropriate compensation formula for the identified primary disorder, a second primary process must be present.","abg":"No single fixed ABG pattern \u2014 by definition, the pattern will look like the primary disorder but with an accompanying parameter that doesn't fit the expected compensation range for that primary process.","compensation":"<strong>The delta ratio</strong> (for high anion gap metabolic acidosis specifically): Delta Ratio = (corrected AG \u2212 12) / (24 \u2212 measured HCO3). Interpretation bands: <strong>&lt;0.4</strong> \u2192 the HCO3 fall is disproportionately large relative to the AG rise, suggesting a concurrent normal-AG (hyperchloraemic) process is also present (e.g. diarrhoea plus a smaller HAGMA component). <strong>0.4\u20130.8</strong> \u2192 combined high-AG and normal-AG metabolic acidosis. <strong>0.8\u20132.0</strong> \u2192 consistent with a pure HAGMA with appropriate 1:1 stoichiometric buffering (the classic teaching range, e.g. uncomplicated DKA or lactic acidosis). <strong>&gt;2.0</strong> \u2192 the HCO3 has fallen less than expected for the AG rise, suggesting either a pre-existing elevated HCO3 from a concurrent metabolic alkalosis, or a pre-existing compensated chronic respiratory acidosis providing a higher starting HCO3 baseline.","labs":"Always use the <strong>albumin-corrected anion gap</strong> (corrected AG = measured AG + 2.5 \u00d7 (4 \u2212 albumin in g/dL)) before any delta/delta-ratio calculation \u2014 hypoalbuminaemia (extremely common in hospitalised/critically ill patients) lowers the apparent AG and can mask a HAGMA or distort the delta ratio if not corrected for first. This single correction step is the most commonly skipped part of bedside acid-base interpretation and the most common source of a seemingly wrong delta ratio.","causes":"Any combination of two primary processes \u2014 classic exam/clinical examples: DKA + vomiting (HAGMA + metabolic alkalosis, delta ratio >2), CKD + diarrhoea (HAGMA + NAGMA, delta ratio <0.4), salicylate toxicity (HAGMA + primary respiratory alkalosis \u2014 see its own entry), chronic COPD (compensated respiratory acidosis) with a new superimposed sepsis-related HAGMA.","treatment":"Treatment must address each identified primary process individually \u2014 correcting only the dominant or most obvious disorder while missing a second masked process (most commonly caught via an abnormal delta ratio or a compensation value outside the expected formula range) risks incomplete or inappropriate management.","note":"<strong>Key pearl:</strong> The systematic sequence that catches nearly every mixed disorder: (1) pH \u2192 acidaemia or alkalaemia; (2) identify the primary process from HCO3/PaCO2 direction; (3) calculate the <em>albumin-corrected</em> AG; (4) if AG is elevated, apply the delta ratio to check for a masked second metabolic process; (5) apply the appropriate compensation formula (Winters' for primary metabolic acidosis, the respiratory formulas for primary respiratory disorders) and flag any measured value falling outside the predicted range as evidence of an independent second process rather than simply \"more\" or \"less\" compensation than expected \u2014 compensation never overshoots the predicted range in isolation."},{"id":"x2","category":"Mixed/Complex Disorders","subtype":"Worked Example","name":"DKA + Vomiting \u2014 High Delta Ratio Discordance","hint":"HAGMA partially masked by a co-existing metabolic alkalosis","mechanism":"A patient with DKA (primary HAGMA from ketoacid accumulation) who has also been vomiting (losing HCl, generating a concurrent metabolic alkalosis) has two opposing metabolic processes simultaneously \u2014 the alkalosis partially offsets the expected HCO3 fall from the HAGMA, so the measured HCO3 is higher than the AG rise alone would predict.","abg":"pH variable depending on which process dominates (often less severely acidotic than the AG would suggest in isolation), HCO3 higher than expected for the degree of AG elevation, PaCO2 low (respiratory compensation, though which primary disorder it's \"appropriately\" compensating for becomes ambiguous in a mixed picture \u2014 apply Winters' to the metabolic acidosis component as the working framework and treat deviations as informative).","compensation":"<strong>Delta ratio calculation reveals this</strong>: with a markedly elevated corrected AG but a HCO3 that has fallen comparatively little, the delta ratio comes out <strong>&gt;2</strong> \u2014 the signature pattern for a co-existing metabolic alkalosis (or pre-existing elevated baseline HCO3) alongside the primary HAGMA.","labs":"Ketones/beta-hydroxybutyrate confirm the HAGMA component, history of vomiting/NG losses and examination for volume depletion support the alkalosis component, urine chloride would be low (saline-responsive pattern) if tested, chloride level itself may be relatively preserved/not as elevated as a pure HAGMA would suggest.","causes":"DKA with prominent associated vomiting (very common presenting combination given vomiting is itself a frequent DKA symptom), any HAGMA process with a co-existing GI acid loss source.","treatment":"Treat the DKA per standard protocol (fluids, insulin, electrolyte repletion) \u2014 the metabolic alkalosis component typically resolves with volume repletion and chloride replacement as part of standard DKA fluid management without needing separate directed therapy, but recognising its presence explains why the pH/HCO3 may look \"better\" than the anion gap alone would suggest, avoiding both under- and over-estimation of acidosis severity.","note":"<strong>Key pearl:</strong> A worked illustration of why the delta ratio matters practically \u2014 without calculating it, a clinician might under-appreciate how severe the underlying ketoacidosis actually is, since the concurrent alkalosis from vomiting is partially masking it on the raw HCO3/pH values alone; the anion gap (not the HCO3 or pH) remains the correct marker to trend for DKA resolution in this scenario, precisely because it isn't confounded by the co-existing alkalotic process the way HCO3 is."},{"id":"x3","category":"Mixed/Complex Disorders","subtype":"Worked Example","name":"CKD + Diarrhoea \u2014 Low Delta Ratio Discordance","hint":"Combined high-AG and normal-AG acidosis \u2014 HCO3 fall exceeds the AG rise","mechanism":"A patient with chronic kidney disease (producing a mild-moderate HAGMA from retained anions/reduced ammoniagenesis) who develops diarrhoea (producing an additional normal-AG, hyperchloraemic acidosis from GI HCO3 loss) has two acidifying processes stacking in the same direction \u2014 the HCO3 falls further than the AG rise alone would predict, since the normal-AG component contributes additional HCO3 loss without a matching AG rise.","abg":"pH \u2193 (can be more severely acidotic than either process alone would produce), HCO3 \u2193\u2193 (disproportionately low relative to the AG elevation), PaCO2 \u2193 (compensation, apply Winters' using the actual HCO3).","compensation":"Delta ratio comes out <strong>&lt;0.4</strong> \u2014 the signature of a combined high-AG and normal-AG process, since the HCO3 fall substantially exceeds what the AG elevation alone would account for.","labs":"Baseline renal function/eGFR for the CKD contribution, phosphate/sulphate mildly elevated (uraemic HAGMA component), chloride elevated (reciprocal to the diarrhoea-driven HCO3 loss, NAGMA component), urine anion gap would be expected negative for the GI-loss component though interpretation is complicated by the underlying renal impairment also affecting urinary acid handling.","causes":"Any patient with baseline CKD (chronic mild HAGMA at their baseline) who develops an acute diarrhoeal illness superimposed \u2014 a very commonly encountered real-world combination given how prevalent both CKD and intercurrent GI illness are in general medical inpatients.","treatment":"Treat the diarrhoeal illness (fluid/electrolyte repletion, treat infectious cause if present) and manage the CKD-related acidosis per standard guidance (oral bicarbonate supplementation once the acute GI process has resolved and a new stable baseline is reached) \u2014 recognising both components helps set realistic expectations for how much the acidosis will improve with GI treatment alone versus what will persist as the patient's CKD-related baseline.","note":"<strong>Key pearl:</strong> A low delta ratio (&lt;0.4) should prompt a search for an additional normal-AG process layered onto a high-AG process, rather than simply concluding the patient has \"severe\" HAGMA \u2014 this directly changes expectations for treatment response, since the normal-AG component (here, from diarrhoea) is expected to resolve relatively quickly with supportive care, while the high-AG component (here, from underlying CKD) will persist as the patient's chronic baseline requiring longer-term management."},{"id":"x4","category":"Mixed/Complex Disorders","subtype":"Worked Example","name":"Chronic COPD + Diuretic Use \u2014 Normal pH Masking Two Primary Disorders","hint":"Normal pH does NOT mean normal acid-base status","mechanism":"A patient with chronic compensated respiratory acidosis (COPD, chronically elevated PaCO2 and HCO3) who is started on or has their diuretic dose increased develops a superimposed primary metabolic alkalosis (contraction alkalosis + renal K/H wasting) \u2014 the two processes, both already pushing HCO3 and pH toward alkalotic territory through different mechanisms (one respiratory-compensatory, one a genuinely independent new metabolic process), can combine to produce a pH that looks deceptively normal, masking the presence of two abnormal underlying processes.","abg":"pH may be entirely within the normal reference range, <strong>but both PaCO2 and HCO3 are abnormally elevated</strong> \u2014 the combination of an elevated PaCO2 (beyond what this patient's own prior stable chronic baseline would show) and an HCO3 that has risen further than the chronic respiratory compensation formula would predict for that PaCO2 is the tell that a second, independent metabolic alkalosis process has been superimposed.","compensation":"Apply the chronic respiratory acidosis formula (expected HCO3 \u2248 24 + 0.4\u00d7(PaCO2\u221240)) using the patient's <em>current</em> PaCO2 \u2014 if the measured HCO3 substantially exceeds this predicted value, a concurrent primary metabolic alkalosis (not just chronic respiratory compensation) is present. Comparing against the patient's own prior documented baseline ABG (where available) is equally or more informative than the formula alone in this specific scenario.","labs":"Compare directly against prior ABGs if available (the single most useful data point in a known chronic retainer), diuretic history/recent dose changes, potassium and chloride (hypokalaemia and hypochloraemia support an added diuretic-driven alkalotic process), urine chloride (would be variable depending on timing relative to the last diuretic dose, as discussed in the diuretic-induced alkalosis entry).","causes":"Any chronic CO2 retainer (most commonly COPD) who is diuresed for a separate indication (heart failure, oedema) \u2014 an extremely common real-world inpatient combination given how frequently COPD and heart failure coexist and are managed concurrently.","treatment":"Address the diuretic-induced component (dose adjustment, K/Mg repletion) while continuing to manage the underlying COPD appropriately \u2014 recognising the normal pH as a potentially misleading composite of two abnormal processes avoids the error of either dismissing the ABG as unremarkable or misattributing the full picture to either disorder alone.","note":"<strong>Key pearl:</strong> A normal pH does not mean normal acid-base physiology \u2014 always look at the PaCO2 and HCO3 individually, not just the pH, especially in a patient with a known chronic acid-base process (chronic respiratory acidosis here) who could plausibly have a second process superimposed; this is one of the most commonly missed mixed-disorder patterns specifically because the normal pH falsely reassures at a glance."},{"id":"m9","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Alcoholic / Starvation Ketoacidosis","hint":"Glucose normal/low \u2014 do NOT manage as DKA","mechanism":"Prolonged poor oral intake (chronic alcohol use with reduced food intake, or pure starvation/prolonged fasting, often compounded by vomiting from alcohol withdrawal or gastritis) depletes glycogen stores and insulin secretion falls, while counter-regulatory hormones (glucagon, cortisol, catecholamines) rise \u2014 unrestrained lipolysis and hepatic ketogenesis follow, exactly as in DKA, but WITHOUT the hyperglycaemia that drives DKA's osmotic diuresis and volume loss. In alcoholic ketoacidosis specifically, ethanol metabolism also raises the NADH:NAD+ ratio, favouring beta-hydroxybutyrate over acetoacetate production (so a dipstick urine ketone test \u2014 which only detects acetoacetate \u2014 can underestimate the true ketone burden).","abg":"pH \u2193, HCO3 \u2193\u2193, PaCO2 \u2193 (appropriate respiratory compensation per Winters' formula) \u2014 the ABG/gap pattern alone is often indistinguishable from DKA.","compensation":"Winters' formula applies identically to DKA: expected PaCO2 = 1.5\u00d7HCO3 + 8 (\u00b12). A co-existing respiratory alkalosis (from alcohol withdrawal-related hyperventilation, pain, or concurrent sepsis) or respiratory acidosis (from CNS/respiratory depression if acutely intoxicated) should be considered if the measured PaCO2 falls outside this range, exactly as for any HAGMA.","labs":"<strong>Glucose is the single most important discriminator from DKA</strong> \u2014 typically normal, low-normal, or even frankly hypoglycaemic (depleted glycogen reserves, impaired gluconeogenesis from ethanol-induced NADH excess), in sharp contrast to DKA's defining hyperglycaemia. Beta-hydroxybutyrate markedly elevated (often more so than urine dipstick ketones suggest, per the NADH-shift mechanism above). Anion gap elevated. Often a concurrent mild-moderate metabolic alkalosis component from vomiting (producing the same delta-ratio-discordance pattern discussed under DKA+vomiting), and a concurrent respiratory alkalosis if hyperventilating from withdrawal/pain \u2014 actively check the delta ratio and PaCO2-vs-Winters' fit rather than assuming a pure HAGMA. Phosphate and magnesium are frequently low (malnutrition) and should be checked and repleted.","causes":"Binge or chronic heavy alcohol use with abruptly reduced oral intake (classically a 1-3 day history of vomiting/not eating before presentation), pure prolonged starvation/fasting states (eating disorders, post-bariatric surgery, prolonged NPO status), often with a concurrent precipitant such as pancreatitis or infection.","treatment":"<strong>Critical distinction from DKA: insulin is NOT first-line therapy here</strong> and can precipitate dangerous hypoglycaemia given the already low/normal glucose. Primary treatment is IV dextrose-containing fluids (which both corrects any hypoglycaemia and switches off the counter-regulatory ketogenic drive by restoring an insulin-secretagogue stimulus) plus volume and electrolyte repletion (K, phosphate, magnesium) and IV thiamine BEFORE or WITH any glucose-containing fluid (to avoid precipitating Wernicke encephalopathy in a thiamine-depleted patient). Treat any underlying precipitant (withdrawal, pancreatitis, infection).","note":"<strong>Key pearl:</strong> The single most important teaching point is recognising that an unexplained HAGMA with ketosis and a <em>normal or low glucose</em> is NOT DKA and should not be managed with an insulin infusion \u2014 the correct primary therapy is dextrose, thiamine, and volume repletion. Always give thiamine before or alongside dextrose in a malnourished/alcoholic patient to avoid precipitating Wernicke encephalopathy. Actively screen for a co-existing respiratory alkalosis (vomiting/withdrawal-driven hyperventilation) or metabolic alkalosis (vomiting) component using the same delta-ratio/Winters'-formula-fit logic taught in the Mixed Disorders section, since this presentation frequently is a mixed picture rather than a pure HAGMA."},{"id":"m10","category":"Metabolic Acidosis","subtype":"High Anion Gap","name":"Propylene Glycol Toxicity","hint":"ICU patient on high-dose IV lorazepam/diazepam \u2014 HAGMA + elevated osmolar gap","mechanism":"Propylene glycol is the diluent/vehicle in IV formulations of several benzodiazepines (lorazepam and diazepam in particular) and some other IV drugs \u2014 at high infusion rates or prolonged duration, propylene glycol accumulates faster than the liver (via alcohol and aldehyde dehydrogenase) can metabolise it to lactate and pyruvate, producing a HAGMA with an accompanying elevated osmolar gap (propylene glycol itself is an osmotically active small molecule, exactly analogous mechanistically to the toxic alcohols).","abg":"pH \u2193, HCO3 \u2193, PaCO2 \u2193 (appropriate compensation per Winters' formula) \u2014 the pattern is indistinguishable from other causes of HAGMA on the gas alone.","compensation":"Winters' formula applies as for any primary HAGMA.","labs":"<strong>Elevated osmolar gap</strong> is the key laboratory clue pointing away from the primary critical illness and toward the sedative infusion itself \u2014 calculate it explicitly (measured osmolality \u2212 calculated osmolality) whenever an ICU patient on a prolonged or high-dose benzodiazepine infusion develops an unexplained or worsening HAGMA. Lactate is often elevated as part of the propylene glycol metabolic pathway itself (not necessarily reflecting tissue hypoperfusion) \u2014 a confounder worth recognising so it isn't automatically read as worsening shock. Acute kidney injury frequently coexists and worsens clearance, creating a vicious cycle. A specific propylene glycol level can be sent where available but is not widely accessible and treatment should not wait for it.","causes":"Prolonged or high-dose continuous infusion of IV lorazepam or diazepam (the classic scenario: sedation for refractory status epilepticus, alcohol withdrawal, or ICU sedation at doses/durations exceeding typical protocols), particularly with concurrent renal impairment reducing clearance. Lorazepam carries a materially higher propylene glycol load per mg than most other formulations and is the most frequently implicated agent.","treatment":"Recognise and discontinue or substantially reduce the offending infusion (switch to a propylene-glycol-free sedative/agent, e.g. midazolam via a different vehicle, or a non-benzodiazepine strategy) \u2014 the acidosis and osmolar gap typically improve over 1-2 days once the infusion is stopped or reduced, reflecting the drug's elimination half-life. Supportive care; hemodialysis is reserved for severe, refractory cases or significant renal impairment limiting natural clearance.","note":"<strong>Key pearl:</strong> A genuinely under-recognised, purely iatrogenic cause of HAGMA that is easy to miss because the clinical context (a critically ill patient already explainable by \"the underlying illness\") provides a ready but wrong explanation \u2014 actively consider this whenever a patient on a prolonged or high-dose IV lorazepam/diazepam infusion develops a new or worsening HAGMA with an elevated osmolar gap, especially if lactate is also rising without a clear corresponding worsening in perfusion/haemodynamics. This is precisely the scenario the osmolar gap calculator in this tool is built to catch."},{"id":"r6","category":"Respiratory Acidosis","subtype":"Chronic","name":"Chronic Opioid-Induced Respiratory Depression","hint":"Long-term high-dose opioid/methadone therapy \u2014 chronic compensated hypercapnia","mechanism":"Sustained opioid exposure (long-term high-dose therapy for chronic pain, or methadone/buprenorphine maintenance) produces a dose-dependent blunting of the medullary chemoreceptor response to CO2, causing chronic alveolar hypoventilation \u2014 distinct from the acute, often dramatic respiratory depression of overdose, this is a gradual, sustained reduction in minute ventilation that triggers full renal compensation over time, analogous physiologically to chronic COPD hypercapnia but with a pharmacological rather than mechanical/structural driver. Concurrent central and obstructive sleep apnoea are both substantially more prevalent in chronic opioid users and frequently compound the daytime pattern.","abg":"pH near-normal (chronically compensated), PaCO2 chronically elevated, HCO3 chronically elevated reflecting full renal compensation \u2014 essentially the same pattern as chronic COPD, discriminated by context (opioid history) rather than by the gas itself.","compensation":"Chronic respiratory acidosis compensation: expected HCO3 \u2248 24 + 0.4\u00d7(PaCO2\u221240), identical formula to any chronic respiratory acidosis. As with COPD, always compare against this specific patient's own previously documented baseline where available, since an acute deterioration (overdose, added sedative, aspiration) superimposed on this chronic baseline is the more dangerous and more commonly missed scenario than the chronic state itself.","labs":"Dose and duration of opioid therapy (including methadone/buprenorphine maintenance dose and any recent dose escalation), screen for other sedating co-prescriptions (benzodiazepines, gabapentinoids) which synergistically worsen respiratory depression even without a dose change in the opioid itself, polysomnography if sleep-disordered breathing is suspected (central sleep apnoea pattern \u2014 ataxic/Biot's breathing \u2014 is specifically associated with chronic opioid use and distinct from the obstructive pattern of OHS).","causes":"Long-term high-dose opioid therapy for chronic non-cancer or cancer pain, methadone maintenance therapy (particularly during dose titration or with interacting medications altering methadone metabolism \u2014 e.g. CYP3A4 inhibitors), buprenorphine maintenance (generally lower risk given its partial-agonist ceiling effect, but not risk-free especially combined with other sedatives), concurrent benzodiazepine or alcohol use substantially compounding the risk at any given opioid dose.","treatment":"Dose reassessment/reduction where the pain or addiction-treatment indication allows, addressing synergistic co-prescriptions (minimise concurrent benzodiazepines/sedating agents where possible \u2014 a genuinely actionable medication-reconciliation step), screening for and treating coexisting sleep-disordered breathing, naloxone access/education for the patient and household for acute-on-chronic deterioration, and in appropriate candidates considering opioid rotation or multimodal pain strategies to reduce total opioid burden.","note":"<strong>Key pearl:</strong> Distinct from the acute opioid overdose entry already in this tool \u2014 this is the chronic, often insidious counterpart, frequently under-recognised because the patient is not acutely obtunded and the elevated CO2/HCO3 can be mistakenly attributed to an assumed-but-unconfirmed COPD diagnosis. Always take a careful chronic medication history (opioid dose/duration, methadone program involvement, co-prescribed sedatives) in any patient with unexplained chronic compensated hypercapnia before defaulting to a COPD label, since the management implications (dose review, naloxone education, de-prescribing synergistic sedatives) differ substantially from standard COPD care."},{"id":"r7","category":"Respiratory Acidosis","subtype":"Chronic","name":"Restrictive Chest Wall Disease (Kyphoscoliosis / Neuromuscular)","hint":"Mechanical restriction \u2192 chronic hypoventilation, distinct from COPD/OHS","mechanism":"Severe kyphoscoliosis (idiopathic, congenital, or post-tuberculous/post-polio), other chest wall deformities (severe pectus, post-thoracoplasty), or chronic stable neuromuscular weakness (longstanding muscular dystrophy, old polio, chronic stable myasthenia) mechanically restrict lung and chest wall expansion, reducing tidal volume and increasing the work of breathing \u2014 over months to years this produces sustained alveolar hypoventilation with full renal compensation, mechanistically and radiologically distinct from the airflow-obstruction basis of COPD or the obesity/OSA basis of OHS even though the endpoint ABG pattern looks similar.","abg":"pH near-normal (chronically compensated), PaCO2 chronically elevated (often more insidious in onset than COPD, since the patient may not report classic dyspnoea until restriction is severe \u2014 reduced exercise tolerance and recurrent chest infections can be the dominant early presentation instead), HCO3 chronically elevated reflecting full compensation.","compensation":"Chronic respiratory acidosis compensation formula applies identically: expected HCO3 \u2248 24 + 0.4\u00d7(PaCO2\u221240). As with any chronic CO2 retainer, compare against the patient's own documented baseline to correctly identify acute-on-chronic deterioration (commonly precipitated by a respiratory infection in this population, given impaired cough/secretion clearance from the restrictive mechanics).","labs":"Pulmonary function testing shows a classic restrictive pattern (reduced FVC and TLC with a preserved or even supra-normal FEV1/FVC ratio \u2014 the opposite pattern from COPD's obstructive FEV1/FVC reduction, a useful discriminator when the history is unclear). Spinal imaging (Cobb angle for scoliosis severity) or assessment of neuromuscular strength depending on the underlying cause. Overnight oximetry/polysomnography often shows nocturnal hypoventilation preceding overt daytime hypercapnia, analogous to the earliest stage of OHS.","causes":"Severe kyphoscoliosis (Cobb angle, very roughly, beyond 90-100\u00b0 carries materially increased risk of chronic respiratory failure, though the threshold is imprecise and individually variable), chronic stable neuromuscular disease (longstanding muscular dystrophy, post-polio syndrome, chronic stable myasthenia \u2014 distinct from the acute neuromuscular crisis entry already in this tool, which covers rapidly progressive weakness rather than a longstanding stable restrictive pattern), severe ankylosing spondylitis with costovertebral fusion, post-thoracoplasty or extensive thoracic surgical changes.","treatment":"Nocturnal non-invasive ventilation (NIV/BiPAP) is the mainstay once daytime hypercapnia or significant nocturnal hypoventilation is established \u2014 meaningfully improves symptoms, gas exchange, and survival in this population, and should be considered earlier in the disease course than oxygen-alone strategies given the primary problem is ventilatory, not purely a gas-exchange/oxygenation one. Oxygen alone, without addressing the hypoventilation, risks the same CO2-narcosis concern as in COPD/OHS if given uncontrolled. Treat/prevent respiratory infections proactively (vaccination, prompt treatment, chest physiotherapy/cough-assist devices in neuromuscular disease) given the markedly increased vulnerability to infective decompensation in this population.","note":"<strong>Key pearl:</strong> A chronic respiratory acidosis aetiology that is frequently overlooked because the physical deformity (severe kyphoscoliosis) or longstanding neuromuscular diagnosis is \"known\" and not actively connected to the patient's current hypercapnia \u2014 actively consider restrictive chest wall/neuromuscular disease as the explanation for chronic compensated hypercapnia in a patient without significant smoking history or obesity, and request pulmonary function testing (looking specifically for the restrictive FVC/TLC-reduced, FEV1/FVC-preserved pattern) to confirm rather than defaulting to a COPD or OHS label by habit."},{"id":"x5","category":"Mixed/Complex Disorders","subtype":"Worked Example","name":"Triple Acid-Base Disorder \u2014 DKA + Vomiting + Chronic COPD","hint":"Three simultaneous primary processes \u2014 systematic stepwise analysis is essential","mechanism":"A patient with known chronic COPD (baseline chronic compensated respiratory acidosis \u2014 elevated PaCO2, elevated HCO3 as compensation) who develops DKA (a new primary HAGMA from ketoacid accumulation) with accompanying vomiting (a new primary metabolic alkalosis from HCl loss) now has <strong>three independent primary processes</strong> operating simultaneously: the pre-existing chronic respiratory acidosis, the new high-AG metabolic acidosis, and the new metabolic alkalosis \u2014 each pulling the pH and bicarbonate in different, partially offsetting directions, producing a genuinely confusing composite picture if analysed by pH alone.","abg":"Highly variable depending on the relative magnitude of each process \u2014 the pH might look only mildly deranged or even near-normal despite three significant underlying abnormalities, precisely because the metabolic alkalosis (vomiting) and the respiratory acidosis (chronic COPD) both push toward alkalaemia/normalisation while the HAGMA (DKA) pushes toward acidaemia, partially cancelling out in the final pH even though each process individually is clinically significant and needs its own treatment.","compensation":"<strong>No single compensation formula can resolve a triple disorder \u2014 this requires the full systematic stepwise method</strong>, in the same sequence taught in the Delta Ratio Framework entry: (1) assess pH for acidaemia/alkalaemia/near-normal; (2) calculate the albumin-corrected anion gap \u2014 markedly elevated here, confirming an active HAGMA component (DKA); (3) apply the delta ratio \u2014 with vomiting also present, expect a HIGH delta ratio (&gt;2), since the metabolic alkalosis is offsetting part of the expected HCO3 fall from the HAGMA alone, exactly as in the DKA+vomiting worked example; (4) THEN apply the chronic respiratory acidosis compensation formula (expected HCO3 \u2248 24 + 0.4\u00d7(PaCO2\u221240)) using the patient's OWN known chronic baseline PaCO2 (not population-normal 40) as the reference point \u2014 if the actual PaCO2 is higher than even this patient's own usual chronic baseline would predict for the current HCO3, this signals the respiratory component is also acutely worse than their stable baseline (e.g. a concurrent COPD exacerbation or sedation/fatigue from the acute illness), a FOURTH layer of information beyond simply identifying the three static processes.","labs":"Ketones/beta-hydroxybutyrate confirm the DKA/HAGMA component. Chloride and history of vomiting/NG losses support the metabolic alkalosis component. Compare the current PaCO2 explicitly against this patient's own previously documented baseline ABG (if available in prior records) \u2014 this single comparison is more clinically useful here than any formula applied with population-normal reference values, since a chronic CO2 retainer's \"normal\" is not 40 mmHg.","causes":"Any patient with a pre-existing chronic acid-base process (most commonly chronic COPD, but chronic kidney disease or chronic liver disease would set up analogous triple-disorder scenarios) who develops an acute illness that itself produces two further opposing primary processes \u2014 DKA with vomiting is a particularly common real-world trigger combination, but the same analytical approach applies to any three-process combination (e.g. CKD + diarrhoea + opioid-induced respiratory depression).","treatment":"Each of the three processes requires its own directed treatment delivered in parallel, not sequentially and not assuming one treatment will incidentally fix the others: standard DKA protocol (fluids, insulin, electrolyte repletion) for the HAGMA component; volume and chloride repletion (typically achieved as part of standard DKA fluid resuscitation) for the metabolic alkalosis component; and continued home respiratory management plus treatment of any acute exacerbation trigger (bronchodilators, consider precipitant such as infection) for the chronic respiratory acidosis component, with ventilatory support escalated if the patient cannot maintain their own baseline compensation during the acute illness. The anion gap (not the pH or HCO3, both confounded by the other two processes) remains the correct single marker to trend for DKA resolution specifically, exactly as in the simpler DKA+vomiting example.","note":"<strong>Key pearl:</strong> The teaching purpose of this example is demonstrating that the same five-step systematic method (pH \u2192 corrected AG \u2192 delta ratio \u2192 compensation formula fit \u2192 compare against the patient's own baseline) scales cleanly from a single primary disorder to two to three, without needing a fundamentally different approach for more complex cases \u2014 the discipline of working through each step explicitly, rather than pattern-matching the pH to a single \"diagnosis,\" is what prevents a triple disorder from being under-recognised as merely one or two processes. A deceptively near-normal pH in a complex, multi-morbid patient should always prompt this full stepwise workthrough rather than reassurance."}]};
+// ═══════════════════════════════════════════════════════════
+
+var CATEGORY_COLORS = {
+  "Metabolic Acidosis":    {color:"#f47c7c", bg:"#2a0e0e"},
+  "Metabolic Alkalosis":   {color:"#4a90d9", bg:"#0e1a2a"},
+  "Respiratory Acidosis":  {color:"#f7c948", bg:"#2a220a"},
+  "Respiratory Alkalosis": {color:"#7ec8a4", bg:"#0e2019"},
+  "Mixed/Complex Disorders":{color:"#c778dd", bg:"#1e0e2a"}
+};
+
+var DET_FIELDS = [
+  {key:"mechanism",    label:"Mechanism"},
+  {key:"abg",          label:"Typical ABG"},
+  {key:"compensation", label:"Compensation"},
+  {key:"labs",         label:"Labs / Workup"},
+  {key:"causes",       label:"Common Causes"},
+  {key:"treatment",    label:"Treatment"},
+];
+
+// ── STATE ──
+var state = {category:null, subtype:null, condIdx:null, editMode:false};
+var _editingId = null;
+var _defaultData = null;
+
+// ── INDEX ──
+function buildIndex(){
+  var idx = {};
+  APP_DATA.categories.forEach(function(cat){ idx[cat]={}; });
+  APP_DATA.conditions.forEach(function(cond,ci){
+    var cat=cond.category, sub=cond.subtype;
+    if(!idx[cat]) idx[cat]={};
+    if(!idx[cat][sub]) idx[cat][sub]=[];
+    idx[cat][sub].push(ci);
+  });
+  return idx;
+}
+
+// ── RENDER CATEGORY TABS ──
+function renderRegions(){
+  var tabs=document.getElementById("region-tabs");
+  tabs.innerHTML="";
+  APP_DATA.categories.forEach(function(cat){
+    var t=document.createElement("div");
+    t.className="rtab"+(state.category===cat?" active":"");
+    var rc=CATEGORY_COLORS[cat]||{color:"#8b949e"};
+    if(state.category===cat){ t.style.color=rc.color; t.style.borderBottomColor=rc.color; }
+    t.textContent=cat;
+    t.onclick=function(){selectRegion(cat)};
+    tabs.appendChild(t);
+  });
+}
+
+// ── RENDER SUBTYPES ──
+function renderSubtypes(){
+  var idx=buildIndex();
+  var row=document.getElementById("subtype-row");
+  row.innerHTML="";
+  var subs=(idx[state.category])?Object.keys(idx[state.category]):[];
+  subs.forEach(function(sub){
+    var count=idx[state.category][sub].length;
+    var p=document.createElement("div");
+    p.className="pill"+(state.subtype===sub?" selected":"");
+    p.innerHTML=sub+' <span class="cnt">('+count+')</span>';
+    p.onclick=function(){selectSubtype(sub)};
+    row.appendChild(p);
+  });
+  document.getElementById("step2").style.display="block";
+}
+
+// ── RENDER CONDITIONS ──
+function renderConds(){
+  var idx=buildIndex();
+  var grid=document.getElementById("cond-grid");
+  grid.innerHTML="";
+  var indices=(idx[state.category]&&idx[state.category][state.subtype])||[];
+  if(!indices.length){
+    grid.innerHTML='<div style="color:#8b949e;font-size:13px;padding:8px 0">No conditions found for this combination.</div>';
+  } else {
+    indices.forEach(function(ci){
+      var cond=APP_DATA.conditions[ci];
+      var card=document.createElement("div");
+      card.className="cond-card"+(state.condIdx===ci?" selected":"");
+      card.innerHTML='<div class="cond-name">'+escHtml(cond.name)+'</div><div class="cond-hint">'+escHtml(cond.hint)+'</div>';
+      if(state.editMode){
+        var eb=document.createElement("button");
+        eb.className="edit-btn"; eb.textContent="✎";
+        (function(c){eb.onclick=function(e){e.stopPropagation();openEditCond(c)}})(cond);
+        card.appendChild(eb);
+      }
+      (function(i){card.onclick=function(){selectCond(i)}})(ci);
+      grid.appendChild(card);
+    });
+  }
+  document.getElementById("step3").style.display="block";
+}
+
+// ── RENDER DETAIL ──
+function renderDetail(){
+  var cond=APP_DATA.conditions[state.condIdx];
+  var rc=CATEGORY_COLORS[cond.category]||{color:"#8b949e",bg:"#1e1e1e"};
+  document.getElementById("det-title").textContent=cond.name;
+  document.getElementById("det-sub").textContent=cond.hint;
+  var badge=document.getElementById("det-cat-badge");
+  badge.textContent=cond.category+" · "+cond.subtype;
+  badge.style.background=rc.bg; badge.style.color=rc.color;
+
+  var table=document.getElementById("abg-table");
+  table.innerHTML="";
+  var tbody=document.createElement("tbody");
+  DET_FIELDS.forEach(function(f){
+    var val=cond[f.key]||"";
+    if(!val) return;
+    var tr=document.createElement("tr");
+    var tdKey=document.createElement("td");
+    tdKey.textContent=f.label;
+    var tdVal=document.createElement("td");
+    tdVal.innerHTML=val;
+    tr.appendChild(tdKey); tr.appendChild(tdVal);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  document.getElementById("det-note").innerHTML=cond.note||"";
+  document.getElementById("det-edit-btn").style.display=state.editMode?"block":"none";
+  document.getElementById("det-edit-btn").onclick=function(){openEditCond(cond)};
+  document.getElementById("detail").style.display="block";
+  document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+// ── BREADCRUMB ──
+function renderBreadcrumb(){
+  var bc=document.getElementById("breadcrumb");
+  if(!state.category){bc.innerHTML='<span style="font-style:italic">Select a category to begin, or use the calculator below</span>';return;}
+  var rc=CATEGORY_COLORS[state.category]||{color:"#e6edf3"};
+  var parts=['<span class="bc-active" style="color:'+rc.color+'">'+state.category+'</span>'];
+  if(state.subtype){
+    parts.push('<span style="color:#30363d">›</span>');
+    parts.push('<span class="bc-active">'+escHtml(state.subtype)+'</span>');
+  }
+  if(state.condIdx!==null){
+    parts.push('<span style="color:#30363d">›</span>');
+    parts.push('<span class="bc-active">'+escHtml(APP_DATA.conditions[state.condIdx].name)+'</span>');
+  }
+  bc.innerHTML=parts.join(" ");
+}
+
+function renderFoot(){
+  document.getElementById("foot").textContent=
+    APP_DATA.conditions.length+" conditions · "+APP_DATA.categories.length+" categories"+
+    (state.editMode?" · edit mode active":"");
+}
+
+// ── ACTIONS ──
+function selectRegion(cat){
+  state.category=cat; state.subtype=null; state.condIdx=null;
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderSubtypes(); renderBreadcrumb(); renderFoot();
+}
+function selectSubtype(sub){
+  state.subtype=sub; state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  renderSubtypes(); renderConds(); renderBreadcrumb(); renderFoot();
+}
+function selectCond(ci){
+  state.condIdx=ci; renderConds(); renderDetail(); renderBreadcrumb(); renderFoot();
+}
+function resetNav(){
+  state.category=null; state.subtype=null; state.condIdx=null;
+  document.getElementById("step2").style.display="none";
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderBreadcrumb(); renderFoot();
+}
+
+// ── SEARCH ──
+function onSearchInput(){
+  var q=document.getElementById("search-input").value.trim().toLowerCase();
+  var box=document.getElementById("search-results");
+  if(!q){ box.classList.remove("show"); box.innerHTML=""; return; }
+  var matches=APP_DATA.conditions
+    .map(function(c,ci){return {c:c,ci:ci};})
+    .filter(function(o){
+      return o.c.name.toLowerCase().indexOf(q)!==-1 || (o.c.hint||"").toLowerCase().indexOf(q)!==-1;
+    })
+    .slice(0,10);
+  box.innerHTML="";
+  if(!matches.length){
+    box.innerHTML='<div class="sr-empty">No conditions match "'+escHtml(q)+'"</div>';
+  } else {
+    matches.forEach(function(o){
+      var rc=CATEGORY_COLORS[o.c.category]||{color:"#8b949e"};
+      var item=document.createElement("div");
+      item.className="sr-item";
+      item.innerHTML=
+        '<div><div class="sr-name">'+escHtml(o.c.name)+'</div><div class="sr-hint">'+escHtml(o.c.hint||"")+'</div></div>'+
+        '<span class="sr-cat" style="color:'+rc.color+'">'+escHtml(o.c.category)+'</span>';
+      item.onclick=(function(ci){return function(){jumpToCondition(ci)};})(o.ci);
+      box.appendChild(item);
+    });
+  }
+  box.classList.add("show");
+}
+function jumpToCondition(ci){
+  var cond=APP_DATA.conditions[ci];
+  state.category=cond.category;
+  state.subtype=cond.subtype;
+  state.condIdx=ci;
+  document.getElementById("search-input").value="";
+  document.getElementById("search-results").classList.remove("show");
+  document.getElementById("search-results").innerHTML="";
+  document.getElementById("step2").style.display="block";
+  document.getElementById("step3").style.display="block";
+  renderRegions(); renderSubtypes(); renderConds(); renderDetail(); renderBreadcrumb(); renderFoot();
+}
+document.addEventListener("click",function(e){
+  var wrap=document.getElementById("search-wrap");
+  if(wrap && !wrap.contains(e.target)){
+    document.getElementById("search-results").classList.remove("show");
+  }
+});
+
+// ── CALCULATOR ──
+function toggleCalc(){
+  var body=document.getElementById("calc-body");
+  var chev=document.getElementById("calc-chev");
+  var open=body.classList.toggle("open");
+  chev.classList.toggle("open",open);
+}
+function clearCalc(){
+  ["c-ph","c-paco2","c-hco3","c-na","c-cl","c-alb","c-be","c-lactate","c-k","c-po2","c-fio2","c-age","c-glucose","c-bun","c-measosm"].forEach(function(id){document.getElementById(id).value="";});
+  document.getElementById("calc-results").classList.remove("show");
+  document.getElementById("calc-results").innerHTML="";
+}
+function fmt(n,d){ if(n===null||n===undefined||isNaN(n)) return "—"; return n.toFixed(d===undefined?1:d); }
+
+function runCalc(){
+  var ph=parseFloat(document.getElementById("c-ph").value);
+  var paco2=parseFloat(document.getElementById("c-paco2").value);
+  var hco3=parseFloat(document.getElementById("c-hco3").value);
+  var na=parseFloat(document.getElementById("c-na").value);
+  var cl=parseFloat(document.getElementById("c-cl").value);
+  var alb=parseFloat(document.getElementById("c-alb").value);
+  var be=parseFloat(document.getElementById("c-be").value);
+  var lactate=parseFloat(document.getElementById("c-lactate").value);
+  var k=parseFloat(document.getElementById("c-k").value);
+  var po2=parseFloat(document.getElementById("c-po2").value);
+  var fio2=parseFloat(document.getElementById("c-fio2").value);
+  var age=parseFloat(document.getElementById("c-age").value);
+  var glucose=parseFloat(document.getElementById("c-glucose").value);
+  var bun=parseFloat(document.getElementById("c-bun").value);
+  var measOsm=parseFloat(document.getElementById("c-measosm").value);
+
+  if(isNaN(ph)||isNaN(paco2)||isNaN(hco3)){
+    showToast("pH, PaCO2 and HCO3 are required","err");
+    return;
+  }
+
+  var rows=[];
+  var extraFindings=[];
+  var ag=null, agCorrected=null, deltaGap=null, deltaRatio=null;
+  var hasAG = !isNaN(na) && !isNaN(cl);
+
+  if(hasAG){
+    ag = na - (cl + hco3);
+    agCorrected = !isNaN(alb) ? ag + 2.5*(4-alb) : ag;
+    rows.push({label:"Anion Gap", value: fmt(ag,1)+" mEq/L"+(ag>12?" (elevated)":"")});
+    if(!isNaN(alb)){
+      rows.push({label:"Albumin-Corrected AG", value: fmt(agCorrected,1)+" mEq/L"});
+    }
+    if(agCorrected>12){
+      deltaGap = agCorrected - 12;
+      var agDenom = 24 - hco3;
+      if(agDenom !== 0){
+        deltaRatio = deltaGap / agDenom;
+        rows.push({label:"Delta Gap", value: fmt(deltaGap,1)});
+        rows.push({label:"Delta Ratio", value: fmt(deltaRatio,2) + " " + deltaRatioInterpretation(deltaRatio)});
+      } else {
+        rows.push({label:"Delta Gap", value: fmt(deltaGap,1)});
+        rows.push({label:"Delta Ratio", value: "undefined (HCO3 = 24, denominator = 0)"});
+      }
+    }
+  }
+
+  // ── Base Excess/Deficit ──
+  if(!isNaN(be)){
+    rows.push({label:"Base Excess/Deficit", value: fmt(be,1)+" mEq/L"});
+    if(be <= -6){
+      extraFindings.push("Base deficit ≤ −6 mEq/L — in trauma/shock, this grade of base deficit correlates with significant occult tissue hypoperfusion and increased transfusion/mortality risk even when vitals look reassuring.");
+    } else if(be < -2){
+      extraFindings.push("Mild-moderate base deficit — supports a metabolic acidosis component.");
+    } else if(be > 2){
+      extraFindings.push("Base excess — supports a metabolic alkalosis component.");
+    }
+  }
+
+  // ── Lactate ──
+  if(!isNaN(lactate)){
+    var lacLabel = fmt(lactate,1)+" mmol/L";
+    if(lactate > 4) lacLabel += " (markedly elevated)";
+    else if(lactate > 2) lacLabel += " (elevated)";
+    rows.push({label:"Lactate", value: lacLabel});
+    if(lactate > 4){
+      extraFindings.push("Lactate &gt; 4 mmol/L is independently associated with increased mortality in sepsis/shock regardless of blood pressure — treat as a resuscitation priority and trend serial lactate clearance rather than relying on a single value.");
+    } else if(lactate > 2){
+      extraFindings.push("Mildly-moderately elevated lactate — correlate with perfusion status. If no clear shock state, consider Type B causes (metformin accumulation, liver failure, thiamine deficiency, hae­matological malignancy) rather than assuming Type A hypoperfusion.");
+    }
+  }
+
+  // ── Potassium vs pH-expected transcellular shift ──
+  if(!isNaN(k)){
+    rows.push({label:"Measured K⁺", value: fmt(k,1)+" mEq/L"});
+    var deltaPH = 7.4 - ph;
+    var expectedKShift = 6 * deltaPH; // ~0.6 mEq/L per 0.1 pH unit, teaching approximation
+    var correctedK = k - expectedKShift;
+    var shiftCaveat = (deltaPH < 0) ? " The alkalaemia-side shift coefficient is less consistent in the literature than the acidaemia-side one, so weight this estimate with extra caution here." : "";
+    rows.push({label:"pH-Corrected K⁺ (est.)", value: fmt(correctedK,1)+" mEq/L"});
+    if(correctedK < 3.5 || correctedK > 5.0){
+      extraFindings.push("The pH-corrected K⁺ estimate (~0.6 mEq/L shift per 0.1 pH unit, a rough bedside approximation) still falls outside the normal range — suggests a true total-body K⁺ derangement independent of the acid-base-driven transcellular shift (e.g. renal K⁺ handling defect, GI loss, or DKA's total-body depletion being masked by acidaemia), not just the shift expected from this pH alone."+shiftCaveat);
+    } else {
+      extraFindings.push("The pH-corrected K⁺ estimate falls within the normal range — the measured K⁺ is broadly consistent with transcellular shift from this degree of pH derangement alone, without clearly implying an additional independent K⁺ process."+shiftCaveat);
+    }
+  }
+
+  // ── PaO2/PvO2, arterial-venous check, A-a gradient ──
+  var likelyVenous = false;
+  if(!isNaN(po2)){
+    rows.push({label:"PaO2 / PvO2", value: fmt(po2,1)+" mmHg"});
+    if(po2 < 55){
+      likelyVenous = true;
+      extraFindings.push("PO2 of "+fmt(po2,0)+" mmHg is in the range typical of venous (not arterial) blood — if this sample was meant to be arterial, verify puncture site/technique. Genuine severe hypoxaemia can also produce a PaO2 this low, so correlate with SpO2 and clinical oxygenation status before concluding the sample was venous.");
+    }
+    if(!isNaN(fio2)){
+      var fio2frac = fio2/100;
+      var paO2alv = fio2frac*(760-47) - (paco2/0.8);
+      var aaGrad = paO2alv - po2;
+      rows.push({label:"Alveolar PO2 (PAO2)", value: fmt(paO2alv,1)+" mmHg"});
+      rows.push({label:"A-a Gradient", value: fmt(aaGrad,1)+" mmHg"});
+      var expectedAA = !isNaN(age) ? (age/4 + 4) : null;
+      if(expectedAA!==null){
+        rows.push({label:"Expected A-a Gradient", value: "≤ "+fmt(expectedAA,1)+" mmHg (age/4 + 4)"});
+        if(aaGrad > expectedAA + 5){
+          extraFindings.push("A-a gradient is wider than expected for age — suggests V/Q mismatch, shunt, or diffusion defect (e.g. PE, pneumonia, ARDS, pulmonary oedema) rather than pure hypoventilation. A normal A-a gradient with hypoxaemia instead points toward hypoventilation or a low-FiO2/altitude cause."+(likelyVenous?" Note: this calculation assumes the PO2 entered is arterial — a venous sample invalidates the A-a gradient entirely.":""));
+        }
+      } else if(aaGrad > 15){
+        extraFindings.push("A-a gradient appears elevated (enter age for an age-adjusted expected value) — suggests V/Q mismatch, shunt, or diffusion defect rather than pure hypoventilation."+(likelyVenous?" Note: this calculation assumes the PO2 entered is arterial — a venous sample invalidates the A-a gradient entirely.":""));
+      }
+    }
+  }
+
+  // ── Osmolar Gap ──
+  if(!isNaN(glucose) && !isNaN(bun) && !isNaN(measOsm)){
+    if(!isNaN(na)){
+      var calcOsm = 2*na + glucose/18 + bun/2.8;
+      var osmGap = measOsm - calcOsm;
+      rows.push({label:"Calculated Osmolality", value: fmt(calcOsm,1)+" mOsm/kg"});
+      rows.push({label:"Osmolar Gap", value: fmt(osmGap,1)+(osmGap>10?" (elevated)":"")});
+      if(osmGap > 10){
+        extraFindings.push("Elevated osmolar gap (&gt;10) — consider an unmeasured osmotically active substance: toxic alcohols (methanol, ethylene glycol — especially useful EARLY, since the osmolar gap rises before the anion gap does in toxic alcohol ingestion), mannitol, or ethanol itself. Correlate urgently with clinical suspicion — do not wait for a specific alcohol level before starting empirical treatment if ingestion is likely.");
+      }
+    } else {
+      extraFindings.push("Enter Na (in the Metabolic Panel section) to calculate the osmolar gap from Glucose/BUN/measured osmolality.");
+    }
+  }
+
+  // ── Primary disorder determination (simplified stepwise approach) ──
+  var acidemia = ph < 7.35;
+  var alkalemia = ph > 7.45;
+  var normalPH = !acidemia && !alkalemia;
+
+  var metAcidPresent = hco3 < 22;
+  var metAlkPresent = hco3 > 26;
+  var respAcidPresent = paco2 > 45;
+  var respAlkPresent = paco2 < 35;
+
+  var verdict = "";
+  var compensationNote = "";
+  var suggestCategory = null, suggestSubtype = null;
+
+  // Winters' formula (primary metabolic acidosis)
+  function wintersExpected(hco3val){ return 1.5*hco3val + 8; }
+  // Metabolic alkalosis expected PaCO2
+  function metAlkExpectedPaCO2(hco3val){ return 40 + 0.7*(hco3val-24); }
+  // Respiratory acidosis expected HCO3 rise
+  function respAcidAcuteExpected(paco2val){ return 24 + 0.1*(paco2val-40); }
+  function respAcidChronicExpected(paco2val){ return 24 + 0.4*(paco2val-40); }
+  // Respiratory alkalosis expected HCO3 fall
+  function respAlkAcuteExpected(paco2val){ return 24 - 0.2*(40-paco2val); }
+  function respAlkChronicExpected(paco2val){ return 24 - 0.5*(40-paco2val); }
+
+  if(acidemia){
+    if(metAcidPresent && respAcidPresent){
+      verdict = "Mixed primary metabolic acidosis + primary respiratory acidosis (both processes acidifying — PaCO2 is not an appropriate compensatory response, it is itself elevated beyond what compensation alone would produce).";
+      suggestCategory = "Mixed/Complex Disorders";
+    } else if(metAcidPresent){
+      var expCO2 = wintersExpected(hco3);
+      compensationNote = "Winters' formula: expected PaCO2 ≈ "+fmt(expCO2,0)+" ± 2 mmHg. Measured PaCO2 = "+fmt(paco2,0)+".";
+      if(paco2 > expCO2+2){
+        verdict = "Primary metabolic acidosis with a PaCO2 HIGHER than Winters' formula predicts — suggests a concurrent primary respiratory acidosis.";
+        suggestCategory = "Mixed/Complex Disorders";
+      } else if(paco2 < expCO2-2){
+        verdict = "Primary metabolic acidosis with a PaCO2 LOWER than Winters' formula predicts — suggests a concurrent primary respiratory alkalosis (e.g. salicylates, sepsis, pain).";
+        suggestCategory = "Mixed/Complex Disorders";
+      } else {
+        verdict = "Primary metabolic acidosis with appropriate respiratory compensation.";
+        suggestCategory = "Metabolic Acidosis";
+        suggestSubtype = (hasAG && agCorrected>12) ? "High Anion Gap" : "Normal Anion Gap";
+      }
+    } else if(respAcidPresent){
+      var expH_ac = respAcidAcuteExpected(paco2), expH_ch = respAcidChronicExpected(paco2);
+      compensationNote = "Acute expected HCO3 ≈ "+fmt(expH_ac,1)+"; chronic (full compensation) expected HCO3 ≈ "+fmt(expH_ch,1)+". Measured HCO3 = "+fmt(hco3,1)+".";
+      if(hco3 <= expH_ac+2){
+        verdict = "Primary respiratory acidosis, ACUTE pattern (HCO3 has not yet risen toward the chronic-compensation range).";
+        suggestCategory="Respiratory Acidosis"; suggestSubtype="Acute";
+      } else if(hco3 >= expH_ch-2 && hco3 <= expH_ch+3){
+        verdict = "Primary respiratory acidosis, CHRONIC pattern (HCO3 consistent with full renal compensation).";
+        suggestCategory="Respiratory Acidosis"; suggestSubtype="Chronic";
+      } else if(hco3 > expH_ch+3){
+        verdict = "Primary respiratory acidosis with HCO3 HIGHER than even full chronic compensation predicts — suggests a concurrent primary metabolic alkalosis superimposed.";
+        suggestCategory = "Mixed/Complex Disorders";
+      } else {
+        verdict = "Primary respiratory acidosis, likely acute-on-chronic or partially compensated — compare against this patient's own baseline ABG if available.";
+        suggestCategory="Respiratory Acidosis";
+      }
+    } else {
+      verdict = "Acidaemia present but HCO3/PaCO2 do not clearly localise a dominant primary process by threshold alone — review the raw values against the patient's clinical context and trend.";
+    }
+  } else if(alkalemia){
+    if(metAlkPresent && respAlkPresent){
+      verdict = "Mixed primary metabolic alkalosis + primary respiratory alkalosis (both processes alkalinising).";
+      suggestCategory = "Mixed/Complex Disorders";
+    } else if(metAlkPresent){
+      var expCO2a = metAlkExpectedPaCO2(hco3);
+      compensationNote = "Expected PaCO2 ≈ "+fmt(expCO2a,0)+" ± 5 mmHg (rarely compensates above ~55 mmHg). Measured PaCO2 = "+fmt(paco2,0)+".";
+      if(Math.abs(paco2-expCO2a) <= 5){
+        verdict = "Primary metabolic alkalosis with appropriate respiratory compensation.";
+        suggestCategory="Metabolic Alkalosis";
+      } else if(paco2 < expCO2a-5){
+        verdict = "Primary metabolic alkalosis with a PaCO2 LOWER than expected — suggests a concurrent primary respiratory alkalosis.";
+        suggestCategory = "Mixed/Complex Disorders";
+      } else {
+        verdict = "Primary metabolic alkalosis with a PaCO2 HIGHER than expected — suggests a concurrent primary respiratory acidosis (e.g. chronic CO2 retainer) superimposed.";
+        suggestCategory = "Mixed/Complex Disorders";
+      }
+    } else if(respAlkPresent){
+      var expH_aca = respAlkAcuteExpected(paco2), expH_chr = respAlkChronicExpected(paco2);
+      compensationNote = "Acute expected HCO3 ≈ "+fmt(expH_aca,1)+"; chronic (full compensation) expected HCO3 ≈ "+fmt(expH_chr,1)+". Measured HCO3 = "+fmt(hco3,1)+".";
+      if(hco3 >= expH_aca-2){
+        verdict = "Primary respiratory alkalosis, ACUTE pattern.";
+        suggestCategory="Respiratory Alkalosis"; suggestSubtype="Acute";
+      } else if(hco3 <= expH_chr+2 && hco3 >= expH_chr-3){
+        verdict = "Primary respiratory alkalosis, CHRONIC pattern (HCO3 consistent with full renal compensation — e.g. pregnancy, altitude, chronic liver disease).";
+        suggestCategory="Respiratory Alkalosis"; suggestSubtype="Chronic";
+      } else if(hco3 < expH_chr-3){
+        verdict = "Primary respiratory alkalosis with HCO3 LOWER than even full chronic compensation predicts — suggests a concurrent primary metabolic acidosis.";
+        suggestCategory = "Mixed/Complex Disorders";
+      } else {
+        verdict = "Primary respiratory alkalosis, likely acute-on-chronic — compare against baseline if available.";
+        suggestCategory="Respiratory Alkalosis";
+      }
+    } else {
+      verdict = "Alkalaemia present but HCO3/PaCO2 do not clearly localise a dominant primary process by threshold alone — review against clinical context.";
+    }
+  } else {
+    if(metAcidPresent || metAlkPresent || respAcidPresent || respAlkPresent){
+      verdict = "pH is within normal range, BUT HCO3 and/or PaCO2 are abnormal — this is a classic signature of a MIXED disorder where two offsetting primary processes normalise the pH while the underlying derangement persists. Do not conclude \"normal acid-base status\" from the pH alone.";
+      suggestCategory = "Mixed/Complex Disorders";
+    } else {
+      verdict = "pH, PaCO2 and HCO3 all within normal range — no acid-base disorder suggested by these values.";
+    }
+  }
+
+  var html = rows.map(function(r){
+    return '<div class="cr-row"><span class="cr-label">'+escHtml(r.label)+'</span><span class="cr-value">'+r.value+'</span></div>';
+  }).join("");
+
+  html += '<div class="cr-verdict"><div class="cr-verdict-title">Interpretation</div><div class="cr-verdict-body">'+escHtml(verdict)+
+          (compensationNote?'<br><br><span style="color:#8b949e;font-size:12px">'+escHtml(compensationNote)+'</span>':'')+'</div>';
+  if(suggestCategory){
+    html += '<div class="cr-jump" onclick="jumpToCalcSuggestion(\''+suggestCategory.replace(/'/g,"\\'")+'\',\''+(suggestSubtype||"").replace(/'/g,"\\'")+'\')">View '+escHtml(suggestCategory)+(suggestSubtype?" → "+escHtml(suggestSubtype):"")+' causes →</div>';
+  }
+  html += '</div>';
+
+  if(extraFindings.length){
+    html += '<div class="cr-verdict secondary"><div class="cr-verdict-title">Additional Findings</div><div class="cr-verdict-body">'+
+      extraFindings.map(function(f){return '• '+f;}).join('<br><br>')+
+      '</div></div>';
+  }
+
+  if(!hasAG){
+    html += '<div class="cr-warn">Enter Na and Cl to calculate the anion gap and delta ratio.</div>';
+  }
+
+  var box=document.getElementById("calc-results");
+  box.innerHTML=html;
+  box.classList.add("show");
+}
+
+function deltaRatioInterpretation(dr){
+  if(dr<0.4) return "(<0.4 — combined HAGMA + NAGMA likely)";
+  if(dr<0.8) return "(0.4–0.8 — mixed high-AG + normal-AG pattern)";
+  if(dr<=2) return "(0.8–2.0 — consistent with pure HAGMA)";
+  return "(>2.0 — suggests concurrent metabolic alkalosis or elevated baseline HCO3)";
+}
+
+function jumpToCalcSuggestion(cat, sub){
+  state.category=cat;
+  state.subtype=sub||null;
+  state.condIdx=null;
+  document.getElementById("step2").style.display="block";
+  document.getElementById("step3").style.display=sub?"block":"none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderSubtypes(); if(sub) renderConds();
+  renderBreadcrumb(); renderFoot();
+  document.getElementById("region-tabs").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// ── EDIT MODE ──
+function toggleEdit(){
+  state.editMode=!state.editMode;
+  var btn=document.getElementById("btn-edit");
+  btn.textContent=state.editMode?"✕ Done":"✎ Edit";
+  btn.classList.toggle("active",state.editMode);
+  document.getElementById("btn-add-cond").style.display=state.editMode?"inline-block":"none";
+  document.body.classList.toggle("edit-mode",state.editMode);
+  if(state.condIdx!==null) document.getElementById("det-edit-btn").style.display=state.editMode?"block":"none";
+  if(state.subtype) renderConds();
+  renderFoot();
+}
+
+// ── CONDITION MODAL ──
+var _editingId=null;
+function populateCategorySelect(selected){
+  var sel=document.getElementById("f-category");
+  sel.innerHTML="";
+  APP_DATA.categories.forEach(function(cat){
+    var opt=document.createElement("option");
+    opt.value=cat; opt.textContent=cat;
+    if(cat===selected) opt.selected=true;
+    sel.appendChild(opt);
+  });
+}
+function openNewCond(){
+  _editingId=null;
+  document.getElementById("cond-modal-title").textContent="New condition";
+  populateCategorySelect(state.category||APP_DATA.categories[0]);
+  document.getElementById("f-subtype").value=state.subtype||"";
+  document.getElementById("f-name").value="";
+  document.getElementById("f-hint").value="";
+  document.getElementById("f-mechanism").value="";
+  document.getElementById("f-abg").value="";
+  document.getElementById("f-compensation").value="";
+  document.getElementById("f-labs").value="";
+  document.getElementById("f-causes").value="";
+  document.getElementById("f-treatment").value="";
+  document.getElementById("f-note").value="";
+  document.getElementById("f-save-btn").textContent="Add condition";
+  document.getElementById("f-del-btn").style.display="none";
+  document.getElementById("cond-modal").style.display="flex";
+  document.getElementById("f-name").focus();
+}
+function stripTags(s){ return (s||"").replace(/<[^>]+>/g,""); }
+function openEditCond(cond){
+  if(!cond) return;
+  _editingId=cond.id;
+  document.getElementById("cond-modal-title").textContent="Edit condition";
+  populateCategorySelect(cond.category);
+  document.getElementById("f-subtype").value=cond.subtype||"";
+  document.getElementById("f-name").value=cond.name||"";
+  document.getElementById("f-hint").value=cond.hint||"";
+  document.getElementById("f-mechanism").value=stripTags(cond.mechanism);
+  document.getElementById("f-abg").value=stripTags(cond.abg);
+  document.getElementById("f-compensation").value=stripTags(cond.compensation);
+  document.getElementById("f-labs").value=stripTags(cond.labs);
+  document.getElementById("f-causes").value=stripTags(cond.causes);
+  document.getElementById("f-treatment").value=stripTags(cond.treatment);
+  document.getElementById("f-note").value=stripTags(cond.note);
+  document.getElementById("f-save-btn").textContent="Save changes";
+  document.getElementById("f-del-btn").style.display="inline-block";
+  document.getElementById("cond-modal").style.display="flex";
+}
+function saveCond(){
+  var name=document.getElementById("f-name").value.trim();
+  if(!name){showToast("Condition name is required","err");return;}
+  var category=document.getElementById("f-category").value;
+  var subtype=document.getElementById("f-subtype").value.trim()||"General";
+  var hint=document.getElementById("f-hint").value.trim();
+  var mechanism=document.getElementById("f-mechanism").value.trim();
+  var abg=document.getElementById("f-abg").value.trim();
+  var compensation=document.getElementById("f-compensation").value.trim();
+  var labs=document.getElementById("f-labs").value.trim();
+  var causes=document.getElementById("f-causes").value.trim();
+  var treatment=document.getElementById("f-treatment").value.trim();
+  var note=document.getElementById("f-note").value.trim();
+  if(_editingId){
+    APP_DATA.conditions=APP_DATA.conditions.map(function(c){
+      return c.id===_editingId?{id:c.id,category:category,subtype:subtype,name:name,hint:hint,mechanism:mechanism,abg:abg,compensation:compensation,labs:labs,causes:causes,treatment:treatment,note:note}:c;
+    });
+    showToast("Condition updated ✓");
+  } else {
+    var newId="c"+Date.now();
+    APP_DATA.conditions.push({id:newId,category:category,subtype:subtype,name:name,hint:hint,mechanism:mechanism,abg:abg,compensation:compensation,labs:labs,causes:causes,treatment:treatment,note:note});
+    showToast("Condition added ✓");
+  }
+  closeModal("cond-modal");
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.subtype) renderConds();
+  if(state.category) renderSubtypes();
+  renderFoot();
+}
+function deleteCond(){
+  if(!_editingId) return;
+  if(!confirm("Delete this condition? This cannot be undone.")) return;
+  APP_DATA.conditions=APP_DATA.conditions.filter(function(c){return c.id!==_editingId});
+  closeModal("cond-modal");
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.subtype) renderConds();
+  renderFoot();
+  showToast("Condition deleted");
+}
+
+// ── SAVE FILE ──
+function saveFile(){
+  var html=document.documentElement.outerHTML;
+  var newData=JSON.stringify(APP_DATA,null,null);
+  var startMarker='var APP_DATA = ';
+  var endMarker='};\n// ═══════════════════════════════════════════════════════════';
+  var startIdx=html.indexOf(startMarker);
+  var endIdx=html.indexOf(endMarker,startIdx);
+  if(startIdx===-1||endIdx===-1){
+    showToast("Save error — marker not found","err");
+    return;
+  }
+  var newHtml=html.substring(0,startIdx)+startMarker+newData+"\n"+html.substring(endIdx);
+  var blob=new Blob([newHtml],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="acid-base-navigator.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  showToast("File saved — replace your old copy ✓");
+}
+
+// ── MODAL HELPERS ──
+function closeModal(id){ document.getElementById(id).style.display="none"; }
+function overlayClose(e,id){ if(e.target===e.currentTarget) closeModal(id); }
+
+// ── TOAST ──
+var _toastTimer=null;
+function showToast(msg,type){
+  var t=document.getElementById("toast");
+  t.textContent=msg;
+  t.className="toast"+(type==="err"?" err":"");
+  t.style.display="block";
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(function(){ t.style.display="none"; },2500);
+}
+
+// ── UTILS ──
+function escHtml(s){
+  return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── INIT ──
+window.addEventListener("DOMContentLoaded",function(){
+  renderRegions();
+  renderBreadcrumb();
+  renderFoot();
+});
+</script>
+<script>/*pwa-post*/(function(){var o=window.saveFile;window.saveFile=function(){try{window.__pwaSaveEdits();if(typeof DIRTY!=="undefined")DIRTY=false;var m="Saved on this phone \u2713";if(typeof toast==="function")toast(m);else if(typeof showToast==="function")showToast(m)}catch(e){alert("Could not save edits: "+e)}};})();</script>
+</body>
+</html>

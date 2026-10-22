@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1220"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>/*pwa-shim*/(function(){var K="nav-edits:"+location.pathname.split("/").pop();var sv=null;try{sv=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}var cur,base=null;Object.defineProperty(window,"APP_DATA",{configurable:true,get:function(){return cur},set:function(v){if(base===null){base=JSON.stringify(v,function(k,x){return k==="fmap"?undefined:x}).length;if(sv&&sv.base===base){cur=sv.data;return}if(sv){try{localStorage.setItem(K+".old",JSON.stringify(sv))}catch(e){}}}cur=v}});window.__pwaSaveEdits=function(){var d=JSON.stringify({base:base,data:cur},function(k,x){return k==="fmap"?undefined:x});localStorage.setItem(K,d)};window.__pwaResetEdits=function(){localStorage.removeItem(K);location.reload()};})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MRI Signal Navigator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;min-height:100vh;padding-bottom:60px}
+
+/* HEADER */
+header{background:#161b22;border-bottom:1px solid #30363d;padding:14px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:#58a6ff;white-space:nowrap}
+header .sub{font-size:11px;color:#8b949e;font-style:italic}
+.hdr-btns{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.hbtn{background:none;border:1px solid #30363d;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.hbtn:hover{color:#e6edf3;border-color:#58a6ff}
+.hbtn.active{border-color:#58a6ff;color:#58a6ff;background:#0e1d30}
+.hbtn.save{border-color:#7ec8a4;color:#7ec8a4}
+.hbtn.save:hover{background:#0d2019}
+.hbtn.danger{border-color:#f47c7c;color:#f47c7c}
+.hbtn.danger:hover{background:#2a0e0e}
+.hbtn.add{border-color:#7ec8a4;color:#7ec8a4}
+
+/* BREADCRUMB */
+#breadcrumb{padding:8px 20px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b949e;min-height:30px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bc-active{color:#e6edf3}
+
+/* MAIN */
+main{padding:0 20px}
+.step-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8b949e;margin:20px 0 9px}
+
+/* REGION TABS */
+.region-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+
+/* SEARCH */
+#search-wrap{position:relative;padding:10px 20px 0;max-width:520px}
+#search-input{width:100%;background:#161b22;border:1.5px solid #30363d;color:#e6edf3;border-radius:8px;padding:10px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;transition:border-color .15s}
+#search-input:focus{border-color:#58a6ff}
+#search-input::placeholder{color:#8b949e}
+#search-results{position:absolute;left:20px;right:20px;top:calc(100% + 4px);background:#161b22;border:1px solid #30363d;border-radius:8px;max-height:320px;overflow-y:auto;z-index:50;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#search-results.show{display:block}
+.sr-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid #ffffff08;display:flex;align-items:center;gap:9px}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover{background:#1c2330}
+.sr-name{font-size:13px;color:#e6edf3;font-weight:500}
+.sr-hint{font-size:11px;color:#8b949e;font-style:italic;margin-top:1px}
+.sr-region{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:4px;flex-shrink:0;margin-left:auto;border:1px solid currentColor}
+.sr-empty{padding:14px;font-size:12px;color:#8b949e;font-style:italic}
+.rtab{padding:7px 16px;border-radius:6px;border:1.5px solid #30363d;background:#161b22;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;user-select:none}
+.rtab:hover{border-color:#58a6ff;color:#e6edf3}
+.rtab.active{background:#0e1d30}
+
+/* PILLS */
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:6px;border:1.5px solid transparent;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.03em;transition:transform .1s,box-shadow .15s,opacity .15s;user-select:none;position:relative}
+.pill:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.pill.selected{box-shadow:0 0 0 2px #ffffff22,0 4px 14px rgba(0,0,0,.5)}
+.pill.inactive{opacity:.28;pointer-events:none}
+.pill .cnt{opacity:.6;font-size:10px}
+
+/* Sequence colors */
+.sq-T1   {background:#2a1f0e;border-color:#e5a84e;color:#e5a84e}
+.sq-T2   {background:#0e1a2a;border-color:#4a90d9;color:#4a90d9}
+.sq-FLAIR{background:#0e2019;border-color:#7ec8a4;color:#7ec8a4}
+.sq-DWI  {background:#2a0e0e;border-color:#f47c7c;color:#f47c7c}
+.sq-ADC  {background:#1e0e2a;border-color:#c778dd;color:#c778dd}
+.sq-T1Gd {background:#2a1508;border-color:#ff9d5c;color:#ff9d5c}
+.sq-SWI  {background:#0e1830;border-color:#8eb4f0;color:#8eb4f0}
+.sq-custom{background:#1a1a2a;border-color:#8b949e;color:#8b949e}
+
+/* Intensity colors */
+.in-hyper{background:#2a220a;border-color:#f7c948;color:#f7c948}
+.in-hypo {background:#0a172a;border-color:#4a90d9;color:#4a90d9}
+.in-iso  {background:#0d2018;border-color:#7ec8a4;color:#7ec8a4}
+.in-void {background:#1e0a2a;border-color:#c778dd;color:#c778dd}
+
+/* CONDITION CARDS */
+.cond-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-bottom:6px}
+.cond-card{background:#161b22;border:1.5px solid #30363d;border-radius:8px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.cond-card:hover{border-color:#58a6ff;background:#1c2330}
+.cond-card.selected{border-color:#58a6ff;background:#1c2330}
+.cond-name{font-size:13px;font-weight:500;color:#e6edf3;margin-bottom:3px;padding-right:24px}
+.cond-hint{font-size:11px;color:#8b949e;font-style:italic}
+.edit-btn{position:absolute;top:8px;right:8px;background:none;border:1px solid #30363d;color:#8b949e;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;font-family:'IBM Plex Mono',monospace;display:none}
+.edit-mode .cond-card:hover .edit-btn,.edit-mode .edit-btn{display:block}
+
+/* DETAIL PANEL */
+#detail{margin-top:18px;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;display:none}
+.det-hdr{padding:14px 20px;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:12px}
+.det-title{font-size:15px;font-weight:600;color:#e6edf3}
+.det-sub{font-size:11px;color:#8b949e;font-style:italic;margin-top:2px}
+.det-body{padding:16px 20px}
+.sig-table{width:100%;border-collapse:collapse;margin-bottom:14px}
+.sig-table th{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8b949e;padding-bottom:8px;border-bottom:1px solid #30363d}
+.sig-table td{padding:8px 0;border-bottom:1px solid #ffffff08;font-size:13px;vertical-align:middle}
+.sig-table td:first-child{font-family:'IBM Plex Mono',monospace;font-size:11px;width:65px}
+.sig-table td:nth-child(2){padding:8px 12px 8px 0}
+.sig-table td:nth-child(3){font-size:11px;color:#8b949e}
+.badge{display:inline-block;padding:2px 9px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600}
+.b-hyper{background:#2a220a;color:#f7c948}
+.b-hypo{background:#0a172a;color:#4a90d9}
+.b-iso{background:#0d2018;color:#7ec8a4}
+.b-void{background:#1e0a2a;color:#c778dd}
+.b-rest{background:#2a0e0e;color:#f47c7c}
+.b-var{background:#1e1e1e;color:#8b949e}
+.b-na{color:#ffffff20;font-size:11px}
+.det-note{font-size:12px;color:#8b949e;line-height:1.7;border-top:1px solid #30363d;padding-top:12px;margin-top:4px}
+.det-note strong{color:#e6edf3}
+
+/* MODAL OVERLAY */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:12px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:22px}
+.modal-hdr{display:flex;align-items:center;margin-bottom:18px}
+.modal-title{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#58a6ff}
+.modal-close{margin-left:auto;background:none;border:none;color:#8b949e;font-size:20px;cursor:pointer;line-height:1;padding:0 4px}
+.lbl{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8b949e;margin-bottom:5px}
+.inp{width:100%;background:#1c2330;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:8px 12px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;margin-bottom:12px;outline:none}
+.inp:focus{border-color:#58a6ff}
+textarea.inp{resize:vertical;line-height:1.5}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.sig-row{display:flex;align-items:center;gap:8px}
+.sig-row select{flex:1;background:#1c2330;border:1px solid #30363d;color:#e6edf3;border-radius:5px;padding:5px 8px;font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none}
+.sig-row select:focus{border-color:#58a6ff}
+.seq-lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;width:46px;flex-shrink:0}
+.modal-actions{display:flex;gap:8px;margin-top:18px}
+.btn-primary{flex:1;padding:9px 0;border-radius:6px;border:none;background:#58a6ff;color:#0d1117;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer}
+.btn-primary:disabled{background:#30363d;color:#8b949e;cursor:default}
+.btn-del{padding:9px 14px;border-radius:6px;border:1px solid #f47c7c;background:none;color:#f47c7c;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer}
+.btn-cancel{padding:9px 14px;border-radius:6px;border:1px solid #30363d;background:none;color:#8b949e;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer}
+
+/* SEQ MANAGER */
+.seq-item{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-bottom:6px;border-radius:6px;border:1px solid #30363d}
+.seq-item-lbl{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;flex:1}
+.seq-built{font-size:10px;color:#8b949e;font-style:italic}
+.btn-rm{background:none;border:1px solid #f47c7c;color:#f47c7c;border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;font-family:'IBM Plex Mono',monospace}
+.add-seq-row{display:flex;gap:8px;margin-top:12px}
+.add-seq-row input{flex:1}
+.add-seq-row button{padding:8px 14px;border-radius:6px;border:none;background:#58a6ff;color:#0d1117;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer}
+.seq-note{font-size:10px;color:#8b949e;font-style:italic;margin-top:8px}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;z-index:999;background:#1c2330;border:1px solid #7ec8a4;color:#7ec8a4;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 18px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:fadein .2s ease}
+.toast.err{border-color:#f47c7c;color:#f47c7c}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* DELETE BADGE ON PILL */
+.pill .rm-seq{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#f47c7c;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;line-height:1;display:none}
+.edit-mode .pill:hover .rm-seq{display:flex}
+
+/* FOOTER */
+.foot{text-align:center;font-size:11px;color:#8b949e;font-style:italic;margin-top:36px}
+
+/* Responsive */
+@media(max-width:480px){
+  .sig-grid{grid-template-columns:1fr}
+  .modal-actions{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>MRI Signal Navigator</h1>
+  <span class="sub">region → sequence → intensity → condition</span>
+  <div class="hdr-btns">
+    <button class="hbtn add" id="btn-add-cond" style="display:none" onclick="openNewCond()">⊕ Add Condition</button>
+    <button class="hbtn" id="btn-seq-mgr" style="display:none" onclick="openSeqMgr()">⊕ Sequences</button>
+    <button class="hbtn danger" id="btn-reset-def" style="display:none" onclick="resetDefaults()">↺ Defaults</button>
+    <button class="hbtn active" id="btn-edit" onclick="toggleEdit()">✎ Edit</button>
+    <button class="hbtn save" onclick="saveFile()">💾 Save File</button>
+    <button class="hbtn" onclick="resetNav()">↺ Reset</button>
+  </div>
+</header>
+
+<!-- BREADCRUMB -->
+<div id="breadcrumb"><span style="font-style:italic">Select a region to begin</span></div>
+<div id="search-wrap">
+  <input id="search-input" type="text" placeholder="🔍 Search a condition by name…" autocomplete="off" oninput="onSearchInput()" onfocus="onSearchInput()">
+  <div id="search-results"></div>
+</div>
+
+<!-- MAIN -->
+<main>
+  <div class="step-lbl">Step 1 — Select region</div>
+  <div class="region-tabs" id="region-tabs"></div>
+
+  <div id="step1b" style="display:none">
+    <div class="step-lbl">Step 2 — Select sequence</div>
+    <div class="pill-row" id="seq-row"></div>
+  </div>
+
+  <div id="step2" style="display:none">
+    <div class="step-lbl">Step 3 — Signal in <strong id="seq-lbl2" style="color:#e6edf3"></strong></div>
+    <div class="pill-row" id="int-row"></div>
+  </div>
+
+  <div id="step3" style="display:none">
+    <div class="step-lbl">Step 4 — Select condition</div>
+    <div class="cond-grid" id="cond-grid"></div>
+  </div>
+
+  <div id="detail">
+    <div class="det-hdr">
+      <div>
+        <div class="det-title" id="det-title"></div>
+        <div class="det-sub" id="det-sub"></div>
+      </div>
+      <button class="hbtn active" id="det-edit-btn" style="margin-left:auto;display:none" onclick="openEditCond(null)">✎ Edit</button>
+    </div>
+    <div class="det-body">
+      <table class="sig-table">
+        <thead><tr><th>Sequence</th><th>Signal</th><th>Note</th></tr></thead>
+        <tbody id="det-tbody"></tbody>
+      </table>
+      <div class="det-note" id="det-note"></div>
+    </div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<!-- CONDITION MODAL -->
+<div class="modal-overlay" id="cond-modal" style="display:none" onclick="overlayClose(event,'cond-modal')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title" id="cond-modal-title">New condition</span>
+      <button class="modal-close" onclick="closeModal('cond-modal')">✕</button>
+    </div>
+    <label class="lbl">Region</label>
+    <select class="inp" id="f-region"></select>
+    <label class="lbl">Condition name *</label>
+    <input class="inp" id="f-name" placeholder="e.g. CNS Lymphoma">
+    <label class="lbl">Hint / subtype</label>
+    <input class="inp" id="f-hint" placeholder="e.g. Periventricular, homogeneous">
+    <label class="lbl" style="margin-top:4px">Signal per sequence</label>
+    <div class="sig-grid" id="f-sig-grid"></div>
+    <label class="lbl">Clinical pearl / note</label>
+    <textarea class="inp" id="f-note" rows="4" placeholder="Key distinguishing features, pearls, pitfalls..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-primary" id="f-save-btn" onclick="saveCond()">Add condition</button>
+      <button class="btn-del" id="f-del-btn" style="display:none" onclick="deleteCond()">Delete</button>
+      <button class="btn-cancel" onclick="closeModal('cond-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SEQ MANAGER MODAL -->
+<div class="modal-overlay" id="seq-modal" style="display:none" onclick="overlayClose(event,'seq-modal')">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-hdr">
+      <span class="modal-title">Manage sequences</span>
+      <button class="modal-close" onclick="closeModal('seq-modal')">✕</button>
+    </div>
+    <div id="seq-list"></div>
+    <div class="add-seq-row">
+      <input class="inp" id="new-seq-inp" placeholder="New sequence (e.g. MRS, DCE)" style="margin-bottom:0" onkeydown="if(event.key==='Enter')addSeq()">
+      <button onclick="addSeq()">Add</button>
+    </div>
+    <p class="seq-note">Built-in sequences (T1, T2, FLAIR, DWI, ADC, T1+Gd, SWI) cannot be removed.</p>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="closeModal('seq-modal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA — this block is rewritten on Save File
+// ═══════════════════════════════════════════════════════════
+var APP_DATA = {"regions":["Brain","Spine/Cord"],"sequences":["T1","T2","FLAIR","DWI","ADC","T1Gd","SWI"],"conditions":[{"id":"c1","region":"Brain","name":"Acute Ischemic Stroke","hint":"< 24 h","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> DWI restriction (bright DWI + dark ADC) is hallmark of cytotoxic oedema within minutes. T1/T2 changes lag 6\u201324h. <strong>DWI-FLAIR mismatch</strong> (DWI bright, FLAIR negative) suggests onset &lt;4.5h \u2192 supports thrombolysis eligibility."},{"id":"c2","region":"Brain","name":"Subacute Ischemic Stroke","hint":"1\u20137 days","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> Gyral enhancement on T1+Gd appears Day 3\u20137 (BBB breakdown). DWI restriction persists ~7\u201310 days then pseudonormalises. SWI may show susceptibility vessel sign (thrombus)."},{"id":"c3","region":"Brain","name":"Chronic Infarct","hint":"> 2 weeks","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hypo","DWI":"iso","ADC":"iso","T1Gd":"hypo","SWI":"iso"},"note":"<strong>Key pearl:</strong> FLAIR hypointense centrally (encephalomalacia = CSF-like) distinguishes from active oedema. Volume loss + gliosis. No DWI restriction. No enhancement."},{"id":"c4","region":"Brain","name":"Hyperacute Haemorrhage","hint":"< 6 h (oxyhaemoglobin)","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"hypo"},"note":"<strong>Key pearl:</strong> Oxyhaemoglobin is diamagnetic \u2192 T2 bright (mimics infarct). SWI/GRE most sensitive for early blood \u2014 blooming artifact. CT remains gold standard in this window."},{"id":"c5","region":"Brain","name":"Acute Haemorrhage","hint":"1\u20133 days (deoxyhaemoglobin)","signals":{"T1":"iso","T2":"hypo","FLAIR":"hypo","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"hypo"},"note":"<strong>Key pearl:</strong> Deoxyhaemoglobin is paramagnetic \u2192 T2 hypointense. T1 still iso. Classic 'dark on T2' haematoma. SWI blooming prominent."},{"id":"c6","region":"Brain","name":"Subacute Early Haemorrhage","hint":"3\u20137 days (intracellular met-Hb)","signals":{"T1":"hyper","T2":"hypo","FLAIR":"hypo","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"hypo"},"note":"<strong>Key pearl:</strong> MetHb forms peripherally first \u2192 T1 bright rim, T2 dark centre. Classic: <strong>bright T1 + dark T2</strong> = intracellular metHb."},{"id":"c7","region":"Brain","name":"Subacute Late Haemorrhage","hint":"1\u20132 weeks (extracellular met-Hb)","signals":{"T1":"hyper","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"hypo"},"note":"<strong>Key pearl:</strong> Cell lysis \u2192 extracellular metHb \u2192 T2 also bright. Now <strong>bright T1 + bright T2</strong>. SWI shows haemosiderin rim forming."},{"id":"c8","region":"Brain","name":"Chronic Haemorrhage","hint":"> 2 weeks (haemosiderin)","signals":{"T1":"hypo","T2":"hypo","FLAIR":"hypo","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"hypo"},"note":"<strong>Key pearl:</strong> Haemosiderin strongly paramagnetic \u2192 T1 &amp; T2 hypointense rim. SWI most sensitive (blooming). Used to count microbleeds in CAA and hypertensive vasculopathy."},{"id":"c9","region":"Brain","name":"Pyogenic Brain Abscess","hint":"Formed stage","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> DWI restriction inside cavity distinguishes from cystic tumour (which does NOT restrict). T1+Gd: thin smooth rim enhancement. High-viscosity pus restricts diffusion \u2192 ADC hypointense."},{"id":"c10","region":"Brain","name":"Tuberculoma","hint":"Solid/caseating","signals":{"T1":"iso","T2":"hypo","FLAIR":"hypo","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> Unlike pyogenic abscess, DWI NOT typically restricted. T2 hypointense (dense caseation + Ca\u00b2\u207a). T1+Gd: ring or nodular enhancement. Consider in endemic populations."},{"id":"c11","region":"Brain","name":"HSV Encephalitis","hint":"Temporal/limbic predilection","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> HSV-1 predilection for temporal lobes and limbic system. FLAIR highly sensitive early. T1+Gd: patchy leptomeningeal/cortical enhancement. Haemorrhagic transformation \u2192 SWI blooming."},{"id":"c12","region":"Brain","name":"Multiple Sclerosis (Active)","hint":"Periventricular, Dawson's fingers","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> FLAIR most sensitive. Active plaques: T1+Gd ring/open-ring enhancement. <strong>Black holes</strong> on T1 = chronic irreversible axonal loss. Juxtacortical, infratentorial, spinal lesions count toward McDonald criteria."},{"id":"c13","region":"Brain","name":"Low-grade Glioma (WHO I\u2013II)","hint":"Diffuse, non-enhancing","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hypo","SWI":"iso"},"note":"<strong>Key pearl:</strong> No BBB breakdown \u2192 no T1+Gd enhancement. Enhancement suggests transformation to high-grade. FLAIR/T2 bright. No necrosis. Oligodendroglioma: cortical + calcification (SWI)."},{"id":"c14","region":"Brain","name":"GBM (WHO IV)","hint":"Necrotic core, butterfly pattern","signals":{"T1":"variable","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"variable"},"note":"<strong>Key pearl:</strong> Thick irregular ring enhancement T1+Gd. Central necrosis (T1 hypo). Crosses corpus callosum ('butterfly glioma'). Surrounding vasogenic oedema. DWI restricted peripheral rim = hypercellular tumour."},{"id":"c15","region":"Brain","name":"Brain Metastasis","hint":"Grey-white junction","signals":{"T1":"variable","T2":"variable","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"variable"},"note":"<strong>Key pearl:</strong> Grey-white junction location characteristic. Disproportionate oedema. T1 hyperintense \u2192 melanoma or haemorrhagic mets (RCC, choriocarcinoma, thyroid, melanoma). Multiple lesions favour mets over primary tumour."},{"id":"c16","region":"Brain","name":"Meningioma","hint":"Extra-axial, dural-based","signals":{"T1":"iso","T2":"iso","FLAIR":"iso","DWI":"iso","ADC":"iso","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> Isointense on <em>all</em> sequences (T1, T2, FLAIR) \u2014 defining feature. Intense homogeneous T1+Gd enhancement + dural tail. Extra-axial (CSF cleft, cortical buckling). Calcification \u2192 SWI hypo."},{"id":"c17","region":"Brain","name":"Vestibular Schwannoma","hint":"CPA angle, IAC","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> Intensely enhancing mass centred on IAC. Ice-cream cone shape into CPA. Bilateral = NF2. MRI+Gd gold standard for small intracanalicular tumours."},{"id":"c18","region":"Brain","name":"Leukoaraiosis / Small Vessel Disease","hint":"Age-related, hypertension","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"iso","ADC":"iso","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> FLAIR is the defining sequence \u2014 periventricular and deep WM hyperintensities. T2 bright, T1 iso (no tissue destruction unlike infarct). No restriction. No enhancement. Fazekas scale grades severity."},{"id":"c19","region":"Brain","name":"Wernicke Encephalopathy","hint":"Thiamine deficiency","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> FLAIR/T2 signal in <strong>medial thalami</strong> (kissing thalami), mamillary bodies, periaqueductal grey. Mamillary body enhancement on T1+Gd. Recognise in malnourished, alcoholic, and post-bariatric patients."},{"id":"c20","region":"Brain","name":"Cavernous Malformation","hint":"'Popcorn ball' + haemosiderin rim","signals":{"T1":"variable","T2":"variable","FLAIR":"variable","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"hypo"},"note":"<strong>Key pearl:</strong> SWI/GRE most sensitive \u2014 dark haemosiderin rim (blooming). Mixed signal core (haemorrhages of various ages). No feeding vessels (unlike AVM). Multiple lesions \u2192 familial cavernomatosis."},{"id":"c21","region":"Brain","name":"Arteriovenous Malformation","hint":"Flow voids, mixed haemorrhage","signals":{"T1":"void","T2":"void","FLAIR":"void","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"hypo"},"note":"<strong>Key pearl:</strong> Tangle of <strong>flow voids</strong> (high-flow vessels) on all sequences = nidus. T1+Gd enhancement. SWI shows haemosiderin from prior micro-bleeds. Angiography for pre-treatment planning."},{"id":"c22","region":"Brain","name":"Epidermoid Cyst","hint":"CPA, DWI bright \u2014 key distinction","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"hypo","SWI":"iso"},"note":"<strong>Key pearl:</strong> Follows CSF on T1/T2 but does <em>NOT</em> suppress on FLAIR \u2014 distinguishes from arachnoid cyst. <strong>DWI bright (restricted)</strong> is hallmark. No enhancement. Frond-like margins."},{"id":"c23","region":"Brain","name":"Arachnoid Cyst","hint":"Pure CSF signal on all sequences","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hypo","DWI":"iso","ADC":"iso","T1Gd":"hypo","SWI":"iso"},"note":"<strong>Key pearl:</strong> Perfectly follows CSF on <em>all</em> sequences including FLAIR (suppresses = dark). No DWI restriction. No enhancement. Smooth margins. Distinguishing from epidermoid is critical."},{"id":"c24","region":"Brain","name":"Meningitis","hint":"FLAIR sulcal hyperintensity, leptomeningeal enhancement","signals":{"T1":"iso","T2":"iso","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> <strong>FLAIR sulcal hyperintensity</strong> (\"dirty CSF\" sign \u2014 subtle increased signal within sulci/basal cisterns from inflammatory exudate/protein) is a highly sensitive early sign, often present before enhancement or parenchymal change. <strong>Leptomeningeal enhancement</strong> on T1Gd follows the pial surface into sulci (vs pachymeningeal/dural enhancement, which does not follow sulci and suggests TB, low-pressure headache, or post-surgical change). DWI is usually unremarkable in uncomplicated meningitis \u2014 restricted diffusion suggests a complication: subdural empyema, ventriculitis (ependymal enhancement + restricted diffusion in dependent ventricle from purulent debris), or venous infarct from associated cortical vein/sinus thrombosis. A normal MRI does NOT exclude early meningitis \u2014 imaging's primary early role is excluding mass effect/hydrocephalus before LP and detecting complications, not confirming the diagnosis."},{"id":"c25","region":"Brain","name":"Cerebral Venous Sinus Thrombosis","hint":"Loss of normal flow void, blooming on SWI","signals":{"T1":"variable","T2":"variable","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hypo","SWI":"hypo"},"note":"<strong>Key pearl:</strong> Thrombus signal evolves like parenchymal haemorrhage but within the sinus: acutely iso-to-hypointense on T1/T2 (deoxyhaemoglobin, can be mistaken for normal flow void \u2014 the trap), becoming markedly hyperintense on T1 and T2 by the subacute stage (methaemoglobin) \u2014 this hyperintensity replacing the normal flow void is often the most reliable clue on routine sequences. <strong>SWI/GRE blooming</strong> (thrombus appears markedly hypointense) is highly sensitive, especially for cortical vein thrombosis missed on other sequences. <strong>MR venography</strong> (2D TOF or contrast-enhanced) shows the filling defect directly \u2014 the \"empty delta\" equivalent. Venous infarcts are haemorrhagic, cross arterial territories, and show FLAIR hyperintensity with variable/patchy DWI restriction (cytotoxic and vasogenic oedema mixed, unlike the uniform restriction of arterial stroke) \u2014 a genuinely useful discriminator from arterial infarct on the DWI/ADC pattern alone."},{"id":"c26","region":"Brain","name":"PRES (Posterior Reversible Encephalopathy Syndrome)","hint":"Vasogenic parieto-occipital oedema \u2014 DWI NOT restricted","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"iso","ADC":"hyper","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> The single most important discriminator from ischaemic stroke: PRES is <strong>vasogenic oedema</strong> \u2014 DWI is typically iso/near-normal with <strong>elevated (not restricted) ADC</strong>, the opposite pattern to cytotoxic oedema in stroke. Restricted diffusion within a PRES lesion is an ominous sign suggesting progression to true infarction/irreversibility. Classic distribution: bilateral, relatively symmetric, <strong>parieto-occipital</strong> subcortical white matter (posterior circulation watershed vulnerability), though frontal, temporal, cerebellar, and brainstem involvement occurs and atypical patterns are increasingly recognised \u2014 don't anchor on posterior-only. Triggers: hypertensive emergency, eclampsia/pre-eclampsia, calcineurin inhibitors (tacrolimus, ciclosporin), cytotoxic chemotherapy, renal failure, autoimmune flares. Enhancement is usually absent/minimal \u2014 patchy enhancement can occur but is not typical. Haemorrhagic transformation (SWI hypointensity) occurs in a minority and portends worse prognosis. Clinically and radiologically reversible with prompt correction of the trigger (BP control, drug withdrawal) \u2014 hence the name, though delayed treatment risks permanent infarction."},{"id":"c27","region":"Brain","name":"Central Pontine Myelinolysis (Osmotic Demyelination Syndrome)","hint":"Central pons \"trident\" sign, peripheral fibres spared","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> Directly relevant to hyponatraemia correction practice \u2014 classically follows <strong>overly rapid correction</strong> of chronic hyponatraemia (>8 mEq/L per 24h, or >18 mEq/L per 48h), though can occur with rapid correction of any severe hyponatraemia and in chronic alcoholics/malnourished patients even without documented rapid correction. Central pontine lesion is symmetric, spares the periphery of the pons and the corticospinal/corticobulbar tracts \u2014 classic <strong>\"trident\" or \"bat-wing\"</strong> configuration on axial imaging. <strong>Restricted diffusion is often the earliest and most sensitive finding</strong>, preceding T2/FLAIR change by days \u2014 a normal T2/FLAIR early in the clinical course does not exclude ODS if DWI is positive. <strong>No/minimal enhancement</strong> is typical and helps exclude an infiltrative or neoplastic process. Extrapontine myelinolysis (basal ganglia, thalami, subcortical white matter, cerebellum) coexists in up to half of cases \u2014 actively look beyond the pons. Clinical correlate: quadriparesis, dysarthria, dysphagia, \"locked-in\" state, delayed 2\u20136 days after correction \u2014 imaging often lags the earliest clinical suspicion, so a normal early scan should not delay clinical vigilance."},{"id":"c28","region":"Brain","name":"Hypoxic-Ischaemic Injury (Global Anoxic Injury)","hint":"Cortical ribboning, basal ganglia/thalamic restriction","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> Post-cardiac arrest/global hypoxic-ischaemic injury shows a distinct pattern from focal arterial stroke: <strong>bilateral, relatively symmetric</strong> DWI restriction affecting the most metabolically active/vulnerable regions \u2014 <strong>cortex</strong> (\"cortical ribboning\" \u2014 gyriform restricted diffusion following the cortical ribbon), <strong>basal ganglia</strong> (especially putamen), <strong>thalami</strong>, hippocampi, and cerebellum. <strong>Watershed (border-zone) infarcts</strong> in a bilateral pattern (rather than a single vascular territory) support a global hypoperfusion mechanism over embolic/thrombotic stroke. Severity and extent of DWI restriction, particularly deep grey matter and cortical ribboning extent, correlates with prognosis and is increasingly incorporated into post-arrest neuroprognostication algorithms (alongside EEG, SSEPs, and clinical exam) \u2014 imaging alone should not be used in isolation for prognostication decisions, particularly within the first 72h and with therapeutic hypothermia/targeted temperature management potentially delaying the evolution of changes. ADC pseudonormalisation occurs at 1\u20132 weeks \u2014 timing relative to the hypoxic event matters when interpreting a scan."},{"id":"c29","region":"Brain","name":"Diffuse Axonal Injury","hint":"SWI microhaemorrhages \u2014 most sensitive sequence","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"iso","SWI":"hypo"},"note":"<strong>Key pearl:</strong> The classic clinical-radiological mismatch \u2014 severe impairment of consciousness post-trauma with a disproportionately unremarkable CT. <strong>SWI (or GRE) is by far the most sensitive sequence</strong>, detecting punctate microhaemorrhages (blooming hypointense foci) at the grey-white junction, corpus callosum, and dorsolateral brainstem that are invisible on CT and often subtle even on T2/FLAIR \u2014 always request SWI when DAI is clinically suspected and CT is unrevealing. <strong>Adams grading</strong>: Grade I \u2014 grey-white junction lesions only; Grade II \u2014 + corpus callosum involvement; Grade III \u2014 + dorsolateral midbrain/brainstem (worst prognosis, associated with prolonged coma). Acute lesions show restricted diffusion (axonal cytotoxic injury) in the non-haemorrhagic majority of lesions \u2014 DWI complements SWI by showing lesions without blood products. Lesion burden (number and location, especially brainstem) correlates with long-term functional outcome more reliably than GCS alone in some series, though clinical correlation remains essential."},{"id":"c30","region":"Brain","name":"Neurocysticercosis","hint":"Cystic lesion with eccentric scolex \u2014 stage-dependent","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"iso","ADC":"hyper","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> The most common cause of acquired epilepsy in endemic regions \u2014 always consider in new-onset seizure with a solitary or few ring/nodular enhancing lesion(s), especially in a compatible epidemiological context. Signal and enhancement evolve through four stages (each can coexist in a given patient, since lesions are acquired sequentially): <strong>vesicular</strong> (viable cyst, CSF-like signal, no oedema, may show an eccentric hyperintense mural nodule = the scolex \u2014 pathognomonic when seen, \"hole with a dot\"); <strong>colloidal vesicular</strong> (parasite death, cyst fluid becomes proteinaceous/hyperintense on FLAIR, thick ring enhancement, surrounding vasogenic oedema \u2014 this is the stage that most often presents clinically with seizure, as host inflammatory response peaks); <strong>granular nodular</strong> (retracting nodular enhancing lesion, decreasing oedema); <strong>calcified/nodular</strong> (end-stage, small calcific focus, blooms on SWI/GRE, may still trigger seizures via perilesional gliosis even without active inflammation, and can show transient perilesional oedema/enhancement flares \u2014 \"calcified nodule with perilesional oedema\" is a recognised recurrent seizure pattern). <strong>Crucially, the cyst fluid does NOT restrict on DWI</strong> \u2014 this is the key discriminator from a pyogenic abscess, which does restrict."},{"id":"c31","region":"Brain","name":"CNS Toxoplasmosis","hint":"Eccentric target sign, basal ganglia, multiple lesions","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> Classic presentation in advanced HIV/AIDS (CD4 typically <100) or other severe immunocompromise (transplant, high-dose steroids) \u2014 multiple ring-enhancing lesions, basal ganglia and corticomedullary junction predilection, with surrounding vasogenic oedema disproportionate to lesion size. The <strong>eccentric target sign</strong> (small eccentric nodule of enhancement along the wall of a ring-enhancing lesion, corresponding to an inflamed vessel within the abscess wall) is classically described as relatively specific for toxoplasmosis when present, though sensitivity is limited. <strong>Central DWI restriction is typically absent or only peripheral/rim</strong> in toxoplasmosis \u2014 this is the key (though imperfect) discriminator from primary CNS lymphoma, which characteristically shows homogeneous central restricted diffusion from high cellularity. Given the overlap and imperfect specificity of any single sign, the standard clinical approach in an at-risk patient is an empirical trial of anti-toxoplasma therapy (pyrimethamine-sulfadiazine or equivalent) with repeat imaging at 2 weeks \u2014 clinical/radiological improvement supports toxoplasmosis, while lack of response should prompt biopsy to exclude lymphoma or other pathology."},{"id":"c32","region":"Brain","name":"Primary CNS Lymphoma","hint":"Restricted diffusion, homogeneous enhancement, periventricular","signals":{"T1":"hypo","T2":"hypo","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> <strong>T2/FLAIR relative hypointensity</strong> to grey matter (reflecting dense hypercellularity with a high nucleus-to-cytoplasm ratio) combined with <strong>restricted diffusion</strong> is the classic pattern that distinguishes PCNSL from most other enhancing brain masses, including GBM (which shows T2 hyperintense necrotic core and does not typically restrict centrally) and toxoplasmosis (does not restrict centrally). Periventricular location with a tendency to cross the corpus callosum (\"butterfly\" pattern, mimicking GBM in distribution but not signal/enhancement pattern) is characteristic. <strong>Enhancement pattern differs by immune status</strong>: immunocompetent patients typically show homogeneous, intense (\"cotton ball\" or \"fluffy\") enhancement of a solid mass; immunocompromised patients (HIV/AIDS-associated PCNSL, EBV-driven) more often show heterogeneous or ring enhancement, mimicking toxoplasmosis \u2014 the restricted diffusion pattern becomes the key discriminator in this overlap scenario. <strong>Critical practical point:</strong> corticosteroids can dramatically and rapidly shrink PCNSL (\"ghost tumour\" phenomenon) and obscure the diagnostic biopsy target \u2014 avoid empirical steroids before biopsy whenever lymphoma is a genuine differential consideration, unless mass effect is life-threatening."},{"id":"c33","region":"Brain","name":"Hippocampal / Mesial Temporal Sclerosis","hint":"Hippocampal T2/FLAIR hyperintensity + atrophy","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"iso","ADC":"iso","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> The most common identifiable cause of drug-resistant temporal lobe epilepsy \u2014 a dedicated epilepsy-protocol MRI (thin coronal T2/FLAIR perpendicular to the hippocampal long axis) is far more sensitive than routine axial imaging and should be specifically requested when this diagnosis is suspected. Findings: <strong>hippocampal atrophy</strong> (volume loss) combined with <strong>T2/FLAIR hyperintense signal</strong> and <strong>loss of the normal internal architecture</strong> (loss of the interdigitated grey-white pattern of the hippocampal head) \u2014 the combination of atrophy + signal change is far more specific than either alone. Ancillary signs supporting laterality: ipsilateral fornix atrophy, mammillary body atrophy, temporal horn dilatation, and sometimes ipsilateral temporal lobe/white matter volume loss. <strong>No enhancement and no diffusion restriction</strong> \u2014 these are important negatives that help exclude a neoplastic or infective mimicker (low-grade glioma, particularly ganglioglioma or DNET, can present with mesial temporal signal change and must be excluded, especially if the atrophy is subtle or absent). Bilateral hippocampal sclerosis occurs and can be more subtle to detect given the loss of the normal asymmetry cue."},{"id":"c34","region":"Brain","name":"Pituitary Macroadenoma","hint":">10mm, suprasellar extension, \"snowman\" configuration","signals":{"T1":"iso","T2":"variable","FLAIR":"variable","DWI":"iso","ADC":"iso","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> By definition >10mm (vs microadenoma <10mm, which is usually only seen with dedicated dynamic contrast pituitary protocol). Typically <strong>iso- to hypointense on T1, variable on T2</strong> depending on cystic/haemorrhagic/necrotic components (larger tumours are more heterogeneous). <strong>Enhances avidly but classically less intensely and more slowly than the normal pituitary gland</strong> \u2014 on dynamic contrast imaging, normal gland enhances early/intensely while adenoma lags, though for macroadenomas this dynamic distinction matters less than for microadenoma detection. Suprasellar extension through the diaphragma sellae produces the classic <strong>\"snowman\" or \"figure-of-8\" configuration</strong> with a waist at the diaphragma, and compresses the optic chiasm from below \u2014 correlate with bitemporal hemianopia on formal visual field testing. <strong>Cavernous sinus invasion</strong> is graded by the Knosp classification (based on the tumour's relationship to the intracavernous and supracavernous ICA) and determines surgical resectability. <strong>Pituitary apoplexy</strong> (acute haemorrhage and/or infarction within an adenoma) is a neurosurgical/endocrine emergency \u2014 presents with sudden severe headache, visual loss, ophthalmoplegia, and acute hypopituitarism (particularly cortisol deficiency requiring urgent stress-dose steroids) \u2014 acute haemorrhage shows T1 hyperintensity within the mass, best appreciated relative to a prior baseline scan if available."},{"id":"c35","region":"Brain","name":"Progressive Multifocal Leukoencephalopathy (PML)","hint":"Subcortical U-fibres, non-enhancing, leading-edge restriction","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"variable","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> Caused by reactivation of JC virus in the severely immunocompromised \u2014 classically HIV/AIDS (CD4 typically <200, often <100), but increasingly relevant with natalizumab, rituximab, and other biologic/immunosuppressive therapy, so actively screen medication history. Lesions are <strong>asymmetric, multifocal, involve the subcortical white matter with characteristic scalloped extension into the overlying U-fibres</strong> (a key discriminator from most other white matter processes, which tend to spare U-fibres until late) \u2014 parieto-occipital predominance is classic but any lobe/the posterior fossa can be involved. <strong>Typically shows little to no mass effect</strong> despite sometimes extensive lesion burden \u2014 a useful discriminator from tumour or abscess. <strong>No or minimal enhancement is characteristic</strong> in the classic (non-IRIS) presentation \u2014 enhancement, when present, suggests immune reconstitution inflammatory syndrome (PML-IRIS, occurring after ART initiation/immunosuppression withdrawal as immune function recovers and mounts an inflammatory response against the virus) and correlates with a different, more inflammatory clinical course. <strong>Restricted diffusion at the advancing leading edge</strong> of the lesion (representing the zone of active viral replication/ongoing demyelination) with more T2/FLAIR-hyperintense but non-restricting signal centrally (established, already-demyelinated tissue) is a well-described and useful pattern for identifying the active margin."},{"id":"s1","region":"Spine/Cord","name":"Cauda Equina Syndrome (Disc Herniation)","hint":"Large central disc, nerve root crowding \u2014 surgical emergency","signals":{"T1":"iso","T2":"variable","FLAIR":"iso","DWI":"iso","ADC":"iso","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> A large central/paracentral lumbar disc herniation (typically L4-5 or L5-S1) causing crowding, clumping, or matting of the cauda equina nerve roots within a narrowed thecal sac is the classic imaging correlate \u2014 but the diagnosis is fundamentally clinical (saddle anaesthesia, bilateral leg weakness, bowel/bladder dysfunction, reduced anal tone) and imaging should never delay urgent surgical referral once suspected. T2 disc signal loss (desiccation) is non-specific and common with age \u2014 the actionable finding is the degree of canal compromise and nerve root crowding, not disc signal itself. Enhancement of clumped nerve roots (T1Gd) can occur with chronic compression and is a secondary finding. Time to decompression (classically <48h, though evidence for the exact cutoff is debated) correlates with neurological recovery \u2014 this is one of the few genuine same-day MRI + surgery scenarios in spine imaging."},{"id":"s2","region":"Spine/Cord","name":"Metastatic Epidural Spinal Cord Compression (MESCC)","hint":"Vertebral body mets + epidural extension deforming cord","signals":{"T1":"hypo","T2":"variable","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> An oncological emergency \u2014 whole-spine MRI (not just the symptomatic level) is mandatory since a meaningful proportion of patients have multilevel disease that changes radiotherapy field planning. Vertebral body marrow replacement (T1 hypointense replacing normal fatty marrow, enhances on T1Gd) extending into the epidural space with cord displacement/deformity/signal change is the core finding. <strong>T2 cord signal change (myelomalacia/oedema) at the compression level is a poor prognostic sign</strong> for neurological recovery even after decompression \u2014 document it explicitly as it affects urgency and expectation-setting. Grade using the Bilsky scale (0 = bone-only disease, through 1a/b/c = epidural extension without cord contact, to 2/3 = cord displacement/compression) \u2014 this is what actually drives the surgery-vs-radiotherapy-alone decision, more than the primary tumour type alone. Clinical correlation is essential: back pain preceding neurological symptoms by weeks is the classic warning that is frequently under-recognised in known malignancy."},{"id":"s3","region":"Spine/Cord","name":"Spinal Epidural Abscess","hint":"Rim-enhancing epidural collection, adjacent discitis-osteomyelitis","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> Classic triad (fever, back pain, neurological deficit) is present in only a minority at presentation \u2014 maintain a low threshold in IVDU, diabetics, recent spinal intervention/epidural, or bacteraemia (Staph aureus is the dominant organism) with new back pain, even without fever. <strong>Phlegmon vs frank abscess</strong> matters clinically: phlegmon shows diffuse epidural enhancement without a discrete rim and often responds to antibiotics alone with close monitoring; a discrete rim-enhancing fluid collection with mass effect on the cord is a surgical drainage candidate, particularly with neurological deficit or rapid progression. Almost always contiguous with vertebral discitis-osteomyelitis (check adjacent disc/endplate signal \u2014 T2 hyperintense disc, endplate destruction, paraspinal/psoas extension) \u2014 the abscess is usually a secondary complication of an unrecognised or undertreated spinal infection rather than an isolated process. This is a genuine time-critical diagnosis: neurological deterioration in spinal epidural abscess can be rapid and only partially reversible, so a compatible clinical picture with a normal or equivocal early scan warrants a low threshold for repeat imaging or urgent surgical opinion rather than reassurance."},{"id":"s4","region":"Spine/Cord","name":"Discitis-Osteomyelitis (Vertebral)","hint":"Disc T2 hyperintensity + endplate destruction + enhancement","signals":{"T1":"hypo","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"hyper","SWI":"iso"},"note":"<strong>Key pearl:</strong> MRI is the imaging gold standard (far more sensitive than plain films or CT for early disease). Core triad: <strong>disc space T2 hyperintensity/signal loss</strong> (normal intranuclear cleft is lost), <strong>endplate destruction/erosion</strong> on both sides of the disc (bilateral endplate involvement across a disc space essentially defines infective discitis vs the single-endplate pattern of degenerative Modic change), and <strong>paravertebral/epidural soft tissue enhancement</strong>. Distinguish from <strong>degenerative Modic type 1 change</strong> (also T1 hypo/T2 hyper at endplates, a genuine mimicker) by the presence of disc space narrowing with abnormal disc signal, more diffuse/ill-defined endplate margins, and a compatible clinical/inflammatory marker picture (fever, elevated CRP/ESR, positive blood cultures) \u2014 Modic 1 typically lacks disc hyperintensity and paraspinal soft tissue involvement. <strong>TB spondylitis (Pott's disease)</strong> is a recognised pattern-mimicker worth naming separately: relatively preserved disc height with vertebral body destruction, anterior subligamentous spread across multiple levels skipping the disc, large paraspinal/psoas abscesses, and less florid enhancement than pyogenic infection \u2014 consider in endemic populations even without classic pyogenic-pattern imaging."},{"id":"s5","region":"Spine/Cord","name":"Acute Transverse Myelitis","hint":"Central cord T2 hyperintensity, often >1 vertebral segment","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> Central, often symmetric, T2/STIR-hyperintense cord signal typically spanning more than two-thirds of the cord cross-sectional area, extending over a variable number of segments \u2014 cord may appear normal calibre, swollen, or (rarely) atrophic depending on chronicity. Patchy or nodular T1Gd enhancement can occur in the acute phase and does not by itself distinguish aetiology. The critical imaging and clinical task is <strong>aetiological classification</strong>, since it changes management entirely: idiopathic/post-infectious (short-segment, often eccentric); <strong>MS-related</strong (short segment, <2 vertebral bodies, peripheral/eccentric location, often with concurrent brain lesions meeting dissemination-in-space criteria); <strong>NMOSD-related</strong ( characteristically longitudinally extensive, \u22653 vertebral segments, central, often with associated area postrema or brainstem lesions \u2014 see separate LETM entry); and compressive or vascular causes that must be actively excluded first, since they mandate different urgent management (decompression, anticoagulation) rather than immunosuppression. Always image the whole spine plus brain when this diagnosis is being worked up \u2014 lesion distribution is the single most useful discriminator between the demyelinating aetiologies."},{"id":"s6","region":"Spine/Cord","name":"NMOSD (Longitudinally Extensive Transverse Myelitis)","hint":"\u22653 vertebral segments, central cord, AQP4 association","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> Defined imaging feature is length \u2014 a T2-hyperintense cord lesion extending <strong>\u22653 contiguous vertebral segments</strong>, centrally located within the cord cross-section (often occupying most of the cord diameter, sometimes with central cavitation/necrosis in severe attacks) \u2014 this is the key discriminator from the short-segment, peripheral/eccentric lesions typical of MS. Correlates strongly with <strong>AQP4-IgG seropositivity</strong> (the aquaporin-4 water channel is concentrated at the ependymal lining and area postrema, explaining the central cord and dorsal medulla predilection). <strong>Actively check the brainstem/area postrema</strong> (dorsal medulla, adjacent to the fourth ventricle) for a linear/patchy lesion \u2014 a classic associated finding that explains the intractable hiccups/nausea/vomiting some patients present with before the myelitis is recognised. Optic nerve involvement (longitudinally extensive, often bilateral or sequential, posterior/chiasmal-predominant) frequently coexists \u2014 dedicated orbital MRI with fat-saturated T2/T1Gd is warranted if visual symptoms are present. Correctly distinguishing this from MS matters clinically: some MS disease-modifying therapies (interferons, natalizumab) can worsen NMOSD, making the distinction directly treatment-relevant rather than academic."},{"id":"s7","region":"Spine/Cord","name":"Cervical Spondylotic Myelopathy","hint":"Cord T2 signal at maximal stenosis level, degenerative","signals":{"T1":"iso","T2":"variable","FLAIR":"hyper","DWI":"iso","ADC":"iso","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> The most common cause of spinal cord dysfunction in older adults \u2014 chronic degenerative disc-osteophyte complexes and ligamentum flavum hypertrophy cause multilevel canal narrowing, most often at C4-7. <strong>Cord T2 hyperintensity at the level of maximal compression</strong> is the key finding indicating established myelopathy (gliosis/oedema) \u2014 its presence, especially if focal and well-defined (vs diffuse/ill-defined), correlates with symptom severity and is often used prognostically, though correlation with clinical severity is imperfect and surgical decision-making should not rest on imaging alone. <strong>T1 hypointensity at the same level (in addition to T2 hyperintensity) is a poor prognostic sign</strong>, suggesting more established myelomalacia/cavitation with lower likelihood of post-decompression recovery, compared with T2-only signal change which more often reflects reversible oedema. \"Snake-eye\" appearance on axial T2 (bilateral symmetric high signal foci in the central grey matter) is a described but non-specific severe pattern. No enhancement expected \u2014 enhancement at a compression level should prompt reconsideration of the diagnosis (tumour, inflammatory cause) rather than being attributed to spondylosis alone."},{"id":"s8","region":"Spine/Cord","name":"Syringomyelia","hint":"CSF-signal intramedullary cavity, often with Chiari association","signals":{"T1":"hypo","T2":"hyper","FLAIR":"variable","DWI":"iso","ADC":"iso","T1Gd":"iso","SWI":"iso"},"note":"<strong>Key pearl:</strong> A well-defined, longitudinally extensive intramedullary cavity that follows CSF signal on all sequences (T1 hypo, T2 hyper, no FLAIR suppression difference from cord parenchyma issue since it's intramedullary not subarachnoid, no restriction, no enhancement) \u2014 the absence of enhancement and absence of a solid/mural nodular component are the key features distinguishing a simple syrinx from a cystic intramedullary tumour (which typically has an enhancing solid component or mural nodule feeding the cyst). <strong>Always image the craniocervical junction</strong> when syringomyelia is found \u2014 Chiari I malformation (cerebellar tonsillar descent \u22655mm below the foramen magnum, though the exact threshold and clinical correlation are debated) with disrupted CSF flow dynamics is the most common association and the target of surgical decompression when symptomatic. Other associations to consider: post-traumatic syrinx (delayed, at or above the level of prior cord injury \u2014 can present with delayed neurological deterioration years after the original injury, a diagnosis easily missed if not specifically considered), tethered cord, and intramedullary tumour-associated syrinx (reactive cyst adjacent to a cord tumour \u2014 re-emphasises the importance of excluding an enhancing nodule)."},{"id":"s9","region":"Spine/Cord","name":"Spinal Cord Infarction (Anterior Spinal Artery Syndrome)","hint":"\"Owl's eyes\" / pencil-like central cord DWI restriction","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"restricted","ADC":"hypo","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> Acute onset (over minutes to hours, often with transient severe back pain at onset \u2014 a useful history clue) flaccid paraparesis/quadriparesis with dissociated sensory loss (loss of pain/temperature, relative preservation of dorsal column proprioception/vibration) reflects the anterior spinal artery's territory (anterior two-thirds of the cord). <strong>DWI restriction is the most sensitive and earliest finding</strong>, just as in brain infarction, though technically more difficult to obtain well on cord imaging \u2014 the classic described pattern is bilateral symmetric restriction in the anterior horns on axial imaging (\"owl's eyes\" sign) or a longitudinal \"pencil-like\" central T2/DWI hyperintensity on sagittal images. T2 hyperintensity may be subtle or absent in the first several hours (mirrors the brain stroke DWI-T2 mismatch concept) \u2014 a normal T2 with a compatible acute clinical syndrome should prompt DWI review rather than reassurance. Aetiology spectrum: aortic surgery/cross-clamping (classic, watershed mechanism, mid-thoracic cord most vulnerable \u2014 Adamkiewicz artery territory), aortic dissection, severe hypotension, fibrocartilaginous embolism (younger patients, often post-minor trauma/Valsalva), and vertebral/segmental artery disease or dissection."},{"id":"s10","region":"Spine/Cord","name":"Intramedullary Ependymoma","hint":"Well-circumscribed enhancing cord mass, \"cap sign\" haemosiderin","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"iso","ADC":"iso","T1Gd":"hyper","SWI":"variable"},"note":"<strong>Key pearl:</strong> The most common intramedullary spinal cord tumour in adults (astrocytoma is more typical in children) \u2014 classically arises in the cervical or cervicothoracic cord, often centred on the central canal (reflecting ependymal cell origin), producing symmetric cord expansion. <strong>Well-circumscribed margins with homogeneous, fairly avid enhancement</strong> is typical \u2014 a useful discriminator from the more infiltrative, poorly-marginated pattern of astrocytoma, though overlap exists and biopsy remains definitive. <strong>\"Cap sign\"</strong> \u2014 a thin rim of T2/SWI hypointense haemosiderin at the superior and/or inferior poles of the tumour from chronic microhaemorrhage \u2014 is a classically described and reasonably specific sign when present. Associated <strong>syrinx (rostral and/or caudal to the tumour)</strong> is common and should not be mistaken for the full extent of tumour \u2014 always identify the solid enhancing component separately from the associated cystic/syrinx component when planning surgery, since only the solid element needs resection. Multiple spinal ependymomas, especially with associated intracranial schwannomas/meningiomas, raise consideration of NF2."},{"id":"s11","region":"Spine/Cord","name":"Osteoporotic vs Malignant Vertebral Compression Fracture","hint":"Signal pattern, posterior wall, pedicle involvement differentiate","signals":{"T1":"hypo","T2":"variable","FLAIR":"variable","DWI":"variable","ADC":"variable","T1Gd":"variable","SWI":"iso"},"note":"<strong>Key pearl:</strong> A genuinely high-yield discrimination task for the internist, since management diverges completely (analgesia/vertebroplasty vs oncological workup). Features favouring <strong>benign osteoporotic</strong> fracture: signal abnormality confined to a band adjacent to the fractured endplate with preservation of normal fatty marrow signal elsewhere in the vertebral body, preserved posterior vertebral body cortex/wall, absence of a discrete soft tissue mass, absence of pedicle/posterior element involvement, and multiple vertebrae at different stages of fracture healing. Features favouring <strong>malignant/pathological</strong> fracture: diffuse replacement of the entire vertebral body marrow signal (not just a band at the endplate), <strong>convex posterior vertebral body wall bulging into the canal</strong>, epidural or paraspinal soft tissue mass, <strong>pedicle or posterior element involvement</strong> (osteoporotic fractures essentially never involve the pedicles \u2014 this is one of the more specific individual signs), and multiple non-contiguous vertebral lesions. <strong>DWI can help in equivocal cases</strong>: acute benign fractures often show some restriction early (oedema) that resolves, while malignant infiltration tends to show more persistent, higher-grade restriction \u2014 but this is supportive, not definitive, and STIR/T1 pattern plus the structural signs above remain the primary discriminators. Fluid sign (thin, well-defined fluid-signal cleft within the fracture) favours benign; equivocal cases with clinical concern warrant biopsy."},{"id":"s12","region":"Spine/Cord","name":"Spinal Dural Arteriovenous Fistula","hint":"Perimedullary flow voids, diffuse cord oedema \u2014 commonly missed/delayed","signals":{"T1":"iso","T2":"hyper","FLAIR":"hyper","DWI":"iso","ADC":"iso","T1Gd":"variable","SWI":"variable"},"note":"<strong>Key pearl:</strong> The most common spinal vascular malformation, and a classic cause of progressive, often stepwise myelopathy in an older patient (typically male, thoracolumbar cord) that is frequently misattributed to degenerative spondylotic myelopathy or an inflammatory/demyelinating process for months before the correct diagnosis is made \u2014 worth actively considering when \"myelopathy of unclear cause\" doesn't fit the more common patterns. Key MRI findings: <strong>diffuse, ill-defined central T2/STIR cord hyperintensity extending over multiple segments</strong> (venous congestive oedema from the fistula's abnormal venous drainage, not a discrete lesion), <strong>cord swelling</strong>, and \u2014 the specific clue \u2014 <strong>serpentine/tortuous perimedullary flow voids</strong> on the cord surface, best appreciated on T2 sagittal sequences, representing dilated, engorged perimedullary veins. Patchy cord enhancement can occur and should not be mistaken for tumour or active demyelination in isolation \u2014 the combination with flow voids and the clinical pattern (progressive, often asymmetric, sometimes with a postural/exertional component from venous congestion) is what points to the diagnosis. Spinal angiography remains the definitive diagnostic and localisation tool once suspected on MRI, since the actual fistula/feeding level often needs to be identified from a level distant to the cord signal change for embolisation or surgical ligation planning. Missed or delayed diagnosis leads to progressive, potentially irreversible myelopathy \u2014 a genuinely important diagnosis to keep on the differential."}]};
+// ═══════════════════════════════════════════════════════════
+
+// ── STATE ──
+var state = { region:null, seq:null, intensity:null, condIdx:null, editMode:false, editingId:null };
+
+var BUILT_IN_SEQ = ["T1","T2","FLAIR","DWI","ADC","T1Gd","SWI"];
+
+var SIG_VALUES = ["—","hyper","hypo","iso","void","restricted","variable"];
+
+var SEQ_COLOR = {
+  T1:"#e5a84e", T2:"#4a90d9", FLAIR:"#7ec8a4",
+  DWI:"#f47c7c", ADC:"#c778dd", T1Gd:"#ff9d5c", SWI:"#8eb4f0"
+};
+
+var REGION_COLORS = {
+  "Brain":{color:"#58a6ff"},
+  "Spine/Cord":{color:"#f7c948"}
+};
+
+var INT_OPTS = [
+  {id:"hyper", label:"▲ Hyperintense"},
+  {id:"hypo",  label:"▼ Hypointense"},
+  {id:"iso",   label:"◆ Isointense"},
+  {id:"void",  label:"○ Signal void"},
+];
+
+// ── INDEX ──
+function buildIndex(){
+  var idx={};
+  APP_DATA.sequences.forEach(function(seq){
+    idx[seq]={hyper:[],hypo:[],iso:[],void:[],restricted:[]};
+  });
+  APP_DATA.conditions.forEach(function(cond,ci){
+    if(state.region && cond.region!==state.region) return;
+    APP_DATA.sequences.forEach(function(seq){
+      var v=(cond.signals[seq]||"").toLowerCase();
+      var cats=[];
+      if(v==="restricted"){cats=["restricted","hyper"];}
+      else if(v==="void"){cats=["void"];}
+      else if(v==="variable"){cats=["hyper","hypo","iso"];}
+      else if(v==="hyper"){cats=["hyper"];}
+      else if(v==="hypo"){cats=["hypo"];}
+      else if(v==="iso"){cats=["iso"];}
+      cats.forEach(function(c){ if(idx[seq]&&idx[seq][c]) idx[seq][c].push(ci); });
+    });
+  });
+  return idx;
+}
+
+// ── RENDER REGIONS ──
+function renderRegions(){
+  var tabs=document.getElementById("region-tabs");
+  tabs.innerHTML="";
+  (APP_DATA.regions||["Brain"]).forEach(function(r){
+    var rc=REGION_COLORS[r]||{color:"#8b949e"};
+    var t=document.createElement("div");
+    t.className="rtab"+(state.region===r?" active":"");
+    t.textContent=r;
+    if(state.region===r){ t.style.borderColor=rc.color; t.style.color=rc.color; }
+    t.onclick=function(){selectRegion(r)};
+    tabs.appendChild(t);
+  });
+}
+
+// ── RENDER SEQUENCES ──
+function renderSeqs(){
+  var row=document.getElementById("seq-row");
+  row.innerHTML="";
+  APP_DATA.sequences.forEach(function(seq){
+    var cls=SEQ_COLOR[seq]?"sq-"+seq:"sq-custom";
+    var p=document.createElement("div");
+    p.className="pill "+cls+(state.seq===seq?" selected":"");
+    p.innerHTML=seq;
+    p.onclick=function(){selectSeq(seq)};
+    if(state.editMode && !BUILT_IN_SEQ.includes(seq)){
+      var rm=document.createElement("span");
+      rm.className="rm-seq";
+      rm.innerHTML="✕";
+      rm.title="Remove sequence";
+      rm.onclick=function(e){e.stopPropagation();removeSeq(seq)};
+      p.appendChild(rm);
+    }
+    row.appendChild(p);
+  });
+}
+
+// ── RENDER INTENSITIES ──
+function renderInts(){
+  var idx=buildIndex();
+  var row=document.getElementById("int-row");
+  row.innerHTML="";
+  document.getElementById("seq-lbl2").textContent=state.seq;
+  INT_OPTS.forEach(function(opt){
+    var count=(idx[state.seq]&&idx[state.seq][opt.id])?idx[state.seq][opt.id].length:0;
+    var p=document.createElement("div");
+    p.className="pill in-"+opt.id+(count===0?" inactive":"")+(state.intensity===opt.id?" selected":"");
+    p.innerHTML=opt.label+(count>0?' <span class="cnt">('+count+')</span>':"");
+    if(count>0) p.onclick=function(){selectInt(opt.id)};
+    row.appendChild(p);
+  });
+  document.getElementById("step2").style.display="block";
+}
+
+// ── RENDER CONDITIONS ──
+function renderConds(){
+  var idx=buildIndex();
+  var grid=document.getElementById("cond-grid");
+  grid.innerHTML="";
+  var indices=(idx[state.seq]&&idx[state.seq][state.intensity])||[];
+  if(indices.length===0){
+    grid.innerHTML='<div style="color:#8b949e;font-size:13px;padding:8px 0">No conditions found for this combination.</div>';
+  } else {
+    indices.forEach(function(ci){
+      var cond=APP_DATA.conditions[ci];
+      var card=document.createElement("div");
+      card.className="cond-card"+(state.condIdx===ci?" selected":"");
+      card.innerHTML='<div class="cond-name">'+escHtml(cond.name)+'</div><div class="cond-hint">'+escHtml(cond.hint)+'</div>';
+      if(state.editMode){
+        var eb=document.createElement("button");
+        eb.className="edit-btn";
+        eb.textContent="✎";
+        eb.title="Edit condition";
+        (function(c){eb.onclick=function(e){e.stopPropagation();openEditCond(c)}})(cond);
+        card.appendChild(eb);
+      }
+      (function(i){card.onclick=function(){selectCond(i)}})(ci);
+      grid.appendChild(card);
+    });
+  }
+  document.getElementById("step3").style.display="block";
+}
+
+// ── RENDER DETAIL ──
+function renderDetail(){
+  var cond=APP_DATA.conditions[state.condIdx];
+  document.getElementById("det-title").textContent=cond.name;
+  document.getElementById("det-sub").textContent=cond.hint;
+
+  var SEQ_NOTES={
+    DWI:{restricted:"Cytotoxic oedema / hypercellularity"},
+    ADC:{hypo:"Confirms true restriction (↓ diffusion)"},
+    SWI:{hypo:"Blooming = susceptibility (blood/Ca²⁺)"},
+    T1Gd:{hyper:"BBB breakdown / vascularity"},
+    FLAIR:{hypo:"CSF-like suppression (chronic/cyst)"},
+  };
+
+  var tbody=document.getElementById("det-tbody");
+  tbody.innerHTML="";
+  APP_DATA.sequences.forEach(function(seq){
+    var val=cond.signals[seq]||"—";
+    var color=SEQ_COLOR[seq]||"#8b949e";
+    var note=(SEQ_NOTES[seq]&&SEQ_NOTES[seq][val])||"";
+    var tr=document.createElement("tr");
+    tr.innerHTML=
+      '<td style="color:'+color+'">'+seq+'</td>'+
+      '<td>'+sigBadge(val)+'</td>'+
+      '<td>'+escHtml(note)+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById("det-note").innerHTML=cond.note||"";
+  document.getElementById("det-edit-btn").style.display=state.editMode?"block":"none";
+  document.getElementById("det-edit-btn").onclick=function(){openEditCond(cond)};
+  document.getElementById("detail").style.display="block";
+  document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function sigBadge(val){
+  var map={
+    hyper:{cls:"b-hyper",label:"Hyperintense ↑"},
+    hypo: {cls:"b-hypo", label:"Hypointense ↓"},
+    iso:  {cls:"b-iso",  label:"Isointense ◆"},
+    void: {cls:"b-void", label:"Signal void ○"},
+    restricted:{cls:"b-rest",label:"Restricted ↑"},
+    variable:{cls:"b-var",label:"Variable"},
+  };
+  if(!val||val==="—") return '<span class="b-na">—</span>';
+  var m=map[val];
+  if(!m) return '<span class="badge b-var">'+escHtml(val)+'</span>';
+  return '<span class="badge '+m.cls+'">'+m.label+'</span>';
+}
+
+// ── BREADCRUMB ──
+function renderBreadcrumb(){
+  var bc=document.getElementById("breadcrumb");
+  if(!state.region){
+    bc.innerHTML='<span style="font-style:italic">Select a region to begin</span>';
+    return;
+  }
+  if(!state.seq){
+    bc.innerHTML='<span class="bc-active">'+state.region+'</span> <span style="color:#30363d">›</span> <span style="font-style:italic">Select a sequence</span>';
+    return;
+  }
+  var parts=['<span class="bc-active">'+state.region+'</span>','<span style="color:#30363d">›</span>','<span class="bc-active">'+state.seq+'</span>'];
+  if(state.intensity){
+    parts.push('<span style="color:#30363d">›</span>');
+    parts.push('<span class="bc-active">'+state.intensity+'intense</span>');
+  }
+  if(state.condIdx!==null){
+    parts.push('<span style="color:#30363d">›</span>');
+    parts.push('<span class="bc-active">'+escHtml(APP_DATA.conditions[state.condIdx].name)+'</span>');
+  }
+  bc.innerHTML=parts.join(" ");
+}
+
+// ── FOOTER ──
+function renderFoot(){
+  document.getElementById("foot").textContent=
+    APP_DATA.conditions.length+" conditions · "+APP_DATA.sequences.length+" sequences · "+(APP_DATA.regions||[]).length+" regions"+
+    (state.editMode?" · edit mode active":"");
+}
+
+// ── ACTIONS ──
+function selectRegion(r){
+  state.region=r; state.seq=null; state.intensity=null; state.condIdx=null;
+  document.getElementById("step1b").style.display="block";
+  document.getElementById("step2").style.display="none";
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderSeqs(); renderBreadcrumb(); renderFoot();
+}
+function selectSeq(seq){
+  state.seq=seq; state.intensity=null; state.condIdx=null;
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderSeqs(); renderInts(); renderBreadcrumb(); renderFoot();
+}
+function selectInt(int){
+  state.intensity=int; state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  renderInts(); renderConds(); renderBreadcrumb(); renderFoot();
+}
+function selectCond(ci){
+  state.condIdx=ci;
+  renderConds(); renderDetail(); renderBreadcrumb(); renderFoot();
+}
+
+// ── SEARCH ──
+function onSearchInput(){
+  var q=document.getElementById("search-input").value.trim().toLowerCase();
+  var box=document.getElementById("search-results");
+  if(!q){ box.classList.remove("show"); box.innerHTML=""; return; }
+  var matches=APP_DATA.conditions
+    .map(function(c,ci){return {c:c,ci:ci};})
+    .filter(function(o){
+      return o.c.name.toLowerCase().indexOf(q)!==-1 || (o.c.hint||"").toLowerCase().indexOf(q)!==-1;
+    })
+    .slice(0,10);
+  box.innerHTML="";
+  if(!matches.length){
+    box.innerHTML='<div class="sr-empty">No conditions match "'+escHtml(q)+'"</div>';
+  } else {
+    matches.forEach(function(o){
+      var rc=REGION_COLORS[o.c.region]||{color:"#8b949e"};
+      var item=document.createElement("div");
+      item.className="sr-item";
+      item.innerHTML=
+        '<div><div class="sr-name">'+escHtml(o.c.name)+'</div><div class="sr-hint">'+escHtml(o.c.hint||"")+'</div></div>'+
+        '<span class="sr-region" style="color:'+rc.color+'">'+escHtml(o.c.region)+'</span>';
+      item.onclick=(function(ci){return function(){jumpToCondition(ci)};})(o.ci);
+      box.appendChild(item);
+    });
+  }
+  box.classList.add("show");
+}
+function pickRepresentativeIntensity(val){
+  if(val==="restricted") return "restricted";
+  if(val==="void") return "void";
+  if(val==="variable") return "hyper";
+  if(val==="hyper"||val==="hypo"||val==="iso") return val;
+  return "iso";
+}
+function jumpToCondition(ci){
+  var cond=APP_DATA.conditions[ci];
+  state.region=cond.region;
+  var seq=APP_DATA.sequences.find(function(s){return cond.signals[s] && cond.signals[s]!=="iso";}) || APP_DATA.sequences[0];
+  state.seq=seq;
+  state.intensity=pickRepresentativeIntensity(cond.signals[seq]);
+  state.condIdx=ci;
+  document.getElementById("search-input").value="";
+  document.getElementById("search-results").classList.remove("show");
+  document.getElementById("search-results").innerHTML="";
+  document.getElementById("step1b").style.display="block";
+  document.getElementById("step2").style.display="block";
+  document.getElementById("step3").style.display="block";
+  renderRegions(); renderSeqs(); renderInts(); renderConds(); renderDetail(); renderBreadcrumb(); renderFoot();
+}
+document.addEventListener("click",function(e){
+  var wrap=document.getElementById("search-wrap");
+  if(wrap && !wrap.contains(e.target)){
+    document.getElementById("search-results").classList.remove("show");
+  }
+});
+function resetNav(){
+  state.region=null; state.seq=null; state.intensity=null; state.condIdx=null;
+  document.getElementById("step1b").style.display="none";
+  document.getElementById("step2").style.display="none";
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderSeqs(); renderBreadcrumb(); renderFoot();
+}
+
+// ── EDIT MODE ──
+function toggleEdit(){
+  state.editMode=!state.editMode;
+  var btn=document.getElementById("btn-edit");
+  btn.textContent=state.editMode?"✕ Done":"✎ Edit";
+  btn.classList.toggle("active",state.editMode);
+  document.getElementById("btn-add-cond").style.display=state.editMode?"inline-block":"none";
+  document.getElementById("btn-seq-mgr").style.display=state.editMode?"inline-block":"none";
+  document.getElementById("btn-reset-def").style.display=state.editMode?"inline-block":"none";
+  // toggle edit-mode class on body for CSS hooks
+  document.body.classList.toggle("edit-mode",state.editMode);
+  if(state.condIdx!==null) document.getElementById("det-edit-btn").style.display=state.editMode?"block":"none";
+  renderSeqs(); if(state.intensity) renderConds(); renderFoot();
+}
+
+// ── CONDITION MODAL ──
+var _editingId=null;
+function populateRegionSelect(selected){
+  var sel=document.getElementById("f-region");
+  sel.innerHTML="";
+  (APP_DATA.regions||["Brain"]).forEach(function(r){
+    var opt=document.createElement("option");
+    opt.value=r; opt.textContent=r;
+    if(r===selected) opt.selected=true;
+    sel.appendChild(opt);
+  });
+}
+function openNewCond(){
+  _editingId=null;
+  document.getElementById("cond-modal-title").textContent="New condition";
+  populateRegionSelect(state.region||(APP_DATA.regions&&APP_DATA.regions[0]));
+  document.getElementById("f-name").value="";
+  document.getElementById("f-hint").value="";
+  document.getElementById("f-note").value="";
+  document.getElementById("f-save-btn").textContent="Add condition";
+  document.getElementById("f-del-btn").style.display="none";
+  buildSigGrid({});
+  document.getElementById("cond-modal").style.display="flex";
+  document.getElementById("f-name").focus();
+}
+function openEditCond(cond){
+  if(!cond) return;
+  _editingId=cond.id;
+  document.getElementById("cond-modal-title").textContent="Edit condition";
+  populateRegionSelect(cond.region||"Brain");
+  document.getElementById("f-name").value=cond.name||"";
+  document.getElementById("f-hint").value=cond.hint||"";
+  document.getElementById("f-note").value=(cond.note||"").replace(/<[^>]+>/g,"");
+  document.getElementById("f-save-btn").textContent="Save changes";
+  document.getElementById("f-del-btn").style.display="inline-block";
+  buildSigGrid(cond.signals||{});
+  document.getElementById("cond-modal").style.display="flex";
+}
+function buildSigGrid(signals){
+  var grid=document.getElementById("f-sig-grid");
+  grid.innerHTML="";
+  APP_DATA.sequences.forEach(function(seq){
+    var color=SEQ_COLOR[seq]||"#8b949e";
+    var row=document.createElement("div");
+    row.className="sig-row";
+    var lbl=document.createElement("span");
+    lbl.className="seq-lbl";
+    lbl.style.color=color;
+    lbl.textContent=seq;
+    var sel=document.createElement("select");
+    sel.id="fs-"+seq;
+    SIG_VALUES.forEach(function(v){
+      var opt=document.createElement("option");
+      opt.value=v; opt.textContent=v;
+      if((signals[seq]||"—")===v) opt.selected=true;
+      sel.appendChild(opt);
+    });
+    row.appendChild(lbl); row.appendChild(sel);
+    grid.appendChild(row);
+  });
+}
+function saveCond(){
+  var name=document.getElementById("f-name").value.trim();
+  if(!name){showToast("Condition name is required","err");return;}
+  var region=document.getElementById("f-region").value;
+  var hint=document.getElementById("f-hint").value.trim();
+  var note=document.getElementById("f-note").value.trim();
+  var signals={};
+  APP_DATA.sequences.forEach(function(seq){
+    var el=document.getElementById("fs-"+seq);
+    if(el) signals[seq]=el.value;
+  });
+  if(_editingId){
+    APP_DATA.conditions=APP_DATA.conditions.map(function(c){
+      return c.id===_editingId?{id:c.id,region:region,name:name,hint:hint,signals:signals,note:note}:c;
+    });
+    showToast("Condition updated ✓");
+  } else {
+    var newId="c"+Date.now();
+    APP_DATA.conditions.push({id:newId,region:region,name:name,hint:hint,signals:signals,note:note});
+    showToast("Condition added ✓");
+  }
+  closeModal("cond-modal");
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.intensity) renderConds();
+  renderFoot();
+}
+function deleteCond(){
+  if(!_editingId) return;
+  if(!confirm("Delete this condition? This cannot be undone.")) return;
+  APP_DATA.conditions=APP_DATA.conditions.filter(function(c){return c.id!==_editingId});
+  closeModal("cond-modal");
+  state.condIdx=null;
+  document.getElementById("detail").style.display="none";
+  if(state.intensity) renderConds();
+  renderFoot();
+  showToast("Condition deleted");
+}
+
+// ── SEQ MANAGER ──
+function openSeqMgr(){
+  renderSeqList();
+  document.getElementById("seq-modal").style.display="flex";
+}
+function renderSeqList(){
+  var list=document.getElementById("seq-list");
+  list.innerHTML="";
+  APP_DATA.sequences.forEach(function(seq){
+    var color=SEQ_COLOR[seq]||"#8b949e";
+    var item=document.createElement("div");
+    item.className="seq-item";
+    item.style.borderColor=color+"55";
+    var lbl=document.createElement("span");
+    lbl.className="seq-item-lbl";
+    lbl.style.color=color;
+    lbl.textContent=seq;
+    item.appendChild(lbl);
+    if(BUILT_IN_SEQ.includes(seq)){
+      var bi=document.createElement("span");
+      bi.className="seq-built";
+      bi.textContent="built-in";
+      item.appendChild(bi);
+    } else {
+      var rb=document.createElement("button");
+      rb.className="btn-rm";
+      rb.textContent="remove";
+      (function(s){rb.onclick=function(){removeSeq(s);renderSeqList()}})(seq);
+      item.appendChild(rb);
+    }
+    list.appendChild(item);
+  });
+}
+function addSeq(){
+  var inp=document.getElementById("new-seq-inp");
+  var val=inp.value.trim().toUpperCase();
+  if(!val){showToast("Enter a sequence name","err");return;}
+  if(APP_DATA.sequences.includes(val)){showToast("Sequence already exists","err");return;}
+  APP_DATA.sequences.push(val);
+  inp.value="";
+  renderSeqList(); renderSeqs(); renderFoot();
+  showToast("Sequence added ✓");
+}
+function removeSeq(seq){
+  if(BUILT_IN_SEQ.includes(seq)){showToast("Cannot remove built-in sequences","err");return;}
+  if(!confirm("Remove sequence '"+seq+"'? Its signal data will be removed from all conditions.")){return;}
+  APP_DATA.sequences=APP_DATA.sequences.filter(function(s){return s!==seq});
+  APP_DATA.conditions=APP_DATA.conditions.map(function(c){
+    var s=Object.assign({},c.signals);
+    delete s[seq];
+    return Object.assign({},c,{signals:s});
+  });
+  if(state.seq===seq) state.seq=null;
+  renderSeqs(); renderFoot(); showToast("Sequence removed");
+}
+
+// ── RESET DEFAULTS ──
+var DEFAULT_DATA = null; // will be set after page loads
+
+function resetDefaults(){
+  if(!confirm("Reset ALL conditions and sequences to factory defaults?\n\nYour custom additions will be lost. This cannot be undone.")) return;
+  APP_DATA={
+    regions:["Brain","Spine/Cord"],
+    sequences:["T1","T2","FLAIR","DWI","ADC","T1Gd","SWI"],
+    conditions:DEFAULT_DATA
+  };
+  state.region=null; state.seq=null; state.intensity=null; state.condIdx=null;
+  document.getElementById("step1b").style.display="none";
+  document.getElementById("step2").style.display="none";
+  document.getElementById("step3").style.display="none";
+  document.getElementById("detail").style.display="none";
+  renderRegions(); renderSeqs(); renderBreadcrumb(); renderFoot();
+  showToast("Reset to defaults ✓");
+}
+
+// ── SAVE FILE ──
+function saveFile(){
+  // Get the current full HTML source
+  var html=document.documentElement.outerHTML;
+  // Serialize current APP_DATA
+  var newData=JSON.stringify(APP_DATA,null,null);
+  // Replace the APP_DATA block in the HTML source
+  var startMarker='var APP_DATA = ';
+  var endMarker='};\n// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550';
+  var startIdx=html.indexOf(startMarker);
+  var endIdx=html.indexOf(endMarker,startIdx);
+  if(startIdx===-1||endIdx===-1){
+    showToast("Save error — marker not found","err");
+    return;
+  }
+  var newHtml=html.substring(0,startIdx)+startMarker+newData+"\n"+html.substring(endIdx);
+  // Download
+  var blob=new Blob([newHtml],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="mri-signal-navigator.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  showToast("File saved — replace your old copy ✓");
+}
+
+// ── MODAL HELPERS ──
+function closeModal(id){ document.getElementById(id).style.display="none"; }
+function overlayClose(e,id){ if(e.target===e.currentTarget) closeModal(id); }
+
+// ── TOAST ──
+var _toastTimer=null;
+function showToast(msg,type){
+  var t=document.getElementById("toast");
+  t.textContent=msg;
+  t.className="toast"+(type==="err"?" err":"");
+  t.style.display="block";
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(function(){ t.style.display="none"; },2500);
+}
+
+// ── UTILS ──
+function escHtml(s){
+  return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── INIT ──
+window.addEventListener("DOMContentLoaded",function(){
+  // Store deep copy of defaults for reset
+  DEFAULT_DATA=JSON.parse(JSON.stringify(APP_DATA.conditions));
+  renderRegions();
+  renderBreadcrumb();
+  renderFoot();
+});
+</script>
+<script>/*pwa-post*/(function(){var o=window.saveFile;window.saveFile=function(){try{window.__pwaSaveEdits();if(typeof DIRTY!=="undefined")DIRTY=false;var m="Saved on this phone \u2713";if(typeof toast==="function")toast(m);else if(typeof showToast==="function")showToast(m)}catch(e){alert("Could not save edits: "+e)}};})();</script>
+</body>
+</html>
