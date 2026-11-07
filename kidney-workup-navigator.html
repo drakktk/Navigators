@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kidney Workup Navigator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1117;--pn:#161b22;--pn2:#1c2330;--bd:#30363d;--tx:#e6edf3;--mu:#8b949e;--ac:#58a6ff;--gr:#7ec8a4;--rd:#f47c7c;--am:#f7c948}
+body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;min-height:100vh;padding-bottom:70px;overflow-x:hidden}
+header{background:var(--pn);border-bottom:1px solid var(--bd);padding:14px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:var(--ac)}
+header .sub{font-size:11px;color:var(--mu);font-style:italic}
+.tabs{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+.hbtn{background:none;border:1px solid var(--bd);color:var(--mu);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;white-space:nowrap;min-height:44px}
+.hbtn:hover{color:var(--tx);border-color:var(--ac)}
+.hbtn.active{border-color:var(--ac);color:var(--ac);background:#0e1d30}
+#gswrap{position:relative;flex:1;min-width:180px;max-width:380px}
+#gs{width:100%;background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:8px 10px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none}
+#gs:focus{border-color:var(--ac)}
+main{padding:16px 20px;max-width:1100px;margin:0 auto}
+.view{display:none}.view.show{display:block}
+.panel{background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=search],input[type=number]{background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:8px 10px;font-family:'IBM Plex Sans',sans-serif;font-size:16px;outline:none;min-height:44px}
+select:focus,input:focus{border-color:var(--ac)}
+.btn{padding:8px 16px;border-radius:6px;border:1px solid var(--bd);background:none;color:var(--mu);font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer;min-height:44px}
+.btn:hover{color:var(--tx);border-color:var(--ac)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ac);color:#0d1117;border-color:var(--ac);font-weight:600}
+.btn.pri:hover{filter:brightness(1.1);color:#0d1117}
+.btn.sm{padding:5px 10px;font-size:11px;min-height:44px}
+.btn.danger:hover{color:var(--rd);border-color:var(--rd)}
+.note{font-size:12px;color:var(--mu);line-height:1.65}
+.note h3{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ac);margin:12px 0 4px}
+.note li{margin-left:18px}
+.small{font-size:11px}
+.hint{font-size:11px;color:var(--mu);font-style:italic;margin:2px 0 8px}
+.muted{color:var(--mu)}
+.verify{color:var(--am)}
+.warn{color:var(--am)}
+/* chips (findings) */
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.fchip{font-size:12px;padding:6px 11px;border-radius:12px;border:1px solid var(--bd);background:none;color:var(--mu);cursor:pointer;font-family:'IBM Plex Sans',sans-serif;min-height:44px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.fchip:hover{color:var(--tx);border-color:var(--ac)}
+.fchip.on{border-color:var(--ac);color:var(--ac);background:#0e1d30}
+.fchip.rm{border-color:var(--gr);color:var(--gr);background:#0d2019}
+.chip{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:12px;border:1px solid var(--bd);margin:2px 3px 2px 0;background:var(--pn2)}
+.chip.g{border-color:#7ec8a455;color:var(--gr);background:#0d2019}
+.chip.r{border-color:#f47c7c55;color:var(--rd);background:#2a0e0e}
+.chip.a{border-color:#f7c94855;color:var(--am);background:#2a220a}
+.chip.b{border-color:#58a6ff55;color:var(--ac);background:#0e1d30}
+.chip.m{color:var(--mu)}
+/* alerts */
+.alert{border:1px solid #f47c7c66;background:#2a0e0e;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;line-height:1.6}
+.alert b{color:var(--rd)}
+.alert ul{margin:6px 0 0 18px}
+/* ranked results */
+.rc{background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:13px 16px;margin-bottom:10px}
+.rc.urgent{border-left:3px solid var(--rd)}
+.rc-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rk{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--mu)}
+.rc-name{font-size:14.5px;font-weight:600;flex:1;min-width:200px;overflow-wrap:anywhere}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:9.5px;padding:2px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.badge.urg{color:var(--rd)}
+.badge.ver{color:var(--am)}
+.badge.ok{color:var(--gr)}
+.rc-hint{font-size:12px;color:var(--mu);font-style:italic;margin:3px 0 7px}
+.bar{height:5px;background:#21283b;border-radius:3px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fb5,#58a6ff)}
+.meta{font-size:11.5px;color:var(--mu);margin-bottom:5px;overflow-wrap:anywhere}
+.next{border-top:1px solid var(--bd);margin-top:12px;padding-top:10px;font-size:12.5px}
+.next p{margin-bottom:8px}
+/* atlas-style list items (topics, search results) */
+.ai{padding:9px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--pn);margin-bottom:6px;cursor:pointer;min-height:44px}
+.ai:hover{border-color:var(--ac)}
+.ai .t{font-weight:500;font-size:13px;overflow-wrap:anywhere}
+.ai .h{font-size:11.5px;color:var(--mu);font-style:italic;overflow-wrap:anywhere}
+.ai .l{float:right;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--mu)}
+/* topic detail */
+.topic h2{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ac);margin-bottom:8px}
+.topic .def{font-size:13px;line-height:1.6;margin-bottom:6px}
+.topic ul{margin:0 0 6px 18px;font-size:12.5px;line-height:1.65}
+.topic h3{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ac);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 4px}
+.wlist li.neg{color:var(--mu)}
+.slist li{margin-bottom:12px;font-size:12.5px;line-height:1.5}
+.slist .st{color:var(--mu);font-size:12px}
+.sec-h{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin:12px 0 6px}
+.gtab{width:100%;border-collapse:collapse;font-size:12px}
+.gtab td{padding:4px 6px;border-bottom:1px solid #ffffff08;vertical-align:top;overflow-wrap:anywhere}
+.gtab td.w{font-family:'IBM Plex Mono',monospace;color:var(--am);width:44px}
+/* search results dropdown */
+#gs-dd{display:none}
+.gres{margin-bottom:14px}
+@media(max-width:640px){main{padding:12px}header{padding:12px}.tabs{margin-left:0;width:100%}#gswrap{max-width:none;width:100%}}
+@media print{header,.btn,.tabs{display:none}body{background:#fff;color:#000}.rc,.panel{border-color:#999;background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>KIDNEY WORKUP NAVIGATOR</h1><span class="sub">symptoms → signs → associated → investigations → differential</span>
+  <div id="gswrap"><input type="search" id="gs" autocomplete="off" aria-label="Global search" placeholder="Search symptom, sign, lab, biopsy or topic…"></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <div id="app"><noscript>This navigator needs JavaScript.</noscript></div>
+</main>
+<script>
+// ═══ DATA: GN diagnostic workup navigator (adults, whole-kidney scope) ═══
+// Weights 1–3 are HEURISTIC (not validated). Thresholds are marked in `src` and status in SOURCES.
+// Finding fields: id, g (group), t (label), a (layperson / search aliases)
+var DX_DATA = {
+meta: { title: 'Kidney Workup Navigator', version: '0.1 (draft, unverified)', built: '2026-10-28', scope: 'Adults (≥18 y). Whole-kidney presentations: haematuria, proteinuria, oedema, reduced eGFR, hypertension. Diagnosis only, no treatment.' },
+
+SOURCES: {
+  K21:   { n: 'KDIGO 2021 Clinical Practice Guideline for the Management of Glomerular Diseases (Kidney Int 2021)', st: 'Not opened. Recall only. Verify all criteria.' },
+  K24LN: { n: 'KDIGO 2024 Lupus Nephritis guideline (Kidney Int 2024, vol 105 issue 1S)', st: 'Executive summary opened: biopsy-based class figure (class III/IV ± V, activity/chronicity). Diagnostic detail not in summary. Verify.' },
+  K25IG: { n: 'KDIGO 2025 IgA nephropathy guideline (executive summary Kidney Int 2025;108(4):548-554, per secondary source)', st: 'Secondary summary opened: biopsy at proteinuria ≥0.5 g/day; eGFR fall ≥50% in 3 mo = rapidly progressive. Verify against primary.' },
+  K24AAV:{ n: 'KDIGO 2024 ANCA-associated vasculitis guideline update', st: 'Executive summary opened: treatment and maintenance content only. Diagnostic content from recall. Verify.' },
+  E22:   { n: 'EULAR/ERA 2022 recommendations for ANCA-associated vasculitis (Ann Rheum Dis 2023)', st: 'Not opened. Recall only.' },
+  ISN18: { n: 'ISN/RPS 2018 lupus nephritis classification', st: 'Not opened. Recall only.' },
+  AUA20: { n: 'AUA/SUFU 2020 microhaematuria guideline', st: 'Not opened. Recall only. Verify threshold.' },
+  ADA25: { n: 'ADA Standards of Care in Diabetes 2025 (HbA1c diagnostic threshold)', st: 'Not opened. Recall only.' },
+  KCKD:  { n: 'KDIGO 2024 CKD guideline (GFR and albuminuria categories)', st: 'Not opened. Recall only. Verify cut-offs.' },
+  ACC17: { n: 'ACC/AHA 2017 hypertension guideline (hypertensive crisis definition)', st: 'Not opened. Recall only.' },
+  OX09:  { n: 'Oxford classification of IgA nephropathy (MEST-C; Trimarchi et al., JASN 2017)', st: 'Not opened. Recall only. Verify.' },
+  NEPH:  { n: 'Standard clinical nephrology texts (general mechanism and association data)', st: 'Recall. Use as orientation, not as a criterion source.' }
+},
+
+FINDINGS: [
+  // ── Symptoms (step 1) ─────────────────────────────────────────────
+  { id:'s_foamy', g:'Symptom', t:'Foamy / frothy urine', a:'bubbles in urine, foamy pee, frothy urine, pee with bubbles that don\'t go away' },
+  { id:'s_gross_hematuria', g:'Symptom', t:'Visible blood in urine (gross haematuria)', a:'blood in urine, red urine, pink urine, cola urine, dark brown urine, bloody pee' },
+  { id:'s_oliguria', g:'Symptom', t:'Passing much less urine than usual', a:'passing less urine, low urine output, hardly passing water, not peeing much' },
+  { id:'s_oedema_legs', g:'Symptom', t:'Swelling of legs or ankles', a:'puffy ankles, swollen feet, leg swelling, swollen legs' },
+  { id:'s_periorbital', g:'Symptom', t:'Puffy eyes / face in the morning', a:'puffy face, eyelid swelling, bags under eyes, swollen face' },
+  { id:'s_fatigue', g:'Symptom', t:'Fatigue / tiredness', a:'tired, weak, no energy, exhausted' },
+  { id:'s_fever', g:'Symptom', t:'Fever or chills', a:'temperature, high temperature, shivering, night fever' },
+  { id:'s_joint_pain', g:'Symptom', t:'Joint pain', a:'joints hurt, arthritis, painful knees, aching joints' },
+  { id:'s_rash', g:'Symptom', t:'Skin rash', a:'red rash, itchy skin, spots on skin, skin eruption' },
+  { id:'s_mouth_ulcers', g:'Symptom', t:'Mouth or nose ulcers', a:'mouth sores, ulcers in mouth, sore inside mouth' },
+  { id:'s_haemoptysis', g:'Symptom', t:'Coughing up blood', a:'blood when coughing, haemoptysis, coughing blood, spitting blood' },
+  { id:'s_dyspnoea', g:'Symptom', t:'Breathlessness', a:'short of breath, breathless, can\'t catch breath, dyspnoea' },
+  { id:'s_weight_loss', g:'Symptom', t:'Unintentional weight loss', a:'losing weight without trying, thinner, weight dropping' },
+  { id:'s_headache', g:'Symptom', t:'Severe headache', a:'bad headache, head pounding, migraine' },
+  { id:'s_nocturia', g:'Symptom', t:'Waking at night to pass urine', a:'getting up to pee at night, wee at night, nocturia' },
+  { id:'s_flank_pain', g:'Symptom', t:'Loin or side (flank) pain', a:'back pain on one side, kidney pain, loin pain, side pain' },
+  { id:'s_dysuria', g:'Symptom', t:'Burning on passing urine', a:'burning when peeing, stinging urine, painful urine' },
+  { id:'s_abdominal_pain', g:'Symptom', t:'Abdominal pain (colicky or gut pain)', a:'tummy pain, belly ache, gut pain, stomach cramps' },
+  { id:'s_sinus', g:'Symptom', t:'Sinus / nasal problems or nose crusting', a:'blocked nose, nasal discharge, sinus pain, nosebleeds, crusts in nose' },
+  { id:'s_hearing_loss', g:'Symptom', t:'Hearing loss', a:'deaf, can\'t hear well, hard of hearing, hearing going' },
+  { id:'s_bone_pain', g:'Symptom', t:'Bone pain (back or ribs)', a:'bone ache, back pain that does not move, rib pain' },
+  { id:'s_chest_pain', g:'Symptom', t:'Chest pain', a:'chest tightness, pain in chest, chest ache' },
+
+  // ── Context and recent events (step 1) ───────────────────────────
+  { id:'c_recent_infection', g:'Context', t:'Infection in the last 1–4 weeks (throat, skin, chest, gut)', a:'sore throat recently, tonsillitis, impetigo, skin infection, chest infection, cold last month, flu last month' },
+  { id:'c_new_drug', g:'Context', t:'New drug in the last 3 months (NSAID, PPI, antibiotic, lithium, gold, penicillamine, allopurinol)', a:'new medicine, started tablets, ibuprofen, painkillers, antibiotics, PPI, omeprazole, lithium' },
+  { id:'c_recent_procedure', g:'Context', t:'Recent angiogram, aortic or vascular procedure', a:'cardiac cath, angiogram, stent, aortic surgery, vascular procedure' },
+  { id:'c_family_renal', g:'Context', t:'Family history of kidney disease, deafness or dialysis', a:'family kidney problems, relatives on dialysis, family deafness, inherited kidney' },
+
+  // ── Signs (step 2) ───────────────────────────────────────────────
+  { id:'g_hypertension', g:'Sign', t:'Hypertension (≥140/90 mmHg, clinic or home)', a:'high BP, high blood pressure, BP high' },
+  { id:'g_severe_htn', g:'Sign', t:'Severe hypertension (≥180/120 mmHg)', a:'very high BP, BP very high, crisis, BP 180' },
+  { id:'g_pitting_oedema', g:'Sign', t:'Pitting oedema on examination', a:'pitting, press the leg and dent stays, swelling on exam' },
+  { id:'g_anasarca', g:'Sign', t:'Generalised oedema / anasarca or effusions', a:'whole body swollen, fluid on lungs, fluid in belly, ascites' },
+  { id:'g_palpable_purpura', g:'Sign', t:'Palpable purpura (lower limbs, buttocks)', a:'purple spots on legs, raised bruises, rash that you can feel, bruising on legs' },
+  { id:'g_malar_rash', g:'Sign', t:'Malar (butterfly) rash', a:'butterfly rash, face rash across nose and cheeks' },
+  { id:'g_synovitis', g:'Sign', t:'Synovitis / inflamed swollen joints', a:'swollen joints, hot joints, joint swelling' },
+  { id:'g_murmur', g:'Sign', t:'New or changed heart murmur', a:'heart noise, new heart murmur, valve noise' },
+  { id:'g_splenomegaly', g:'Sign', t:'Splenomegaly', a:'enlarged spleen' },
+  { id:'g_blue_toes', g:'Sign', t:'Blue or livedo toes / digital ischaemia', a:'blue toes, purple toes, cold toes, toe ulcer, fingers turning blue' },
+  { id:'g_livedo', g:'Sign', t:'Livedo reticularis', a:'marbled skin, net-like skin pattern, lacy skin' },
+  { id:'g_retinopathy', g:'Sign', t:'Retinopathy on fundoscopy (diabetic or hypertensive)', a:'eye damage, eye bleeds, eye exam changes' },
+  { id:'g_pulmonary_crackles', g:'Sign', t:'Chest crackles / pulmonary signs', a:'chest crackles, crackly chest, chest sounds on examination' },
+  { id:'g_peripheral_neuropathy', g:'Sign', t:'Peripheral neuropathy (numbness, tingling, reduced reflexes)', a:'numb feet, pins and needles, tingling feet, numb hands' },
+  { id:'g_macroglossia', g:'Sign', t:'Macroglossia / enlarged tongue or periorbital purpura', a:'thick tongue, big tongue, bruise around eyes' },
+  { id:'g_hepatomegaly', g:'Sign', t:'Hepatomegaly', a:'enlarged liver' },
+
+  // ── Associated conditions and comorbidities (step 3) ─────────────
+  { id:'a_sle', g:'Associated', t:'Known systemic lupus erythematosus', a:'lupus, SLE, known lupus' },
+  { id:'a_hbv', g:'Associated', t:'Known hepatitis B infection', a:'hep B, HBV, hepatitis B carrier' },
+  { id:'a_hcv', g:'Associated', t:'Known hepatitis C infection', a:'hep C, HCV, hepatitis C' },
+  { id:'a_diabetes', g:'Associated', t:'Known diabetes mellitus', a:'sugar, diabetic, DM, on insulin, on metformin' },
+  { id:'a_malignancy', g:'Associated', t:'Known or suspected malignancy (age-appropriate screening incomplete)', a:'cancer, tumour, lump, cancer history' },
+  { id:'a_endocarditis_risk', g:'Associated', t:'Endocarditis risk (prosthetic valve, IV drug use, recent dental or line procedure)', a:'artificial valve, injecting drugs, heart valve problem, dental work' },
+  { id:'a_shunt_or_line', g:'Associated', t:'Indwelling device (VP shunt, dialysis or central line, pacemaker)', a:'shunt, central line, dialysis line, pacemaker, port' },
+  { id:'a_ibd_coeliac', g:'Associated', t:'Coeliac disease or inflammatory bowel disease', a:'coeliac, gluten, Crohn\'s, ulcerative colitis, bowel inflammation' },
+  { id:'a_liver', g:'Associated', t:'Chronic liver disease or cirrhosis', a:'liver disease, fatty liver, cirrhosis, alcohol liver' },
+  { id:'a_hiv', g:'Associated', t:'Known HIV infection', a:'HIV, AIDS, positive HIV test' },
+  { id:'a_obesity', g:'Associated', t:'Obesity (BMI ≥30 kg/m²)', a:'overweight, obese, BMI high' },
+
+  // ── Urine (step 4) ───────────────────────────────────────────────
+  { id:'u_haematuria_micro', g:'Urine', t:'Microscopic haematuria (≥3 RBC/HPF, properly collected)', a:'blood on dipstick, blood in urine test, RBC in urine' },
+  { id:'u_dysmorphic', g:'Urine', t:'Dysmorphic RBCs / acanthocytes (≥5% of RBCs, phase contrast)', a:'misshapen red cells, odd shaped red cells' },
+  { id:'u_rbc_casts', g:'Urine', t:'RBC casts on sediment', a:'blood casts, red cell casts, casts in urine' },
+  { id:'u_wbc_casts', g:'Urine', t:'WBC casts on sediment', a:'white cell casts, pus casts' },
+  { id:'u_pyuria', g:'Urine', t:'Pyuria (≥10 WBC/HPF)', a:'white cells in urine, pus in urine, infection in urine test' },
+  { id:'u_upcr_nephrotic', g:'Urine', t:'UPCR ≥3.5 g/g (nephrotic-range)', a:'protein in urine heavy, very high urine protein, nephrotic protein' },
+  { id:'u_upcr_subnephrotic', g:'Urine', t:'UPCR 0.5–3.4 g/g (sub-nephrotic proteinuria)', a:'some protein in urine, moderate protein, mild protein' },
+  { id:'u_upcr_low', g:'Urine', t:'UPCR <0.5 g/g (minimal proteinuria)', a:'trace protein, little protein, normal protein in urine' },
+
+  // ── Blood and lab (step 4) ───────────────────────────────────────
+  { id:'l_egfr_low', g:'Lab', t:'eGFR <60 mL/min/1.73 m² (on ≥3 months)', a:'kidney function low, creatinine high, kidney test poor' },
+  { id:'l_egfr_rapid', g:'Lab', t:'eGFR fall ≥50% within 3 months (rapid decline)', a:'kidney function dropped fast, creatinine rising quickly' },
+  { id:'l_hypoalbuminaemia', g:'Lab', t:'Serum albumin <30 g/L', a:'low albumin, low protein in blood' },
+  { id:'l_hyperlipidaemia', g:'Lab', t:'Hyperlipidaemia (raised LDL and/or triglycerides)', a:'high cholesterol, high lipids' },
+  { id:'l_c3_low', g:'Lab', t:'Low C3 complement', a:'C3 low, complement low' },
+  { id:'l_c3_normal', g:'Lab', t:'Normal C3 complement', a:'C3 normal' },
+  { id:'l_c4_low', g:'Lab', t:'Low C4 complement', a:'C4 low' },
+  { id:'l_c4_normal', g:'Lab', t:'Normal C4 complement', a:'C4 normal' },
+  { id:'l_ana_pos', g:'Lab', t:'ANA positive', a:'antinuclear antibody positive, ANA' },
+  { id:'l_dsdna_pos', g:'Lab', t:'Anti-dsDNA positive', a:'double stranded DNA, dsDNA' },
+  { id:'l_anca_mpo', g:'Lab', t:'ANCA positive, anti-MPO (p-ANCA pattern)', a:'MPO, p-ANCA, perinuclear ANCA, vasculitis antibody' },
+  { id:'l_anca_pr3', g:'Lab', t:'ANCA positive, anti-PR3 (c-ANCA pattern)', a:'PR3, c-ANCA, cytoplasmic ANCA, vasculitis antibody' },
+  { id:'l_anti_gbm', g:'Lab', t:'Anti-GBM antibody positive', a:'anti GBM, goodpasture antibody, basement membrane antibody' },
+  { id:'l_anti_pla2r', g:'Lab', t:'Anti-PLA2R antibody positive (serum)', a:'PLA2R, membranous antibody' },
+  { id:'l_hbsag', g:'Lab', t:'HBsAg positive', a:'hepatitis B surface antigen positive, hep B test positive' },
+  { id:'l_anti_hcv', g:'Lab', t:'Anti-HCV antibody positive', a:'hep C antibody positive, HCV test positive' },
+  { id:'l_hcv_rna', g:'Lab', t:'HCV RNA detected', a:'hep C viral load, active hepatitis C' },
+  { id:'l_hiv', g:'Lab', t:'HIV test positive', a:'HIV positive, HIV test' },
+  { id:'l_cryo', g:'Lab', t:'Cryoglobulins detected', a:'cryoglobulins, cold precipitate, cryo' },
+  { id:'l_aso', g:'Lab', t:'Raised ASO / anti-DNase B (recent streptococcal infection)', a:'strep antibody, ASO titre, anti-DNase, strep test' },
+  { id:'l_monoclonal', g:'Lab', t:'Monoclonal protein on SPEP / immunofixation / abnormal free light chains', a:'paraprotein, M protein, light chains, myeloma test' },
+  { id:'l_hba1c_high', g:'Lab', t:'HbA1c ≥6.5% (48 mmol/mol)', a:'HbA1c high, sugar test high, long term sugar' },
+  { id:'l_anaemia', g:'Lab', t:'Anaemia (Hb <120 g/L in women, <130 g/L in men)', a:'low haemoglobin, low blood count, anaemic' },
+  { id:'l_platelet_low', g:'Lab', t:'Thrombocytopenia (platelets <150 ×10⁹/L)', a:'low platelets, low clotting cells' },
+  { id:'l_schistocytes', g:'Lab', t:'Schistocytes on blood film', a:'broken red cells, fragmented red cells' },
+  { id:'l_hypercalcaemia', g:'Lab', t:'Hypercalcaemia (corrected Ca >2.6 mmol/L)', a:'high calcium, calcium high' },
+  { id:'l_eosinophilia', g:'Lab', t:'Eosinophilia (>0.5 ×10⁹/L)', a:'high eosinophils, allergic white cells' },
+
+  // ── Imaging (step 4) ─────────────────────────────────────────────
+  { id:'i_kidney_small', g:'Imaging', t:'Small echogenic kidneys (<9 cm, chronicity)', a:'small kidneys, shrunken kidneys, scarred kidneys' },
+  { id:'i_hydronephrosis', g:'Imaging', t:'Hydronephrosis or urinary tract mass on imaging', a:'swollen kidney, blocked kidney, stone, mass on scan' },
+
+  // ── Biopsy (step 4) ──────────────────────────────────────────────
+  { id:'i_crescent', g:'Biopsy', t:'Cellular / fibrocellular crescents on light microscopy', a:'crescents, rapidly progressive pattern' },
+  { id:'i_ig_granular', g:'Biopsy', t:'IgA-dominant mesangial immunofluorescence', a:'IgA deposits, IgA on biopsy' },
+  { id:'i_subepithelial', g:'Biopsy', t:'Subepithelial deposits (spikes on EM)', a:'deposits under the cells, spikes on membrane' },
+  { id:'i_full_house', g:'Biopsy', t:'"Full-house" immunofluorescence (IgG, IgA, IgM, C3, C1q)', a:'all immune stains positive, full house' },
+  { id:'i_pauci', g:'Biopsy', t:'Pauci-immune (little or no Ig/C3 on immunofluorescence)', a:'no immune deposits, pauci, few deposits' },
+  { id:'i_linear', g:'Biopsy', t:'Linear IgG along glomerular basement membrane', a:'linear staining, smooth line of antibody' },
+  { id:'i_c3_dominant', g:'Biopsy', t:'C3-dominant immunofluorescence (C3 ≥2 grades above Ig)', a:'C3 only, complement deposits' },
+  { id:'i_mcd', g:'Biopsy', t:'Minimal change: normal light microscopy, effaced foot processes on EM', a:'normal biopsy under light microscope, foot process effacement' },
+  { id:'i_fsgs', g:'Biopsy', t:'Segmental sclerosis / FSGS pattern', a:'scarring of filters, segmental scarring, FSGS' },
+  { id:'i_tma', g:'Biopsy', t:'Thrombotic microangiopathy', a:'clots in small vessels, TMA' },
+  { id:'i_amyloid', g:'Biopsy', t:'Congo red positive amyloid deposits', a:'amyloid, congo red' },
+  { id:'i_aine', g:'Biopsy', t:'Interstitial inflammation with tubulitis (AIN pattern)', a:'interstitial nephritis, inflamed tubules' },
+  { id:'i_cholesterol', g:'Biopsy', t:'Cholesterol clefts / atheroembolic vessel changes', a:'cholesterol crystals, cholesterol clefts' },
+  { id:'i_thin_gbm', g:'Biopsy', t:'Thin GBM (<250 nm) or lamellated GBM on EM', a:'thin basement membrane, thin membrane, split membrane' },
+  { id:'i_mpgn', g:'Biopsy', t:'Membranoproliferative / tram-track pattern', a:'tram track, double contour, membranoproliferative' },
+  { id:'i_endocapillary', g:'Biopsy', t:'Endocapillary proliferation with neutrophils', a:'cells filling capillaries, endocapillary' }
+],
+
+// Candidate diagnoses. f = supporting [finding, weight]; x = argues against [finding, weight]
+// prior 0–3 (heuristic); age [lo, hi, bonus] applied when age falls inside; sex 'F'|'M' bonus +1 if matched.
+// urgent: must-not-miss; urgentIf: presence of any of these raises the banner.
+CANDIDATES: [
+  { id:'ig_a', name:'IgA nephropathy', prior:3, age:[10,45,1], sex:null, urgent:false, urgentIf:[], src:['K25IG','K21','OX09'],
+    f:[['i_ig_granular',3],['s_gross_hematuria',3],['c_recent_infection',2],['u_haematuria_micro',2],['u_upcr_subnephrotic',2],['l_c3_normal',1],['l_egfr_low',1],['a_liver',1],['a_ibd_coeliac',1]],
+    x:[['l_c3_low',2],['u_upcr_nephrotic',1],['u_upcr_low',1]] },
+  { id:'psgn', name:'Post-infectious GN (PSGN / IRGN)', prior:2, age:[5,60,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['c_recent_infection',3],['s_gross_hematuria',3],['l_c3_low',3],['l_aso',2],['l_c4_low',2],['u_rbc_casts',2],['i_endocapillary',3],['s_oedema_legs',2],['g_hypertension',2],['s_periorbital',2],['s_oliguria',1]],
+    x:[['l_c3_normal',3],['u_upcr_nephrotic',2]] },
+  { id:'anca', name:'ANCA-associated vasculitis with GN (MPO / PR3)', prior:2, age:[40,85,1], sex:null, urgent:true, urgentIf:['l_egfr_rapid','s_haemoptysis','i_crescent'], src:['K24AAV','E22'],
+    f:[['u_haematuria_micro',3],['u_rbc_casts',3],['l_egfr_rapid',3],['l_anca_mpo',3],['l_anca_pr3',3],['i_crescent',3],['i_pauci',3],['s_haemoptysis',2],['g_pulmonary_crackles',2],['s_weight_loss',2],['s_sinus',2],['s_fatigue',1],['s_fever',1],['s_joint_pain',1],['l_anaemia',1],['g_palpable_purpura',1]],
+    x:[['l_c3_low',2],['l_ana_pos',1],['u_upcr_nephrotic',1]] },
+  { id:'anti_gbm', name:'Anti-GBM disease (anti-GBM GN ± pulmonary haemorrhage)', prior:1, age:[15,70,0], sex:'M', urgent:true, urgentIf:['s_haemoptysis','l_anti_gbm','l_egfr_rapid'], src:['K24AAV','K21'],
+    f:[['l_anti_gbm',3],['s_haemoptysis',3],['u_rbc_casts',3],['l_egfr_rapid',3],['i_linear',3],['i_crescent',2],['g_pulmonary_crackles',2],['s_dyspnoea',2],['l_anaemia',1]],
+    x:[['l_c3_low',2],['u_upcr_nephrotic',2]] },
+  { id:'lupus', name:'Lupus nephritis (ISN/RPS class II–VI)', prior:2, age:[15,50,1], sex:'F', urgent:false, urgentIf:[], src:['K24LN','ISN18'],
+    f:[['a_sle',3],['l_ana_pos',3],['l_dsdna_pos',3],['l_c3_low',3],['l_c4_low',3],['g_malar_rash',3],['i_full_house',3],['s_mouth_ulcers',2],['s_joint_pain',2],['g_synovitis',2],['s_rash',2],['u_upcr_nephrotic',2],['u_haematuria_micro',2],['u_rbc_casts',2],['l_platelet_low',2],['s_fatigue',1],['l_anaemia',1],['g_hypertension',1]],
+    x:[['l_c3_normal',2],['l_c4_normal',2]] },
+  { id:'ig_vasc', name:'IgA vasculitis (HSP) nephritis', prior:1, age:[2,40,1], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['g_palpable_purpura',3],['s_abdominal_pain',3],['i_ig_granular',3],['l_c3_normal',3],['s_joint_pain',2],['u_haematuria_micro',2],['u_upcr_subnephrotic',2],['c_recent_infection',1]],
+    x:[['l_c3_low',2],['l_anca_mpo',2],['l_anca_pr3',2]] },
+  { id:'mn', name:'Membranous nephropathy (primary vs secondary)', prior:3, age:[40,85,1], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['u_upcr_nephrotic',3],['l_hypoalbuminaemia',3],['i_subepithelial',3],['l_anti_pla2r',3],['s_oedema_legs',2],['g_pitting_oedema',2],['a_malignancy',2],['s_foamy',2],['g_anasarca',1],['l_hyperlipidaemia',1],['a_hbv',1],['l_hbsag',1],['a_hcv',1],['c_new_drug',1]],
+    x:[['u_rbc_casts',2],['u_dysmorphic',1],['l_c3_low',1]] },
+  { id:'mcd', name:'Minimal change disease', prior:1, age:[18,70,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['u_upcr_nephrotic',3],['l_hypoalbuminaemia',3],['i_mcd',3],['s_foamy',2],['s_oedema_legs',2],['g_pitting_oedema',2],['c_new_drug',2],['g_anasarca',1],['l_hyperlipidaemia',1],['a_malignancy',1]],
+    x:[['u_haematuria_micro',2],['u_dysmorphic',2],['l_egfr_low',2],['g_hypertension',2],['l_c3_low',2]] },
+  { id:'fsgs', name:'FSGS (primary or secondary pattern)', prior:2, age:[10,70,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['u_upcr_nephrotic',3],['i_fsgs',3],['l_hypoalbuminaemia',2],['g_hypertension',2],['l_egfr_low',2],['s_oedema_legs',2],['g_pitting_oedema',1],['a_obesity',2],['a_hiv',1],['l_hiv',1]],
+    x:[['l_c3_low',2],['u_rbc_casts',2],['u_haematuria_micro',1]] },
+  { id:'c3g', name:'C3 glomerulopathy / IC-MPGN', prior:1, age:[5,50,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['l_c3_low',3],['i_c3_dominant',3],['l_c4_normal',2],['i_mpgn',2],['u_haematuria_micro',2],['u_upcr_nephrotic',2],['u_upcr_subnephrotic',1],['l_monoclonal',1]],
+    x:[['l_c4_low',2],['i_full_house',2],['l_c3_normal',3]] },
+  { id:'infect_gn', name:'Infection-related GN (endocarditis, shunt nephritis, infected device)', prior:1, age:[15,90,0], sex:null, urgent:true, urgentIf:['g_murmur','a_endocarditis_risk','a_shunt_or_line'], src:['K21','NEPH'],
+    f:[['s_fever',3],['g_murmur',3],['a_endocarditis_risk',3],['a_shunt_or_line',2],['l_c3_low',2],['l_c4_low',2],['u_haematuria_micro',2],['u_rbc_casts',2],['g_splenomegaly',2],['i_endocapillary',2],['s_weight_loss',1],['s_fatigue',1]],
+    x:[['l_c4_normal',1]] },
+  { id:'hcv_cryo', name:'HCV-associated cryoglobulinaemic GN', prior:2, age:[30,85,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['l_cryo',3],['l_anti_hcv',3],['l_hcv_rna',3],['a_hcv',3],['g_palpable_purpura',3],['l_c4_low',3],['l_c3_low',2],['s_joint_pain',2],['g_peripheral_neuropathy',2],['u_haematuria_micro',2],['u_upcr_subnephrotic',2],['i_mpgn',2],['s_fatigue',1]],
+    x:[['l_c4_normal',2]] },
+  { id:'hbv_gn', name:'HBV-associated GN (membranous / MPGN / PAN-related)', prior:1, age:[15,80,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['l_hbsag',3],['a_hbv',3],['u_upcr_nephrotic',2],['i_subepithelial',2],['i_mpgn',2],['l_c3_low',1],['s_rash',1]],
+    x:[['l_anti_pla2r',1]] },
+  { id:'hivan', name:'HIV-associated nephropathy (collapsing FSGS)', prior:1, age:[18,70,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['l_hiv',3],['a_hiv',3],['u_upcr_nephrotic',3],['i_fsgs',2],['l_egfr_low',2],['l_hypoalbuminaemia',2],['s_oedema_legs',1]],
+    x:[['l_c3_low',1]] },
+  { id:'amyloid', name:'AL / AA amyloidosis (renal)', prior:1, age:[40,90,1], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['u_upcr_nephrotic',3],['l_monoclonal',3],['i_amyloid',3],['g_macroglossia',2],['g_peripheral_neuropathy',2],['g_hepatomegaly',2],['s_fatigue',1],['s_weight_loss',1],['l_hypoalbuminaemia',1],['s_dyspnoea',1]],
+    x:[['u_haematuria_micro',1]] },
+  { id:'dkd', name:'Diabetic kidney disease', prior:3, age:[35,90,1], sex:null, urgent:false, urgentIf:[], src:['KCKD','ADA25','K21'],
+    f:[['a_diabetes',3],['g_retinopathy',3],['l_hba1c_high',3],['u_upcr_subnephrotic',2],['u_upcr_nephrotic',2],['l_egfr_low',2],['g_hypertension',2],['g_pitting_oedema',1],['s_nocturia',1]],
+    x:[['u_rbc_casts',3],['u_dysmorphic',2],['u_haematuria_micro',2],['l_egfr_rapid',2],['l_c3_low',2],['s_rash',1]] },
+  { id:'atheroemb', name:'Atheroembolic renal disease', prior:1, age:[50,90,1], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['g_blue_toes',3],['i_cholesterol',3],['c_recent_procedure',3],['g_livedo',2],['l_egfr_low',2],['l_eosinophilia',1],['s_abdominal_pain',1],['g_hypertension',1]],
+    x:[['u_rbc_casts',1],['u_upcr_nephrotic',1]] },
+  { id:'alport_tbmn', name:'Thin basement membrane / Alport (hereditary)', prior:1, age:[5,45,1], sex:'M', urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['u_haematuria_micro',3],['c_family_renal',3],['i_thin_gbm',3],['s_hearing_loss',2],['u_upcr_low',2],['s_gross_hematuria',1]],
+    x:[['u_upcr_nephrotic',3],['l_egfr_rapid',3],['l_c3_low',2],['u_rbc_casts',1]] },
+  { id:'aine', name:'Acute interstitial nephritis (drug / infection)', prior:2, age:[18,90,0], sex:null, urgent:false, urgentIf:[], src:['K21','NEPH'],
+    f:[['c_new_drug',3],['u_wbc_casts',3],['u_pyuria',3],['i_aine',3],['l_eosinophilia',2],['s_rash',2],['s_fever',2],['u_upcr_low',2],['l_egfr_rapid',2],['s_flank_pain',1],['u_haematuria_micro',1]],
+    x:[['u_upcr_nephrotic',2],['l_c3_low',2],['u_rbc_casts',1]] },
+  { id:'uro', name:'Urinary tract cause of haematuria (urothelial / renal tumour, stone, infection)', prior:3, age:[45,95,1], sex:null, urgent:true, urgentIf:['s_gross_hematuria'], src:['AUA20','NEPH'],
+    f:[['s_gross_hematuria',3],['u_haematuria_micro',2],['s_flank_pain',2],['s_dysuria',2],['u_pyuria',2],['i_hydronephrosis',3],['s_weight_loss',1]],
+    x:[['u_rbc_casts',3],['u_upcr_nephrotic',2],['u_dysmorphic',2]] },
+  { id:'htn_neph', name:'Hypertensive nephrosclerosis / malignant hypertension', prior:2, age:[35,90,0], sex:null, urgent:true, urgentIf:['g_severe_htn'], src:['ACC17','KCKD'],
+    f:[['g_severe_htn',3],['g_hypertension',3],['g_retinopathy',3],['s_headache',2],['l_egfr_rapid',2],['l_egfr_low',2],['u_upcr_low',2],['u_haematuria_micro',1],['l_schistocytes',2]],
+    x:[['u_rbc_casts',2],['u_upcr_nephrotic',2],['l_c3_low',2]] },
+  { id:'myeloma', name:'Myeloma cast nephropathy / light-chain disease', prior:1, age:[40,90,1], sex:null, urgent:true, urgentIf:['l_hypercalcaemia','l_monoclonal'], src:['K21','NEPH'],
+    f:[['l_monoclonal',3],['l_hypercalcaemia',3],['s_bone_pain',3],['l_anaemia',2],['l_egfr_rapid',2],['s_fatigue',1],['s_weight_loss',1],['u_upcr_low',1]],
+    x:[['u_upcr_nephrotic',1],['u_haematuria_micro',1]] }
+],
+
+// Topic pages (one per candidate). Criteria tagged verify unless the source line says otherwise.
+TOPICS: {
+  ig_a: { def:'Mesangial IgA-dominant immune-complex glomerulonephritis. Commonest primary GN worldwide.',
+    pres:['Recurrent macroscopic haematuria, often 1–3 days after URTI (synpharyngitic)','Incidental microhaematuria with proteinuria','Proteinuria usually sub-nephrotic; nephrotic-range in a minority'],
+    dx:['Urinalysis with sediment and UPCR; eGFR; BP','C3 usually normal (C4 normal)','Exclude SLE, HBV, HCV, HIV, liver disease, coeliac, IBD (IgA-related conditions)','Biopsy: IgA-dominant mesangial deposits; Oxford MEST-C scoring (OX09)'],
+    assoc:['Liver disease, coeliac, IBD, HIV, HBV/HCV can produce IgA-dominant GN','Shares pathology with IgA vasculitis (Henoch-Schönlein)'],
+    bx:['Biopsy threshold: proteinuria ≥0.5 g/day (K25IG, secondary source; verify)','eGFR fall ≥50% in 3 months = rapidly progressive → urgent pathway'],
+    red:['Gross haematuria with clots or retention → urology (exclude urothelial cause)','Rapid eGFR fall → crescentic GN pathway'] },
+  psgn: { def:'Immune-complex GN after streptococcal (or other) infection; the classic nephritic syndrome of children, uncommon but possible in adults.',
+    pres:['Haematuria (often cola-coloured), oedema, hypertension, oliguria 1–3 weeks after throat or skin infection','Latent period: pharyngitis ~1–3 weeks; impetigo ~3–6 weeks'],
+    dx:['C3 low (falls at 6–8 weeks and normalises by 8 weeks; typically); C4 usually normal to mildly low','ASO / anti-DNase B (raised in throat, not always skin, infection)','Biopsy if atypical: endocapillary proliferation with neutrophils; subepithelial humps'],
+    assoc:['Skin infection (impetigo) is a common trigger in adults','Diabetes and alcohol use as risk factors in adult series (verify)'],
+    bx:['Biopsy if C3 normal, eGFR fall, or no infection evidence (K21, verify)'],
+    red:['Rapid eGFR fall, crescents, or persistently low C3 at 8 weeks → alternative (MPGN/C3G, lupus, ANCA)'] },
+  anca: { def:'Pauci-immune necrotising crescentic GN with MPO- or PR3-ANCA. Must not be missed while the eGFR is falling.',
+    pres:['Rapid decline in eGFR (weeks), haematuria with RBC casts','Systemic features: fever, weight loss, arthralgia, sinus or ENT disease, haemoptysis, skin purpura, neuropathy'],
+    dx:['ANCA: MPO and PR3 by ELISA (confirm IIF pattern)','Biopsy: pauci-immune crescentic GN; expect little or no Ig/C3','Chest imaging for pulmonary haemorrhage or nodules','Urinalysis sediment; BP; eGFR trajectory'],
+    assoc:['GPA (PR3) and MPA (MPO); EGPA (eosinophilia, asthma)','Drug-induced ANCA (hydralazine, propylthiouracil, minocycline, etc.) — verify'],
+    bx:['Biopsy triage: crescents on LM, pauci-immune IF (E22 and K24AAV, verify criteria)','ANCA positivity alone does not confirm GN; biopsy when feasible'],
+    red:['eGFR fall ≥50% over 3 months, dialysis-requiring AKI, or haemoptysis → urgent specialist input','Dual positivity with anti-GBM = extra-urgent pathway'] },
+  anti_gbm: { def:'Anti-GBM antibody disease: crescentic GN ± pulmonary haemorrhage (Goodpasture spectrum). Medical emergency.',
+    pres:['Rapid renal failure with haematuria and RBC casts','Haemoptysis, breathlessness, anaemia in the pulmonary-renal form','Often a few weeks of prodrome (flu-like)'],
+    dx:['Anti-GBM antibody (ELISA)','Biopsy: linear IgG along GBM; crescents on LM','Chest X-ray or CT for alveolar haemorrhage; Hb trend'],
+    assoc:['Smoking and hydrocarbon exposure as associated factors (verify)','Dual positivity with ANCA in a minority'],
+    bx:['Biopsy is confirmatory; treatment should not wait for it when the picture is compatible (verify, specialist input)'],
+    red:['Haemoptysis with renal failure → same-day specialist and renal input','Crescents >50% of glomeruli carry poor kidney prognosis (verify threshold)'] },
+  lupus: { def:'Glomerular involvement in SLE (ISN/RPS 2018 class II–VI). Biopsy classifies activity and chronicity.',
+    pres:['Proteinuria, haematuria, active sediment, hypertension','Extrarenal activity: rash, arthritis, serositis, ulcers, cytopenias'],
+    dx:['ANA, anti-dsDNA, C3, C4, CBC, creatinine, UPCR, urinalysis (sediment) — baseline and serial','Antiphospholipid antibodies where thrombosis or pregnancy','Biopsy: ISN/RPS class (K24LN figure; ISN18 verify); activity and chronicity indices'],
+    assoc:['Antiphospholipid syndrome, thrombotic microangiopathy, cytopenias','Infection and drug-associated lupus (exclude)'],
+    bx:['Biopsy is standard for suspected lupus nephritis (K24LN, verify indications)'],
+    red:['Rapid eGFR fall, nephrotic-range proteinuria, thrombotic microangiopathy → urgent rheumatology/nephrology'] },
+  ig_vasc: { def:'IgA vasculitis (HSP) nephritis: IgA-dominant glomerular disease with systemic small-vessel purpura. Commoner in children; adults are less common and carry higher renal risk.',
+    pres:['Palpable purpura (lower limbs, buttocks), abdominal pain, arthralgia, haematuria/proteinuria','Abdominal pain, arthralgia and purpura can precede renal signs by days to weeks'],
+    dx:['Clinical: palpable purpura plus IgA-dominant biopsy','C3 normal; ANCA negative (to exclude)','Urinalysis, UPCR, eGFR'],
+    assoc:['Preceding infection (URTI) common','Malignancy and drugs as triggers in adults (verify)'],
+    bx:['Biopsy in adults and in any significant proteinuria or eGFR fall (verify)'],
+    red:['Intussusception, bowel infarction or GI bleed → surgical review (not renal)','Nephrotic-range or rapid decline → biopsy and treatment review'] },
+  mn: { def:'Immune complex GN with subepithelial deposits; primary (anti-PLA2R) or secondary (malignancy, drugs, infection, autoimmune).',
+    pres:['Nephrotic-range proteinuria with oedema; typically normal or near-normal eGFR at onset','Age >40 typical; males predominate'],
+    dx:['Serum anti-PLA2R antibody (positive in most primary MN; negative does not exclude)','Albumin, lipids, eGFR, urinalysis; BP','Screen for secondary causes: age-appropriate cancer screening, HBV, HCV, HIV, SLE, drugs (NSAID, gold, penicillamine), thyroid'],
+    assoc:['Solid tumours (lung, GI, prostate, breast, kidney) and lymphoma','HBV, HCV, syphilis, hepatitis-associated antigens'],
+    bx:['Biopsy in most patients to confirm the pattern (KDIGO 2021 GD, verify)','Anti-PLA2R-positive patients may avoid biopsy in some protocols (verify)'],
+    red:['Thrombosis risk in nephrotic range (albumin <20–25 g/L) — verify thresholds','Cancer found on secondary screen → oncology'] },
+  mcd: { def:'Minimal change disease: normal light microscopy with effaced podocyte foot processes on EM. Abrupt nephrotic syndrome with normal eGFR.',
+    pres:['Abrupt, often severe nephrotic syndrome; oedema, foam','Microscopic haematuria and hypertension are unusual (verify)'],
+    dx:['UPCR, albumin, lipids, eGFR, urinalysis (bland sediment)','Screen for NSAID and drug triggers; lymphoma (Hodgkin) in older adults','Exclude secondary causes: HIV, HBV, HCV, thyroid function, and a drug timeline (verify)'],
+    assoc:['NSAIDs, lithium, PPIs (drug association); Hodgkin lymphoma; atopy'],
+    bx:['Biopsy usually required in adults to confirm and exclude FSGS/membranous (K21, verify)'],
+    red:['Nephrotic thrombosis and infection risk (verify thresholds)','Haematuria or hypertension should prompt reconsideration (FSGS, IgAN)'] },
+  fsgs: { def:'Focal segmental glomerulosclerosis: primary (circulating permeability factor) or secondary (obesity, HIV, reflux, drugs, adaptation to nephron loss).',
+    pres:['Nephrotic-range proteinuria, hypertension, eGFR decline; often in black patients (APOL1 — verify)','Obesity and reduced nephron mass as contributors'],
+    dx:['UPCR, albumin, lipids, eGFR, urinalysis (may show haematuria)','HIV test (collapsing variant), HBV/HCV, drug history','Biopsy: segmental sclerosis on LM; EM to exclude MCD and podocytopathy'],
+    assoc:['HIV (collapsing), obesity, heroin use, lithium, interferon, reflux nephropathy'],
+    bx:['Biopsy required (K21, verify)'],
+    red:['Collapsing FSGS → urgent work-up including HIV','Progressive eGFR fall → specialist review'] },
+  c3g: { def:'C3 glomerulopathy and immune-complex MPGN: complement-driven disease; C3 low with normal C4 is the signature.',
+    pres:['Proteinuria, haematuria, hypertension; slow progression','Often younger patients; monoclonal gammopathy can trigger'],
+    dx:['C3, C4, C3 nephritic factor (C3NeF), CFH/CFI, complement profiling (verify)','SPEP and free light chains (monoclonal gammopathy)','Biopsy: C3-dominant IF; MPGN pattern on LM'],
+    assoc:['Monoclonal gammopathy (MGRS), HCV, infection (IC-MPGN)'],
+    bx:['Biopsy confirms C3-dominant pattern (verify)'],
+    red:['Rapid progression → specialist review'] },
+  infect_gn: { def:'GN secondary to endocarditis, infected shunt or line, or other persistent infection. Dx depends on blood cultures.',
+    pres:['Fever, weight loss, new murmur, splenomegaly, haematuria, AKI, embolic phenomena','Night sweats, anaemia, splinter haemorrhages or clubbing in subacute endocarditis (verify)'],
+    dx:['Blood cultures (≥3 sets before antibiotics) and echocardiography (TOE where indicated)','Complement (C3 low common), ANCA, ANA, cryoglobulins','Biopsy: endocapillary proliferation, IgG/C3 deposits'],
+    assoc:['Infective endocarditis, VP shunt infection, dialysis-access or central-line infection, HCV, HBV, HIV'],
+    bx:['Biopsy only if not explained by infection after treatment (verify)'],
+    red:['Positive blood cultures with murmur or device → urgent infectious diseases and cardiology','Embolic stroke or new AKI with fever → emergency'] },
+  hcv_cryo: { def:'Cryoglobulinaemia associated with HCV: type II mixed cryoglobulin, membranoproliferative GN, purpura, arthralgia, neuropathy.',
+    pres:['Palpable purpura, arthralgia, fatigue, peripheral neuropathy, haematuria/proteinuria','Raynaud-like colour change, livedo or ulceration on cold exposure; fatigue often prominent'],
+    dx:['Cryoglobulins (cold-processed serum), anti-HCV and HCV RNA','C4 low, C3 low; RF positive (verify)','Biopsy: MPGN with immune deposits; membranoproliferative pattern'],
+    assoc:['HCV genotype, liver disease, B-cell lymphoma (verify)'],
+    bx:['Biopsy confirms GN pattern (verify)'],
+    red:['Ulceration or gangrene of skin → urgent review','HCV-related lymphoma or cirrhosis → specialist'] },
+  hbv_gn: { def:'HBV-associated GN: membranous (commonest), MPGN, or polyarteritis nodosa-related pattern.',
+    pres:['Nephrotic-range proteinuria; may be asymptomatic; HBV carrier state','Often asymptomatic; proteinuria found on routine testing in HBV carriers'],
+    dx:['HBsAg, anti-HBc, HBV DNA; anti-HBe; liver function','Biopsy: subepithelial deposits (membranous) or MPGN','Screen for HCV and HIV (co-infection changes the GN pattern); liver ultrasound where indicated (verify)'],
+    assoc:['Chronic HBV, HBV-related liver disease, PAN'],
+    bx:['Biopsy usually required (verify)'],
+    red:['Hepatitis flare or liver failure → hepatology'] },
+  hivan: { def:'HIV-associated nephropathy: collapsing FSGS, typically in untreated HIV with low CD4 count.',
+    pres:['Rapid nephrotic syndrome with normal to low eGFR in a person with HIV','Usually untreated HIV with low CD4 count; onset over weeks to months (verify)'],
+    dx:['HIV test (confirm), CD4 count, viral load','UPCR, eGFR, urinalysis','Biopsy: collapsing FSGS variant'],
+    assoc:['Other HIV-related disease (infection, lymphoma)'],
+    bx:['Biopsy if not confirmed with CKD trajectory (verify)'],
+    red:['Rapid decline → ART referral and urgent specialist'] },
+  amyloid: { def:'Systemic amyloidosis: AL (light-chain) or AA (inflammatory). Nephrotic-range proteinuria with multisystem involvement.',
+    pres:['Nephrotic syndrome, macroglossia, periorbital purpura, neuropathy, cardiomyopathy, hepatomegaly','Weight loss, fatigue, orthostatic hypotension and heart failure in cardiac involvement'],
+    dx:['SPEP, urine and serum free light chains (monoclonal protein)','Biopsy (fat pad or organ): Congo red positive, apple-green birefringence','Echocardiography (restrictive pattern), troponin/NT-proBNP'],
+    assoc:['Myeloma, MGUS, chronic inflammatory disease (AA)'],
+    bx:['Tissue Congo red confirms (verify)'],
+    red:['Cardiac involvement → urgent haematology/cardiology','Light-chain disease → haematology'] },
+  dkd: { def:'Diabetic kidney disease: albuminuria and eGFR loss in diabetes; classically nephropathy with retinopathy. Biopsy is reserved for atypical features.',
+    pres:['Long-standing diabetes (type 1 or 2), retinopathy, neuropathy, hypertension','Albuminuria/proteinuria, sub-nephrotic typical, slow eGFR decline'],
+    dx:['HbA1c (≥6.5% diagnostic; ADA25, verify), UACR/UPCR, eGFR, BP','Fundoscopy for retinopathy','Exclude non-diabetic features: active sediment, RBC casts, rapid decline, absent retinopathy in T1DM ≥10y'],
+    assoc:['Hypertension, cardiovascular disease, obesity, dyslipidaemia'],
+    bx:['Biopsy when atypical features: active sediment, rapid decline, nephrotic without retinopathy (K21, verify)'],
+    red:['Rapid decline with active sediment → glomerular pathway'] },
+  atheroemb: { def:'Atheroembolic renal disease: cholesterol emboli after vascular procedures or spontaneously; often subacute and progressive.',
+    pres:['Weeks–months after angiography or aortic manipulation; livedo, blue toes, eosinophilia, subacute eGFR decline','Subacute eGFR decline over weeks; livedo and digital changes often precede renal signs (verify)'],
+    dx:['Clinical: blue toes, livedo, recent procedure','Eosinophilia, complement normal, ANCA negative (verify)','Biopsy: cholesterol clefts in arteries'],
+    assoc:['Aortic and vascular procedures, atherosclerotic disease, anticoagulation (verify)'],
+    bx:['Biopsy confirms (verify)'],
+    red:['Stroke, mesenteric ischaemia, digital gangrene → urgent vascular surgery'] },
+  alport_tbmn: { def:'Hereditary GN: thin basement membrane nephropathy (benign, often familial haematuria) or Alport syndrome (COL4A3/4/5 — X-linked or autosomal). Must not be missed in young males with family history.',
+    pres:['Persistent haematuria from childhood, family history of kidney disease, sensorineural hearing loss, ocular changes','Sensorineural hearing loss and ocular signs in Alport; often asymptomatic in TBMN'],
+    dx:['Family history and pedigree','Urinalysis: haematuria; dysmorphic RBC','Audiometry; ophthalmology (lenticonus, retinal flecks — verify)','Genetic testing; biopsy with EM (basket-weave lamellation in Alport; thin GBM in TBMN)'],
+    assoc:['Hearing loss, ocular abnormalities, proteinuria progression'],
+    bx:['EM: thin GBM (TBMN) vs lamellation (Alport) (verify criteria)'],
+    red:['Nephrotic-range proteinuria or rapid decline → exclude other causes'] },
+  aine: { def:'Acute interstitial nephritis: drug-induced (commonest: beta-lactam, PPI, NSAID) or infection-related. Not glomerular, but a major competitor for "active sediment with AKI".',
+    pres:['AKI with pyuria, WBC casts, sterile pyuria, rash, fever, eosinophilia (classic triad is rare)','Fever, rash and arthralgia may appear in the drug hypersensitivity phase (verify)'],
+    dx:['Sediment: WBC casts, pyuria; urinary eosinophils (low specificity — verify)','Drug history with timing; withdraw suspect drug','Biopsy: interstitial inflammation with tubulitis; often only if no improvement'],
+    assoc:['PPIs, NSAIDs, beta-lactams, rifampicin, TB/infections, sarcoidosis, lymphoma'],
+    bx:['Biopsy when no recovery after drug withdrawal (verify)'],
+    red:['Dialysis-requiring AKI after drug → urgent withdrawal and nephrology'] },
+  uro: { def:'Urinary tract origin of haematuria: urothelial malignancy, renal tumour, stone, infection. Gross haematuria in adults over 50 is a must-not-miss sign.',
+    pres:['Painless gross haematuria (commonest for cancer), flank pain (stones), dysuria (infection)','Clots, urinary retention, weight loss or bone pain signal more advanced disease'],
+    dx:['Urinalysis with cytology where indicated (verify)','Imaging: CT urography or renal/bladder ultrasound (verify)','Cystoscopy by urology'],
+    assoc:['Smoking, occupational exposure, prior radiation, analgesic use'],
+    bx:['Not a glomerular biopsy question; urological work-up first'],
+    red:['Gross haematuria in age >50 or in smokers → urology for cystoscopy and imaging (AUA20, verify)'] },
+  htn_neph: { def:'Hypertensive kidney injury: chronic nephrosclerosis or acute malignant hypertension (hypertensive emergency).',
+    pres:['Severe BP elevation (≥180/120 mmHg with target-organ damage, verify), headache, retinopathy, LV dysfunction','Proteinuria and haematuria are common in malignant phase'],
+    dx:['BP on repeated measurement; fundoscopy','Creatinine, urinalysis (microscopic haematuria possible), schistocytes/platelets (TMA exclusion)','Imaging: renal size; echocardiography'],
+    assoc:['Diabetes, renal artery stenosis, drugs, pregnancy-related hypertension'],
+    bx:['Biopsy rarely required; TMA on smear or biopsy changes urgency'],
+    red:['BP ≥180/120 with papilloedema or neurology or chest pain → emergency'] },
+  myeloma: { def:'Light-chain disease or myeloma cast nephropathy: monoclonal free light chains causing tubular injury or deposition.',
+    pres:['Bone pain, anaemia, hypercalcaemia, fatigue, weight loss, AKI','Recurrent infections and anaemia reflect marrow involvement'],
+    dx:['SPEP, immunofixation, serum free light chains; urine light chains','Calcium, creatinine, bone survey or MRI','Biopsy if light-chain deposition disease is suspected (verify)'],
+    assoc:['Multiple myeloma, MGUS, amyloidosis (AL), Waldenström macroglobulinaemia'],
+    bx:['Kidney biopsy only if diagnosis uncertain (verify)'],
+    red:['Hypercalcaemia, AKI, or cord compression signs → emergency haematology'] }
+},
+
+// Associated-conditions list for quick cross-check (search and step 3)
+ASSOCIATED_TOPICS: [
+  { id:'hep_b', t:'Hepatitis B' }, { id:'hep_c', t:'Hepatitis C' }, { id:'hiv', t:'HIV' }, { id:'lupus_t', t:'SLE' },
+  { id:'malig', t:'Malignancy (solid tumour, lymphoma)' }, { id:'diabetes', t:'Diabetes' }, { id:'drug_induced', t:'Drug-induced kidney disease' },
+  { id:'endocarditis', t:'Endocarditis / device infection' }
+]
+};
+// ═══ END DATA ═══
+
+// ═══ DATA MODULE 2: whole-kidney extension (v0.3) ═══
+// Loaded after data.js. Adds AKI, obstruction, stones, renovascular, cystic, thrombotic,
+// tubulointerstitial and systemic competitors. Weights 1–3 are HEURISTIC. Verify all criteria.
+(function () {
+  var D = DX_DATA;
+
+  D.SOURCES = Object.assign(D.SOURCES, {
+    KDIGO_AKI: { n: 'KDIGO 2012 Clinical Practice Guideline for Acute Kidney Injury (Kidney Int Suppl 2012)', st: 'Not opened. Recall only. Verify creatinine and urine-output criteria.' },
+    ACRNKF:    { n: 'ACR–NKF 2020 consensus statement on IV iodinated contrast in kidney disease', st: 'Not opened. Recall only. Verify.' },
+    EAU_STONE: { n: 'EAU urolithiasis guideline (current edition)', st: 'Not opened. Recall only. Verify year and recommendations.' },
+    ESC21_HF:  { n: 'ESC 2021 Guidelines for heart failure', st: 'Not opened. Recall only.' },
+    AASLD21:   { n: 'AASLD 2021 guidance on ascites, SBP and hepatorenal syndrome (Hepatology 2021)', st: 'Not opened. Recall only. Verify HRS criteria.' },
+    PKD_PEI:   { n: 'Pei et al. 2015 ADPKD diagnostic criteria (Ravine/Pei)', st: 'Not opened. Recall only. Verify age-band criteria.' },
+    SSC_EULAR: { n: 'EULAR 2017 systemic sclerosis recommendations (scleroderma renal crisis)', st: 'Not opened. Recall only. Verify.' },
+    SARC99:    { n: 'ATS/ERS/WASOG sarcoidosis statement (1999) and later updates', st: 'Not opened. Recall only. Verify.' },
+    APS06:     { n: 'Sydney revised classification criteria for antiphospholipid syndrome (Miyakis et al., J Thromb Haemost 2006)', st: 'Not opened. Recall only. Verify.' },
+    TMA_ISTH:  { n: 'Thrombotic microangiopathy definitions and ISTH guidance (2020)', st: 'Not opened. Recall only. Verify.' },
+    UTI_IDSA:  { n: 'IDSA complicated urinary tract infection guidance (current edition)', st: 'Not opened. Recall only. Verify year.' },
+    RAS_SVS:   { n: 'Renal artery stenosis management guidance (vascular society statements)', st: 'Not opened. Recall only. Verify.' }
+  });
+
+  // ── Findings to add ─────────────────────────────────────────────
+  D.FINDINGS = D.FINDINGS.concat([
+    { id:'s_vomiting_diarrhoea', g:'Symptom', t:'Vomiting or diarrhoea (recent, fluid losses)', a:'sick, tummy bug, gastro, vomiting, runny tummy, been sick, loose stools' },
+    { id:'s_bloody_diarrhoea', g:'Symptom', t:'Bloody diarrhoea', a:'blood in stool, bloody stools, dysentery, red poo' },
+    { id:'s_renal_colic', g:'Symptom', t:'Severe colicky loin pain (passing a stone)', a:'kidney stone, stone pain, colic, agony in side, waves of pain' },
+    { id:'s_cough', g:'Symptom', t:'Persistent cough', a:'dry cough, chesty cough, cough for weeks' },
+    { id:'s_confusion', g:'Symptom', t:'Confusion, drowsiness or fits', a:'confused, drowsy, fits, seizure, not thinking clearly' },
+    { id:'s_dvt', g:'Symptom', t:'Previous or current leg clot / pulmonary embolism', a:'leg clot, DVT, blood clot, clot in lung, embolism' },
+    { id:'c_contrast', g:'Context', t:'Iodinated contrast (CT or angiogram) in the last 72 h', a:'contrast dye, CT with dye, scan with injection, angiogram' },
+    { id:'c_nephrotoxin', g:'Context', t:'Nephrotoxic drug exposure (aminoglycoside, vancomycin, NSAID, calcineurin inhibitor, lithium, tenofovir, cisplatin)', a:'antibiotics for kidney, gentamicin, vancomycin, painkillers, tacrolimus, cyclosporine, lithium, tenofovir' },
+    { id:'c_ace_arb', g:'Context', t:'ACE inhibitor or ARB started or dose increased recently', a:'ramipril, lisinopril, losartan, blood pressure tablet started, BP tablet increased' },
+    { id:'c_critical_illness', g:'Context', t:'Recent sepsis, major surgery or ICU stay', a:'sepsis, infection in blood, operation, intensive care, ICU' },
+    { id:'g_hypotension', g:'Sign', t:'Hypotension (SBP <90 mmHg or postural drop ≥20/10)', a:'low BP, dizzy on standing, faint, BP low' },
+    { id:'g_volume_depleted', g:'Sign', t:'Clinical volume depletion (dry mucosa, reduced skin turgor, orthostasis)', a:'dehydrated, dry mouth, dry lips, skin not bouncing back' },
+    { id:'g_raised_jvp', g:'Sign', t:'Raised jugular venous pressure', a:'neck veins up, neck veins bulging' },
+    { id:'g_s3', g:'Sign', t:'S3 gallop', a:'gallop rhythm, extra heart sound' },
+    { id:'g_jaundice', g:'Sign', t:'Jaundice', a:'yellow eyes, yellow skin, yellow tinge' },
+    { id:'g_ascites', g:'Sign', t:'Ascites (shifting dullness or tense abdomen)', a:'fluid in belly, big belly, abdominal fluid, swollen tummy' },
+    { id:'g_abdominal_bruit', g:'Sign', t:'Abdominal bruit (epigastric / flank)', a:'whooshing sound in tummy, bruit, noise over belly on stethoscope' },
+    { id:'g_lymphadenopathy', g:'Sign', t:'Lymphadenopathy', a:'swollen glands, lumps in neck, lumps in armpit' },
+    { id:'g_raynaud', g:'Sign', t:'Raynaud phenomenon', a:'fingers white or blue in cold, cold fingers change colour' },
+    { id:'g_skin_thick', g:'Sign', t:'Skin thickening / sclerodactyly', a:'tight skin, hard skin on fingers, skin thickening' },
+    { id:'g_flank_mass', g:'Sign', t:'Palpable flank mass / enlarged kidneys', a:'lump in side, big kidneys, kidney feels big' },
+    { id:'a_vascular_disease', g:'Associated', t:'Known vascular disease (coronary, cerebrovascular, peripheral)', a:'heart attack, stroke, narrowed arteries, leg artery disease, atherosclerosis' },
+    { id:'u_fena_low', g:'Urine', t:'FENa <1% (or FEurea <35%)', a:'sodium test in urine low, kidney saves salt' },
+    { id:'u_fena_high', g:'Urine', t:'FENa >2%', a:'sodium lost in urine, kidney wasting salt' },
+    { id:'u_muddy_brown', g:'Urine', t:'Muddy-brown granular (epithelial) casts', a:'brown casts, muddy casts, granular casts' },
+    { id:'u_bland', g:'Urine', t:'Bland sediment (no casts, no cells, no significant protein)', a:'clean urine test, nothing in urine, normal urine test' },
+    { id:'u_concentrated', g:'Urine', t:'Concentrated urine (SG ≥1.020 or osmolality >500 mOsm/kg)', a:'dark concentrated urine, very concentrated, urine thick' },
+    { id:'l_creat_rise', g:'Lab', t:'Creatinine rise ≥26.5 µmol/L (0.3 mg/dL) in 48 h or ≥1.5× baseline (KDIGO AKI)', a:'creatinine up quickly, kidney numbers jumped, sudden kidney failure' },
+    { id:'l_bun_cr_high', g:'Lab', t:'BUN:creatinine ratio >20', a:'urea high compared to creatinine, urea creatinine ratio high' },
+    { id:'l_potassium_high', g:'Lab', t:'Potassium ≥5.5 mmol/L', a:'high potassium, K high, potassium raised' },
+    { id:'l_bnp_high', g:'Lab', t:'BNP / NT-proBNP raised (age-adjusted)', a:'heart strain blood test, BNP high, heart stretch marker' },
+    { id:'l_bilirubin_high', g:'Lab', t:'Bilirubin raised (>1.2 mg/dL / 20 µmol/L)', a:'liver bilirubin high, bilirubin, liver test yellow' },
+    { id:'l_ldh_high', g:'Lab', t:'LDH raised (haemolysis)', a:'LDH high, red cell breakdown, haemolysis test' },
+    { id:'l_ace_high', g:'Lab', t:'Serum ACE raised', a:'ACE level high, angiotensin converting enzyme high' },
+    { id:'l_antiphospholipid_pos', g:'Lab', t:'Antiphospholipid antibody positive (LA, aCL or anti-β2GPI)', a:'antiphospholipid, APS, clotting antibody, lupus anticoagulant' },
+    { id:'i_stone', g:'Imaging', t:'Calculus on CT or ultrasound', a:'stone on scan, kidney stone seen, calcium stone' },
+    { id:'i_bilateral_cysts', g:'Imaging', t:'Bilateral renal cysts on imaging', a:'cysts on both kidneys, lots of cysts, cystic kidneys' },
+    { id:'i_asym_kidney', g:'Imaging', t:'Asymmetric kidney size (>1.5 cm difference)', a:'one kidney smaller, kidney size different, uneven kidneys' },
+    { id:'i_renal_vein_clot', g:'Imaging', t:'Renal vein thrombus on Doppler or CT', a:'clot in kidney vein, renal vein clot, vein blocked' }
+  ]);
+
+  // ── Candidate diagnoses to add ──────────────────────────────────
+  D.CANDIDATES = D.CANDIDATES.concat([
+    { id:'aki_prerenal', name:'Pre-renal AKI (volume depletion / haemodynamic)', prior:3, age:[18,95,0], sex:null, urgent:true, urgentIf:['g_hypotension'], src:['KDIGO_AKI','NEPH'],
+      f:[['l_creat_rise',3],['l_bun_cr_high',3],['u_fena_low',3],['s_vomiting_diarrhoea',3],['g_volume_depleted',3],['g_hypotension',2],['u_concentrated',2],['u_bland',2],['c_ace_arb',2],['c_nephrotoxin',1]],
+      x:[['u_muddy_brown',3],['u_rbc_casts',2],['i_hydronephrosis',2]] },
+    { id:'aki_atn', name:'Ischaemic / septic acute tubular necrosis', prior:2, age:[18,95,0], sex:null, urgent:true, urgentIf:['l_potassium_high'], src:['KDIGO_AKI','NEPH'],
+      f:[['l_creat_rise',3],['u_muddy_brown',3],['u_fena_high',3],['g_hypotension',3],['c_critical_illness',3],['c_recent_procedure',2],['l_potassium_high',2],['s_fever',1]],
+      x:[['u_bland',2],['u_fena_low',2]] },
+    { id:'aki_nephrotoxic', name:'Nephrotoxic AKI (contrast, drugs)', prior:2, age:[18,95,0], sex:null, urgent:false, urgentIf:[], src:['KDIGO_AKI','ACRNKF','NEPH'],
+      f:[['c_contrast',3],['c_nephrotoxin',3],['l_creat_rise',3],['u_fena_high',2],['u_muddy_brown',2],['c_ace_arb',2],['u_pyuria',1]],
+      x:[['u_rbc_casts',1],['g_hypotension',1]] },
+    { id:'obstruction', name:'Obstructive uropathy (stone, bladder outlet, retroperitoneal)', prior:2, age:[18,95,0], sex:null, urgent:true, urgentIf:['i_hydronephrosis'], src:['KDIGO_AKI','EAU_STONE'],
+      f:[['i_hydronephrosis',3],['i_stone',3],['s_renal_colic',2],['s_flank_pain',2],['l_creat_rise',2],['s_oliguria',2],['s_nocturia',1],['u_haematuria_micro',1]],
+      x:[['u_muddy_brown',2],['u_bland',1]] },
+    { id:'stones', name:'Nephrolithiasis (renal colic)', prior:3, age:[18,80,0], sex:null, urgent:false, urgentIf:[], src:['EAU_STONE','NEPH'],
+      f:[['s_renal_colic',3],['i_stone',3],['s_gross_hematuria',2],['u_haematuria_micro',2],['s_flank_pain',2],['s_dysuria',1]],
+      x:[['u_rbc_casts',2],['u_upcr_nephrotic',2]] },
+    { id:'cardiorenal', name:'Cardiorenal syndrome (acute decompensated heart failure)', prior:2, age:[30,95,0], sex:null, urgent:true, urgentIf:['g_raised_jvp'], src:['ESC21_HF','NEPH'],
+      f:[['s_dyspnoea',3],['g_raised_jvp',3],['g_s3',3],['l_bnp_high',3],['g_pitting_oedema',2],['g_anasarca',2],['l_creat_rise',2],['g_pulmonary_crackles',2],['s_oedema_legs',2],['g_hypertension',1]],
+      x:[['u_rbc_casts',2],['u_dysmorphic',2],['u_haematuria_micro',1]] },
+    { id:'hepatorenal', name:'Hepatorenal syndrome / liver-related kidney injury', prior:1, age:[18,90,0], sex:null, urgent:true, urgentIf:['g_jaundice'], src:['AASLD21','NEPH'],
+      f:[['g_jaundice',3],['g_ascites',3],['a_liver',3],['l_bilirubin_high',3],['l_creat_rise',2],['u_bland',3],['u_fena_low',2],['g_volume_depleted',1],['u_upcr_low',1]],
+      x:[['u_rbc_casts',2],['u_upcr_nephrotic',2],['i_hydronephrosis',2],['u_haematuria_micro',1]] },
+    { id:'ras', name:'Renal artery stenosis (renovascular hypertension / ischaemic nephropathy)', prior:2, age:[45,90,1], sex:null, urgent:false, urgentIf:[], src:['RAS_SVS','ACC17'],
+      f:[['g_abdominal_bruit',3],['i_asym_kidney',3],['c_ace_arb',3],['l_creat_rise',2],['g_hypertension',2],['a_vascular_disease',2],['g_pulmonary_crackles',1]],
+      x:[['u_rbc_casts',2],['u_upcr_nephrotic',1]] },
+    { id:'rvt', name:'Renal vein thrombosis', prior:1, age:[18,90,0], sex:null, urgent:true, urgentIf:['i_renal_vein_clot'], src:['KDIGO_AKI','NEPH'],
+      f:[['i_renal_vein_clot',3],['s_flank_pain',2],['u_haematuria_micro',2],['u_upcr_nephrotic',2],['l_creat_rise',2],['s_dvt',2],['a_malignancy',2]],
+      x:[['u_bland',1]] },
+    { id:'adpkd', name:'ADPKD (autosomal dominant polycystic kidney disease)', prior:2, age:[18,80,0], sex:null, urgent:false, urgentIf:[], src:['PKD_PEI','NEPH'],
+      f:[['c_family_renal',3],['i_bilateral_cysts',3],['g_flank_mass',3],['g_hypertension',2],['s_flank_pain',2],['l_egfr_low',2],['u_upcr_low',1],['s_gross_hematuria',1],['u_haematuria_micro',1]],
+      x:[['u_rbc_casts',2],['u_upcr_nephrotic',2]] },
+    { id:'pyelo', name:'Acute pyelonephritis / complicated UTI', prior:3, age:[18,95,0], sex:null, urgent:true, urgentIf:['g_hypotension'], src:['UTI_IDSA','NEPH'],
+      f:[['s_fever',3],['s_flank_pain',3],['s_dysuria',2],['u_pyuria',3],['u_wbc_casts',3],['c_recent_procedure',1],['l_creat_rise',1]],
+      x:[['u_bland',2],['u_rbc_casts',2],['u_upcr_nephrotic',1]] },
+    { id:'sarc', name:'Sarcoidosis (granulomatous interstitial nephritis, hypercalcaemia)', prior:1, age:[20,60,0], sex:null, urgent:false, urgentIf:[], src:['SARC99','NEPH'],
+      f:[['g_lymphadenopathy',3],['l_ace_high',3],['l_hypercalcaemia',2],['s_cough',2],['i_aine',3],['s_fatigue',1],['u_wbc_casts',1]],
+      x:[['u_upcr_nephrotic',1]] },
+    { id:'ssc_crisis', name:'Systemic sclerosis renal crisis', prior:1, age:[25,80,0], sex:null, urgent:true, urgentIf:['g_severe_htn'], src:['SSC_EULAR','ACC17'],
+      f:[['g_raynaud',3],['g_skin_thick',3],['g_severe_htn',3],['l_creat_rise',3],['g_hypertension',2],['l_schistocytes',2],['s_headache',2],['l_anaemia',1],['u_haematuria_micro',1]],
+      x:[['l_c3_low',1]] },
+    { id:'aps_nephro', name:'Antiphospholipid syndrome nephropathy', prior:1, age:[18,70,0], sex:'F', urgent:false, urgentIf:[], src:['APS06','TMA_ISTH'],
+      f:[['l_antiphospholipid_pos',3],['s_dvt',3],['i_tma',3],['l_platelet_low',2],['g_hypertension',2],['l_creat_rise',2],['u_upcr_subnephrotic',2],['a_sle',2]],
+      x:[['u_rbc_casts',1]] },
+    { id:'tma', name:'Thrombotic microangiopathy (adult HUS, TTP)', prior:1, age:[18,80,0], sex:null, urgent:true, urgentIf:['l_schistocytes','l_platelet_low'], src:['TMA_ISTH','NEPH'],
+      f:[['l_schistocytes',3],['l_platelet_low',3],['l_anaemia',3],['l_ldh_high',3],['i_tma',3],['s_bloody_diarrhoea',3],['s_confusion',3],['l_creat_rise',2],['s_fever',1],['g_hypertension',1]],
+      x:[['u_pyuria',1]] }
+  ]);
+
+  // ── Topic pages for the added candidates ────────────────────────
+  Object.assign(D.TOPICS, {
+    aki_prerenal: { def:'Haemodynamic AKI from reduced effective renal perfusion (volume loss, low output, vasodilation, RAAS blockade). Reversible if corrected early; progression to ATN if prolonged.',
+      pres:['Vomiting, diarrhoea, poor intake, diuretic use; orthostatic symptoms','Oliguria may be modest; BUN disproportionately raised','Responds to volume or RAAS withdrawal within 24–72 h (verify)'],
+      dx:['Creatinine trend (KDIGO AKI staging; KDIGO 2012, verify criteria)','FENa <1% and FEurea <35% (supportive; interpret with diuretics), urine SG ≥1.020, bland sediment','BUN:creatinine ratio >20; orthostatic BP; volume exam; urinary sodium and osmolality'],
+      assoc:['Diuretics, ACEi/ARB, NSAIDs, SGLT2 inhibitors (haemodynamic component), cirrhosis, heart failure, sepsis'],
+      bx:['Biopsy not indicated; reserve for non-response to volume correction and suspected alternative (verify)'],
+      red:['Hypotension with rising creatinine or lactate → sepsis and shock pathway','Hyperkalaemia or acidosis with AKI → urgent treatment and nephrology'] },
+    aki_atn: { def:'Ischaemic or septic acute tubular injury: granular (muddy-brown) casts, FENa typically >2% (interpret with diuretic use), recovery over days to weeks.',
+      pres:['Hypotension, sepsis, major surgery, rhabdomyolysis or cardiac arrest preceding renal injury','Oliguria or anuria; hyperkalaemia; acidosis'],
+      dx:['Urinalysis: muddy-brown granular casts (classic; sensitivity limited)','FENa >2% (verify); urine osmolality low; creatinine trajectory','CK if rhabdomyolysis; lactate, cultures, echo in shock'],
+      assoc:['Sepsis, shock, major surgery, nephrotoxins, rhabdomyolysis, haemolysis, burns'],
+      bx:['Biopsy rarely needed; reserve for diagnostic uncertainty (verify)'],
+      red:['Hyperkalaemia, pulmonary oedema, uraemia → renal replacement therapy pathway','Sepsis with oliguria → same-hour source control and resuscitation'] },
+    aki_nephrotoxic: { def:'AKI from nephrotoxic drugs or iodinated contrast: tubular injury, interstitial injury (NSAIDs, PPIs, antibiotics), or haemodynamic (CNI, ACEi/ARB with volume depletion).',
+      pres:['Creatinine rise 1–7 days after exposure; hypokalaemia or hypomagnesaemia with aminoglycoside or CNI','Contrast AKI typically 24–72 h after exposure'],
+      dx:['Drug timeline and dose review (aminoglycoside levels, vancomycin troughs, CNI troughs)','Urinalysis: granular casts (ATN), WBC or eosinophils (AIN)','Contrast: exposure time and volume (ACR–NKF 2020, verify)'],
+      assoc:['Aminoglycosides, vancomycin, amphotericin, cisplatin, CNI, lithium, tenofovir, NSAIDs, PPIs, iodinated contrast'],
+      bx:['Biopsy when AIN is suspected and non-response to withdrawal (verify)'],
+      red:['Dialysis-requiring AKI → nephrology','Ongoing nephrotoxin exposure → stop and review'] },
+    obstruction: { def:'Obstructive AKI: urinary tract obstruction (calculus, clot, prostate, bladder outlet, malignancy, retroperitoneal fibrosis) causing raised pelvic pressure and reduced GFR.',
+      pres:['Renal colic, anuria or oliguria, haematuria, poor stream; suprapubic pain or retention','Bilateral obstruction produces AKI even with normal kidneys on one side'],
+      dx:['Renal ultrasound (hydronephrosis, bladder volume, prostate); CT KUB for calculi (EAU, verify)','Post-void residual; urinalysis; creatinine trend','Post-void residual and bladder scan; urine output monitoring (EAU, verify)'],
+      assoc:['Stones, prostatic hyperplasia or cancer, pelvic malignancy, retroperitoneal fibrosis, neurogenic bladder'],
+      bx:['Biopsy not indicated'],
+      red:['Bilateral obstruction or obstruction with infection (sepsis) → urgent decompression','Anuria → emergency urology and nephrology'] },
+    stones: { def:'Urolithiasis: calcium oxalate or phosphate most common, uric acid and struvite less so. Presents with renal colic and haematuria.',
+      pres:['Abrupt severe colicky loin pain radiating to groin, nausea, haematuria','Infection with obstruction is an emergency'],
+      dx:['Non-contrast CT KUB (reference standard for calculi; verify)','Urinalysis, urine culture, creatinine, calcium, uric acid, PTH where indicated','Pain control and fever screen; urine culture where infection suspected (EAU, verify)'],
+      assoc:['Hypercalciuria, hyperuricosuria, dehydration, gout, hyperparathyroidism, UTI (struvite)'],
+      bx:['Biopsy not indicated'],
+      red:['Fever with obstructing stone → urgent decompression','Anuria or rising creatinine → urgent urology'] },
+    cardiorenal: { def:'Cardiorenal syndrome: renal dysfunction in acute decompensated heart failure, from venous congestion and low output rather than primary renal disease.',
+      pres:['Breathlessness, orthopnoea, raised JVP, S3, oedema, rising creatinine on diuresis','Orthopnoea, paroxysmal nocturnal dyspnoea and reduced exercise tolerance'],
+      dx:['BNP or NT-proBNP (age-adjusted; ESC 2021, verify)','Echocardiography for LV function and valve disease','Volume status and creatinine with diuretic response'],
+      assoc:['Ischaemic and valvular heart disease, cardiomyopathy, arrhythmia'],
+      bx:['Biopsy not indicated'],
+      red:['Pulmonary oedema or hypotension → emergency cardiology','Creatinine rise with diuretic resistance → specialist review'] },
+    hepatorenal: { def:'Hepatorenal syndrome (HRS-AKI): functional AKI in advanced liver disease after exclusion of other causes, with vasoconstriction and reduced renal perfusion.',
+      pres:['Cirrhosis or fulminant liver failure with ascites, jaundice and oliguria','Bland sediment and low FENa'],
+      dx:['Exclude shock, nephrotoxins, obstruction and parenchymal disease first','Albumin challenge; urinary sodium; ultrasound for obstruction','Diagnosis of HRS-AKI per AASLD 2021 criteria (verify)'],
+      assoc:['Cirrhosis, alcoholic hepatitis, spontaneous bacterial peritonitis (infection trigger)'],
+      bx:['Biopsy not indicated; rule out parenchymal disease where the picture is atypical'],
+      red:['SBP must be excluded (diagnostic paracentesis) → antibiotics','Jaundice with rising creatinine → urgent hepatology'] },
+    ras: { def:'Renal artery stenosis: atherosclerotic (commonest in older adults) or fibromuscular dysplasia (younger women). Causes renovascular hypertension and ischaemic nephropathy.',
+      pres:['Resistant or flash hypertension; flank or abdominal bruit; creatinine rise with ACEi or ARB','Pulmonary oedema episodes in bilateral or solitary-kidney disease'],
+      dx:['Renal artery duplex ultrasound; CT or MR angiography (verify modality)','Asymmetric kidneys on imaging; creatinine change after ACEi or ARB','Renin/aldosterone and captopril test are not routinely reliable; interpret with specialist (verify)'],
+      assoc:['Atherosclerosis (coronary, aortic, peripheral), smoking, diabetes; fibromuscular dysplasia in younger women'],
+      bx:['Biopsy not indicated'],
+      red:['Creatinine rise >30% after ACEi or ARB → review (verify threshold)','Flash pulmonary oedema → emergency'] },
+    rvt: { def:'Renal vein thrombosis: flank pain, haematuria, proteinuria and AKI; risk with nephrotic syndrome, malignancy, dehydration and thrombophilia.',
+      pres:['Flank pain, haematuria (often gross), reduced urine output, sometimes fever and a flank mass','Sudden flank pain with reduced urine output and rising creatinine, often in nephrotic patients'],
+      dx:['Renal Doppler ultrasound or CT angiography','Thrombophilia screen where not secondary (verify)','Coagulation screen and LDH; check for concurrent PE or malignancy (verify)'],
+      assoc:['Nephrotic syndrome (membranous), malignancy (renal cell carcinoma), dehydration, APS'],
+      bx:['Biopsy not indicated'],
+      red:['Loss of renal function → urgent anticoagulation review and specialist input (verify)','Pulmonary embolism concurrently → emergency'] },
+    adpkd: { def:'Autosomal dominant polycystic kidney disease: bilateral renal cysts, progressive enlargement and hypertension. Commonest inherited kidney disease.',
+      pres:['Flank or abdominal pain, haematuria, hypertension at a young age, family history','Renal enlargement palpable in some'],
+      dx:['Renal ultrasound or MRI with cyst count by age band (Pei et al. 2015 criteria, verify)','Family history and genetic testing where indicated','Liver and cardiac screen as indicated; baseline eGFR and BP trend (verify)'],
+      assoc:['Intracranial aneurysm, liver cysts, hypertension, valvular heart disease'],
+      bx:['Biopsy not indicated'],
+      red:['Cyst haemorrhage or infection with fever → urgent review','Intracranial aneurysm family history → screening discussion'] },
+    pyelo: { def:'Acute pyelonephritis: bacterial infection of the renal parenchyma, usually ascending. Complicated when obstruction, instrumentation or immunosuppression is present.',
+      pres:['Fever, rigors, loin pain, dysuria, nausea; sepsis in severe cases','Pain may be over the costovertebral angle with tenderness on percussion'],
+      dx:['Urinalysis with pyuria and WBC casts; urine culture before antibiotics','Blood cultures if febrile; creatinine; renal ultrasound to exclude obstruction (IDSA, verify)','Blood gas or lactate if unwell; procalcitonin is supportive only (verify)'],
+      assoc:['Obstruction, catheters, diabetes, pregnancy, immunosuppression, stones'],
+      bx:['Biopsy not indicated'],
+      red:['Hypotension or confusion → sepsis pathway','Obstruction with infection → urgent decompression'] },
+    sarc: { def:'Sarcoidosis: non-caseating granulomatous disease; renal involvement is usually interstitial nephritis with hypercalcaemia and hypercalciuria.',
+      pres:['Fatigue, cough, lymphadenopathy, erythema nodosum; renal: creatinine rise, hypercalciuria, stones','Erythema nodosum and uveitis may be the first presentation'],
+      dx:['Serum ACE (low sensitivity), calcium, 1,25-dihydroxyvitamin D, chest imaging','Biopsy: non-caseating granulomas; interstitial inflammation','Urine calcium and 24-h calciuria; eye screen for uveitis where symptomatic (verify)'],
+      assoc:['Pulmonary and lymphatic involvement, uveitis, hypercalcaemia'],
+      bx:['Biopsy confirms granulomatous interstitial nephritis (verify)'],
+      red:['Hypercalcaemia with AKI → urgent treatment and endocrine/renal review'] },
+    ssc_crisis: { def:'Scleroderma renal crisis: abrupt severe hypertension, oliguric AKI and microangiopathic haemolysis in systemic sclerosis. Emergency.',
+      pres:['Raynaud, skin thickening, rapid BP rise, headache, oliguria','Abrupt headache, visual disturbance or seizure with a BP surge'],
+      dx:['BP and creatinine trend; fundoscopy; urinalysis','Schistocytes, platelets, LDH (TMA screen); ANA and anti-RNA polymerase III (verify)','Echocardiogram for right heart and pulmonary hypertension; baseline HRCT where lung involvement (verify)'],
+      assoc:['Diffuse cutaneous systemic sclerosis, early disease, recent high-dose corticosteroids (verify)'],
+      bx:['Biopsy rarely needed; diagnosis is clinical with TMA exclusion'],
+      red:['BP rise with oliguria → emergency treatment and ICU/nephrology referral','Do not give high-dose corticosteroids without specialist input (verify)'] },
+    aps_nephro: { def:'Renal disease in antiphospholipid syndrome: thrombotic microangiopathy, renal artery or vein thrombosis, or infarction. Persistent antiphospholipid antibodies with clinical events.',
+      pres:['Hypertension, proteinuria, creatinine rise; prior venous or arterial thrombosis or pregnancy loss','Livedo, thrombocytopenia and recurrent miscarriage can be early clues (verify)'],
+      dx:['Repeat antiphospholipid testing at 12 weeks (Sydney 2006, verify)','Renal biopsy: TMA or thrombosis patterns','Lupus anticoagulant testing is affected by anticoagulants; interpret with specialist (verify)'],
+      assoc:['SLE, prior thrombosis, pregnancy morbidity, thrombocytopenia'],
+      bx:['Biopsy where diagnosis uncertain (verify)'],
+      red:['Thrombosis with renal failure → urgent anticoagulation and specialist input'] },
+    tma: { def:'Thrombotic microangiopathy: microvascular thrombosis with haemolysis, thrombocytopenia and end-organ injury. Adult HUS (complement or STEC) and TTP (ADAMTS13).',
+      pres:['Fever, confusion, haemolysis, bloody diarrhoea (STEC), AKI, purpura','Early fever, pallor and jaundice with haemolysis; neurological signs may be the first sign of TTP'],
+      dx:['Blood film for schistocytes; platelets; LDH; haptoglobin; direct antiglobulin test','ADAMTS13 activity (TTP), stool STEC testing, complement studies (C3, factor H) (verify)','Renal function and urinalysis at baseline; stool STEC PCR where bloody diarrhoea (verify)'],
+      assoc:['STEC infection, pregnancy, malignancy, drugs (quinine, calcineurin inhibitors), HIV, SLE'],
+      bx:['Biopsy shows TMA; not usually needed for diagnosis (verify)'],
+      red:['Neurological signs with thrombocytopenia → emergency TTP pathway (verify)','Haemolysis and AKI → urgent haematology and nephrology'] }
+  });
+
+  // Gate: every new candidate must have a topic
+  D.CANDIDATES.forEach(function (c) { if (!D.TOPICS[c.id]) throw new Error('missing topic ' + c.id); });
+})();
+
+</script>
+<script>
+// ═══ ENGINE (pure functions; no DOM) ═══
+// Score per candidate c for present set P (finding ids), age, sex:
+//   match   = Σ weights of c.f present
+//   total   = Σ weights of c.f
+//   cov     = match / total
+//   conflict= Σ weights of c.x present
+//   unexpl  = count of present findings absent from both c.f and c.x (× 0.1)
+//   score   = match·(0.5 + 0.5·cov) + 0.5·prior + ageB + sexB − 1.5·conflict − 0.1·unexpl
+// Heuristic weights. Not validated against independent cases.
+
+function dxIndex(data) {
+  var byId = {};
+  data.FINDINGS.forEach(function (f) { byId[f.id] = f; });
+  return byId;
+}
+
+function dxValidate(data) {
+  // Every candidate reference must resolve to a finding. Returns list of errors.
+  var ids = {}, errs = [];
+  data.FINDINGS.forEach(function (f) { if (ids[f.id]) errs.push('dup finding ' + f.id); ids[f.id] = 1; });
+  data.CANDIDATES.forEach(function (c) {
+    if (!data.TOPICS[c.id]) errs.push('no topic for ' + c.id);
+    if (!c.src || !c.src.length) errs.push('no src for ' + c.id);
+    c.src.forEach(function (s) { if (!data.SOURCES[s]) errs.push(c.id + ' bad source ' + s); });
+    c.f.concat(c.x).forEach(function (p) { if (!ids[p[0]]) errs.push(c.id + ' unknown finding ' + p[0]); });
+    (c.urgentIf || []).forEach(function (p) { if (!ids[p]) errs.push(c.id + ' unknown urgentIf ' + p); });
+  });
+  return errs;
+}
+
+function dxScoreOne(c, P, age, sex) {
+  var match = 0, total = 0, conflict = 0, listed = {}, unexpl = 0;
+  c.f.forEach(function (p) { total += p[1]; listed[p[0]] = 1; if (P[p[0]]) match += p[1]; });
+  c.x.forEach(function (p) { listed[p[0]] = 1; if (P[p[0]]) conflict += p[1]; });
+  Object.keys(P).forEach(function (id) { if (P[id] && !listed[id]) unexpl++; });
+  var cov = total ? match / total : 0;
+  var ageB = 0;
+  if (age != null && c.age && age >= c.age[0] && age <= c.age[1]) ageB = c.age[2] || 0;
+  var sexB = (c.sex && sex && c.sex === sex) ? 1 : 0;
+  var score = match * (0.5 + 0.5 * cov) + 0.5 * c.prior + ageB + sexB - 1.5 * conflict - 0.1 * unexpl;
+  var triggers = (c.urgentIf || []).filter(function (id) { return P[id]; });
+  return { id: c.id, name: c.name, score: Math.round(score * 100) / 100, match: match, total: total,
+           cov: Math.round(cov * 100) / 100, conflict: conflict, unexpl: unexpl, ageB: ageB, sexB: sexB,
+           urgent: !!c.urgent, triggers: triggers, supportCount: c.f.filter(function (p) { return P[p[0]]; }).length };
+}
+
+// P: object {findingId: true}. Returns ranked array (only candidates with match > 0 when P non-empty).
+function dxRank(data, P, age, sex) {
+  var any = Object.keys(P).some(function (k) { return P[k]; });
+  var rows = data.CANDIDATES.map(function (c) { return dxScoreOne(c, P, age, sex); });
+  if (!any) return { rows: [], note: 'Add findings to rank.' };
+  rows = rows.filter(function (r) { return r.match > 0; });
+  rows.sort(function (a, b) { return b.score - a.score || b.cov - a.cov || a.name.localeCompare(b.name); });
+  return { rows: rows, note: '' };
+}
+
+// Weight a candidate assigns to a finding: +w if supporting, −w if against, 0 otherwise.
+function dxWeight(c, id) {
+  for (var i = 0; i < c.f.length; i++) if (c.f[i][0] === id) return c.f[i][1];
+  for (var j = 0; j < c.x.length; j++) if (c.x[j][0] === id) return -c.x[j][1];
+  return 0;
+}
+
+// Best next finding: maximises weight separation between the top two candidates (not yet selected).
+function dxBestNext(data, P, rows) {
+  if (rows.length < 2) return null;
+  var A = data.CANDIDATES.find(function (c) { return c.id === rows[0].id; });
+  var B = data.CANDIDATES.find(function (c) { return c.id === rows[1].id; });
+  var best = null, bestSep = 0;
+  var seen = {};
+  A.f.concat(A.x, B.f, B.x).forEach(function (p) {
+    var id = p[0];
+    if (seen[id] || P[id]) return; seen[id] = 1;
+    var sep = Math.abs(dxWeight(A, id) - dxWeight(B, id));
+    if (sep > bestSep) { bestSep = sep; best = id; }
+  });
+  return best ? { id: best, sep: bestSep, vs: [A.name, B.name] } : null;
+}
+
+// Must-not-miss banner: urgent candidates with any trigger present, or urgent with match in top 5.
+function dxUrgent(data, rows) {
+  var out = [];
+  rows.forEach(function (r, i) {
+    if (!r.urgent) return;
+    if (r.triggers.length || i < 5) out.push(r);
+  });
+  return out;
+}
+
+
+// Quick picks: unselected findings in the given groups that separate the currently ranked candidates.
+// Weight = Σ over top-10 ranked candidates of |weight(c,f)| / (rank position). Heuristic.
+// With no ranking yet, uses prior-weighted support across all candidates.
+function dxQuickPicks(data, P, rows, groups, n) {
+  var pool = rows.length ? rows.slice(0, 10).map(function (r) { return data.CANDIDATES.find(function (c) { return c.id === r.id; }); })
+                         : data.CANDIDATES.filter(function (c) { return c.prior >= 2; });
+  var scored = [];
+  data.FINDINGS.forEach(function (f) {
+    if (P[f.id] || (groups && groups.indexOf(f.g) === -1)) return;
+    var s = 0;
+    pool.forEach(function (c, i) {
+      var w = Math.abs(dxWeight(c, f.id));
+      if (w) s += rows.length ? w / (i + 1) : w * c.prior / 3;
+    });
+    if (s > 0) scored.push({ f: f, s: s });
+  });
+  scored.sort(function (a, b) { return b.s - a.s || a.f.t.localeCompare(b.f.t); });
+  return scored.slice(0, n).map(function (x) { return x.f; });
+}
+
+// Search: all query words must appear in label, aliases or group. Label-prefix and label matches rank first.
+function dxSearchFindings(data, q, limit) {
+  var toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  var hits = [];
+  data.FINDINGS.forEach(function (f) {
+    var hay = (f.t + ' | ' + f.a + ' | ' + f.g).toLowerCase();
+    if (!toks.every(function (t) { return hay.indexOf(t) !== -1; })) return;
+    var lab = f.t.toLowerCase();
+    var rank = lab.indexOf(toks[0]) === 0 ? 0 : (lab.indexOf(toks[0]) !== -1 ? 1 : 2);
+    hits.push({ f: f, r: rank });
+  });
+  hits.sort(function (a, b) { return a.r - b.r || a.f.t.localeCompare(b.f.t); });
+  return hits.slice(0, limit || 50).map(function (h) { return h.f; });
+}
+
+if (typeof module !== 'undefined') module.exports = { dxValidate: dxValidate, dxRank: dxRank, dxBestNext: dxBestNext, dxUrgent: dxUrgent, dxQuickPicks: dxQuickPicks, dxSearchFindings: dxSearchFindings, dxWeight: dxWeight, dxIndex: dxIndex, dxScoreOne: dxScoreOne };
+
+</script>
+<script>
+// ═══ APP (DOM) — Neuro design system, search-first on-demand entry (v0.3) ═══
+(function () {
+  var D = DX_DATA;
+  var BY = dxIndex(D);
+  var STEPS = [
+    { n: 1, t: 'Symptoms', groups: ['Symptom', 'Context'], hint: 'Type a symptom in plain words, or tap a suggestion. Add as many as needed.' },
+    { n: 2, t: 'Signs', groups: ['Sign'], hint: 'Examination findings. Skip if not examined.' },
+    { n: 3, t: 'Associated', groups: ['Associated'], hint: 'Known conditions and comorbidities.' },
+    { n: 4, t: 'Investigations', groups: ['Urine', 'Lab', 'Imaging', 'Biopsy'], hint: 'Urinalysis, UPCR, serology, imaging, biopsy pattern.' }
+  ];
+  var GROUP_LABEL = { Symptom: 'Symptom', Context: 'Recent event', Sign: 'Sign', Associated: 'Associated', Urine: 'Urine', Lab: 'Blood / lab', Imaging: 'Imaging', Biopsy: 'Biopsy' };
+  var TABS = [
+    { k: 'workup', t: 'Workup' },
+    { k: 'diff', t: 'Differential' },
+    { k: 'topics', t: 'Topics' },
+    { k: 'sources', t: 'Sources & limits' }
+  ];
+  var S = { tab: 'workup', step: 1, sel: {}, age: null, sex: '', q: '', sq: '', topic: null, browse: false, showAll: false, tq: '' };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(s) { return String(s).toLowerCase(); }
+  function selIds() { return Object.keys(S.sel).filter(function (k) { return S.sel[k]; }); }
+  function groupLabel(f) { return GROUP_LABEL[f.g] || f.g; }
+
+  function rank() {
+    if (S.age != null && S.age < 18) return { rows: [], note: 'Patient under 18. This navigator is adult-only (paediatric GN and HUS are out of scope).' };
+    return dxRank(D, S.sel, S.age, S.sex);
+  }
+
+  // ── pieces ───────────────────────────────────────────────────────
+  function findingChip(f, mode) {
+    var on = !!S.sel[f.id];
+    if (on && mode === 'add') return '';
+    return '<button class="fchip' + (on ? ' on' : '') + '" data-act="sel" data-id="' + esc(f.id) + '" aria-pressed="' + on + '" title="' + esc(groupLabel(f)) + '">' +
+      (on ? '✓ ' : '+ ') + esc(f.t) + '</button>';
+  }
+
+  function selectedBlock() {
+    var ids = selIds();
+    if (!ids.length) return '<p class="muted small">Nothing selected yet.</p>';
+    return '<div class="fchips">' + ids.map(function (id) {
+      var f = BY[id];
+      return '<button class="fchip rm" data-act="unsel" data-id="' + esc(id) + '" aria-label="Remove ' + esc(f.t) + '">' + esc(f.t) + ' ✕</button>';
+    }).join('') + '</div><button class="btn sm danger" data-act="reset">Clear all</button>';
+  }
+
+  function urgentLine(rows) {
+    var urg = dxUrgent(D, rows);
+    if (!urg.length) return '';
+    return '<div class="alert"><b>Must-not-miss to exclude:</b> ' + urg.map(function (u) {
+      return '<button class="btn sm" data-act="topic" data-id="' + esc(u.id) + '" style="margin:2px 4px 2px 0">' + esc(u.name) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function miniRank(rows) {
+    if (!rows.length) return '<p class="muted small">Select findings to see candidate diagnoses.</p>';
+    var top = Math.max(rows[0].score, 0.01);
+    return rows.slice(0, 3).map(function (x, i) {
+      var pct = Math.max(0, Math.min(100, Math.round((x.score / top) * 100)));
+      return '<div class="rc' + (x.urgent ? ' urgent' : '') + '" style="padding:10px 12px;margin-bottom:8px">' +
+        '<div class="rc-top"><span class="rk">#' + (i + 1) + '</span><span class="rc-name" style="font-size:13.5px">' + esc(x.name) + '</span>' +
+        (x.urgent ? '<span class="badge urg">MUST-NOT-MISS</span>' : '') + '</div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+    }).join('');
+  }
+
+  // ── Workup ───────────────────────────────────────────────────────
+  function renderWorkup() {
+    var st = STEPS[S.step - 1];
+    var r = rank();
+    var stepFindings = D.FINDINGS.filter(function (f) { return st.groups.indexOf(f.g) !== -1; });
+    var sq = S.sq.trim();
+    var hits = sq ? dxSearchFindings(D, sq, 10) : [];
+    var picks = dxQuickPicks(D, S.sel, r.rows, st.groups, 6);
+    var html = '';
+    html += '<div class="row" style="margin-bottom:10px">' + STEPS.map(function (s) {
+      return '<button class="hbtn' + (S.step === s.n ? ' active' : '') + '" data-act="step" data-n="' + s.n + '">' + s.n + '. ' + esc(s.t) + '</button>';
+    }).join('') + '</div>';
+
+    html += '<section class="panel"><div class="lbl">Step ' + S.step + ' of 4 · ' + esc(st.t) + '</div>' +
+      '<p class="hint">' + esc(st.hint) + '</p>' +
+      '<input type="search" id="sq" style="width:100%;margin-bottom:8px" placeholder="Search any finding, e.g. “blood in pee”, “swollen legs”, “low C3”…" value="' + esc(S.sq) + '" aria-label="Search findings">';
+
+    if (sq) {
+      html += hits.length
+        ? '<div class="fchips">' + hits.map(function (f) { return findingChip(f); }).join('') + '</div>'
+        : '<p class="muted small">No match. Try other words, or browse this step.</p>';
+    } else {
+      html += '<div class="lbl" style="margin-top:6px">Most useful now</div>' +
+        (picks.length ? '<div class="fchips">' + picks.map(function (f) { return findingChip(f); }).join('') + '</div>'
+                      : '<p class="muted small">No suggestions for this step.</p>');
+    }
+
+    html += '<div class="row" style="margin:8px 0"><button class="btn sm" data-act="browse">' +
+      (S.browse ? 'Hide full list' : 'Browse all in this step (' + stepFindings.length + ')') + '</button></div>';
+    if (S.browse) {
+      html += '<div class="fchips">' + stepFindings.map(function (f) { return findingChip(f); }).join('') + '</div>';
+    }
+
+    html += '<div class="row" style="margin-top:6px">' +
+      '<label class="note" style="display:flex;gap:6px;align-items:center">Age<input id="age" type="number" min="0" max="120" inputmode="numeric" style="width:90px" value="' + (S.age == null ? '' : S.age) + '"></label>' +
+      '<label class="note" style="display:flex;gap:6px;align-items:center">Sex<select id="sex"><option value="">not stated</option><option value="F"' + (S.sex === 'F' ? ' selected' : '') + '>Female</option><option value="M"' + (S.sex === 'M' ? ' selected' : '') + '>Male</option></select></label>' +
+      '</div>';
+
+    html += '<div class="lbl" style="margin-top:14px">Selected (' + selIds().length + ')</div>' + selectedBlock();
+    html += '<div class="row" style="margin-top:12px">' +
+      '<button class="btn sm" data-act="prev"' + (S.step === 1 ? ' disabled' : '') + '>← Back</button>' +
+      '<button class="btn sm" data-act="next"' + (S.step === 4 ? ' disabled' : '') + '>Next →</button></div>';
+    html += '</section>';
+
+    html += '<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px">' +
+      '<div class="lbl" style="margin:0">Leading candidates</div>' +
+      '<button class="btn sm" data-act="tab" data-t="diff">Full differential →</button></div>' +
+      urgentLine(r.rows) + (r.note ? '<p class="muted small">' + esc(r.note) + '</p>' : '') + miniRank(r.rows) +
+      '<p class="hint" style="margin-top:6px">Heuristic ranking, not a diagnosis.</p></section>';
+    return html;
+  }
+
+  // ── Differential ─────────────────────────────────────────────────
+  function renderDiff() {
+    var r = rank();
+    var html = '<section class="panel"><div class="lbl">Differential · ranked · ' + selIds().length + ' findings</div>';
+    if (r.note) html += '<p class="muted small">' + esc(r.note) + '</p>';
+    html += urgentLine(r.rows);
+    if (!r.rows.length && !r.note) html += '<p class="muted small">Select findings in Workup to rank candidates.</p>';
+    var top = r.rows.length ? Math.max(r.rows[0].score, 0.01) : 1;
+    var shown = S.showAll ? r.rows : r.rows.slice(0, 10);
+    html += shown.map(function (x, i) {
+      var pct = Math.max(0, Math.min(100, Math.round((x.score / top) * 100)));
+      return '<div class="rc' + (x.urgent ? ' urgent' : '') + '">' +
+        '<div class="rc-top"><span class="rk">#' + (i + 1) + '</span><span class="rc-name">' + esc(x.name) + '</span>' +
+        (x.urgent ? '<span class="badge urg">MUST-NOT-MISS</span>' : '') + '</div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="meta">' + x.supportCount + ' supporting · weight ' + x.match + '/' + x.total + ' · conflicts ' + x.conflict + ' · score ' + x.score + '</div>' +
+        '<button class="btn sm" data-act="topic" data-id="' + esc(x.id) + '">Open topic</button></div>';
+    }).join('');
+    if (r.rows.length > 10) html += '<button class="btn sm" data-act="showall">' + (S.showAll ? 'Show top 10' : 'Show all ' + r.rows.length) + '</button>';
+    var nx = dxBestNext(D, S.sel, r.rows);
+    if (nx) {
+      html += '<div class="next"><p><b>Best next finding</b> separates <i>' + esc(nx.vs[0]) + '</i> from <i>' + esc(nx.vs[1]) + '</i>:</p>' +
+        '<button class="fchip" data-act="sel" data-id="' + esc(nx.id) + '">+ ' + esc(BY[nx.id].t) + '</button></div>';
+    }
+    html += '<p class="hint" style="margin-top:12px">Heuristic ranking, not a diagnosis. Weights unvalidated. See Sources &amp; limits.</p></section>';
+    return html;
+  }
+
+  // ── Topics ───────────────────────────────────────────────────────
+  function renderTopics() {
+    var tq = S.tq.trim();
+    var list = D.CANDIDATES.filter(function (c) {
+      if (!tq) return true;
+      return norm(c.name + ' ' + D.TOPICS[c.id].def + ' ' + D.TOPICS[c.id].pres.join(' ')).indexOf(norm(tq)) !== -1 ||
+             tq.toLowerCase().split(/\s+/).every(function (t) { return norm(c.name + ' ' + D.TOPICS[c.id].def).indexOf(t) !== -1; });
+    });
+    return '<section class="panel"><div class="lbl">Topics · ' + list.length + ' of ' + D.CANDIDATES.length + '</div>' +
+      '<input type="search" id="topicq" style="width:100%;margin-bottom:10px" placeholder="Search topics (e.g. crescent, hepatitis, oliguria)…" value="' + esc(S.tq) + '" aria-label="Search topics">' +
+      list.map(function (c) {
+        var short = D.TOPICS[c.id].def.split('. ')[0];
+        return '<div class="ai" data-act="topic" data-id="' + esc(c.id) + '"><span class="t">' + esc(c.name) + '</span>' +
+          (c.urgent ? ' <span class="badge urg">MUST-NOT-MISS</span>' : '') + '<div class="h">' + esc(short) + '</div></div>';
+      }).join('') + '</section>';
+  }
+
+  function renderTopic(id) {
+    var c = D.CANDIDATES.find(function (x) { return x.id === id; });
+    var T = D.TOPICS[id];
+    function list(arr) { return '<ul>' + arr.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>'; }
+    return '<section class="panel topic">' +
+      '<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="back-topics">← Topics</button>' +
+      '<button class="btn sm" data-act="rank-with">Back to Workup</button></div>' +
+      '<div class="lbl">Topic</div><h2>' + esc(c.name) + '</h2>' +
+      (c.urgent ? '<div class="alert"><b>Must-not-miss.</b> Check the red flags below before attributing the picture to a benign cause.</div>' : '') +
+      '<p class="def">' + esc(T.def) + '</p>' +
+      '<h3>Presentation</h3>' + list(T.pres) +
+      '<h3>Diagnostic workup</h3>' + list(T.dx) +
+      '<h3>Associated conditions</h3>' + list(T.assoc) +
+      '<h3>Biopsy</h3>' + list(T.bx) +
+      '<h3>Red flags</h3>' + list(T.red) +
+      '<h3>Weighted findings in this navigator</h3>' +
+      '<table class="gtab">' + c.f.map(function (p) { return '<tr><td class="w">+' + p[1] + '</td><td>' + esc(BY[p[0]].t) + '</td></tr>'; }).join('') +
+      c.x.map(function (p) { return '<tr><td class="w" style="color:var(--rd)">−' + p[1] + '</td><td>' + esc(BY[p[0]].t) + ' <span class="muted">(argues against)</span></td></tr>'; }).join('') + '</table>' +
+      '<div class="sec-h">Sources</div><p class="note">' + c.src.map(function (s) { return esc(D.SOURCES[s].n); }).join('<br>') + '</p>' +
+      '<p class="small verify" style="margin-top:10px">Criteria marked “verify” are from recall or a partial source. Check against the named guideline before clinical use.</p>' +
+      '</section>';
+  }
+
+  // ── Sources ──────────────────────────────────────────────────────
+  function renderSources() {
+    return '<section class="panel"><div class="lbl">Sources and verification status</div>' +
+      '<p class="note">Nothing here is marked verified unless its status says the primary source was opened.</p>' +
+      '<ul class="slist" style="list-style:none;margin-top:10px">' +
+      Object.keys(D.SOURCES).map(function (k) {
+        return '<li><b>' + esc(D.SOURCES[k].n) + '</b><br><span class="st">' + esc(D.SOURCES[k].st) + '</span></li>';
+      }).join('') + '</ul>' +
+      '<div class="sec-h">Limits</div><ul class="note" style="margin-left:18px">' +
+      '<li>Ranking weights and priors are heuristic and unvalidated.</li>' +
+      '<li>Not tested on real cases or a phone. No independent review yet.</li>' +
+      '<li>Diagnosis only. No treatment content in this build.</li>' +
+      '<li>Adults only (≥18 y).</li>' +
+      '<li>Scope: whole kidney (haematuria, proteinuria, oedema, AKI, CKD, hypertension, stones, cystic and thrombotic disease).</li>' +
+      '<li>Coverage: competitors are listed, but not every rare cause. Use the topic index for breadth.</li>' +
+      '</ul></section>';
+  }
+
+  // ── Header search ────────────────────────────────────────────────
+  function renderHeaderSearch() {
+    var q = S.q.trim();
+    if (!q) return '';
+    var fs = dxSearchFindings(D, q, 14);
+    var ts = D.CANDIDATES.filter(function (c) {
+      return q.toLowerCase().split(/\s+/).every(function (t) { return norm(c.name + ' ' + D.TOPICS[c.id].def).indexOf(t) !== -1; });
+    }).slice(0, 8);
+    return '<section class="panel gres"><div class="lbl">Results for “' + esc(q) + '”</div>' +
+      (fs.length ? '<div class="sec-h">Findings · tap to add to selection</div><div class="fchips">' + fs.map(function (f) { return findingChip(f); }).join('') + '</div>' : '') +
+      (ts.length ? '<div class="sec-h">Topics</div>' + ts.map(function (c) {
+        return '<div class="ai" data-act="topic" data-id="' + esc(c.id) + '"><span class="t">' + esc(c.name) + '</span></div>';
+      }).join('') : '') +
+      (!fs.length && !ts.length ? '<p class="muted small">No match.</p>' : '') + '</section>';
+  }
+
+  function renderTabs() {
+    document.getElementById('tabs').innerHTML = TABS.map(function (t) {
+      return '<button class="hbtn' + ((S.tab === t.k && !S.topic) ? ' active' : '') + '" data-act="tab" data-t="' + t.k + '">' + esc(t.t) + '</button>';
+    }).join('');
+  }
+
+  function render() {
+    renderTabs();
+    var body;
+    if (S.topic) body = renderTopic(S.topic);
+    else if (S.tab === 'workup') body = renderWorkup();
+    else if (S.tab === 'diff') body = renderDiff();
+    else if (S.tab === 'topics') body = renderTopics();
+    else body = renderSources();
+    document.getElementById('app').innerHTML = (S.q.trim() && !S.topic ? renderHeaderSearch() : '') + body;
+  }
+
+  function act(el) {
+    var a = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+    if (a === 'sel') { if (S.sel[id]) delete S.sel[id]; else { S.sel[id] = true; S.sq = ''; } }
+    else if (a === 'unsel') { delete S.sel[id]; }
+    else if (a === 'step') { S.step = +el.getAttribute('data-n'); S.sq = ''; S.browse = false; }
+    else if (a === 'next') { if (S.step < 4) { S.step++; S.sq = ''; S.browse = false; } }
+    else if (a === 'prev') { if (S.step > 1) { S.step--; S.sq = ''; S.browse = false; } }
+    else if (a === 'browse') { S.browse = !S.browse; }
+    else if (a === 'reset') { S.sel = {}; S.age = null; S.sex = ''; S.sq = ''; S.q = ''; S.browse = false; S.showAll = false; }
+    else if (a === 'showall') { S.showAll = !S.showAll; }
+    else if (a === 'tab') { S.tab = el.getAttribute('data-t'); S.topic = null; S.q = ''; }
+    else if (a === 'topic') { S.topic = id; S.q = ''; }
+    else if (a === 'back-topics') { S.topic = null; S.tab = 'topics'; }
+    else if (a === 'rank-with') { S.topic = null; S.tab = 'workup'; }
+    render();
+  }
+
+  function refocus(id) {
+    var el = document.getElementById(id);
+    if (el) { el.focus(); var n = el.value.length; try { el.setSelectionRange(n, n); } catch (x) {} }
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (el) act(el);
+  });
+  document.getElementById('gs').addEventListener('input', function (e) { S.q = e.target.value; render(); refocus('gs'); });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.id === 'sq') { S.sq = t.value; render(); refocus('sq'); }
+    else if (t.id === 'topicq') { S.tq = t.value; render(); refocus('topicq'); }
+    else if (t.id === 'age') { var v = t.value === '' ? null : +t.value; S.age = (v == null || isNaN(v)) ? null : v; render(); refocus('age'); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'sex') { S.sex = e.target.value; render(); }
+  });
+
+  render();
+})();
+
+</script>
+</body>
+</html>
