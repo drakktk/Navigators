@@ -1,4 +1,22 @@
-const V="nav-07fa17e3";const F=["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "ct-navigator.html", "mri-signal-navigator.html", "acid-base-navigator.html", "bacterial-id-navigator.html", "neuro-localization-navigator.html", "kidney-workup-navigator.html", "microbe-association-navigator.html"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
+const CACHE = "amn-v064";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+self.addEventListener("install", function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function(e){
+  e.waitUntil(caches.keys().then(function(keys){
+    return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
+});
+self.addEventListener("fetch", function(e){
+  if(e.request.method !== "GET") return;
+  e.respondWith(caches.match(e.request, {ignoreSearch:true}).then(function(hit){
+    if(hit) return hit;
+    return fetch(e.request).then(function(resp){
+      if(resp && resp.ok && new URL(e.request.url).origin === self.location.origin){
+        var copy = resp.clone(); caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
+      }
+      return resp;
+    });
+  }).catch(function(){ return caches.match("./index.html"); }));
+});
