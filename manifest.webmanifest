@@ -1,6 +1,6 @@
 {
-  "name": "Antimicrobial Coverage Navigator",
-  "short_name": "Antimicrobial",
+  "name": "Navigators",
+  "short_name": "Navigators",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

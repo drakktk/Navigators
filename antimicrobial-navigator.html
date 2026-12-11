@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antimicrobial Coverage Navigator v0.64</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1117;--pn:#161b22;--pn2:#1c2330;--bd:#30363d;--tx:#e6edf3;--mu:#8b949e;--ac:#58a6ff;--gr:#7ec8a4;--rd:#f47c7c;--am:#f7c948;--pu:#c778dd}
+body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;min-height:100vh;overflow-x:hidden;padding-bottom:60px}
+header{background:var(--pn);border-bottom:1px solid var(--bd);padding:12px 16px;position:sticky;top:0;z-index:10}
+h1{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ac)}
+.sub{font-size:11px;color:var(--mu);font-style:italic}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:flex-start}
+#qwrap{position:relative;flex:1 1 100%}
+#q{width:100%;background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:10px;font-size:16px;min-height:44px;font-family:inherit}
+#q:focus{outline:none;border-color:var(--ac)}
+#sug{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--pn);border:1px solid var(--bd);border-radius:8px;max-height:60vh;overflow-y:auto;z-index:30;display:none;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.sug-item{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff10;color:var(--tx);padding:10px 12px;font:inherit;min-height:44px;cursor:pointer}
+.sug-item:hover,.sug-item.hl{background:var(--pn2)}
+.sug-item b{font-weight:600}
+.sk{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--mu);border:1px solid var(--bd);border-radius:4px;padding:0 4px}
+.sh{font-size:11px;color:var(--mu);font-style:italic}
+.sug-empty{padding:12px;color:var(--mu);font-size:12px}
+.btn{background:none;border:1px solid var(--bd);color:var(--mu);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:0 12px;border-radius:6px;cursor:pointer;min-height:44px}
+.btn:hover{color:var(--tx);border-color:var(--ac)}
+.btn.on{color:var(--ac);border-color:var(--ac);background:#0e1d30}
+.btn.sm{min-height:36px;padding:0 10px;font-size:11px}
+.btn.danger{color:var(--rd);border-color:#f47c7c66}
+.edit-only{display:none}
+#estat{font-size:11.5px;color:var(--mu);margin-top:6px;min-height:14px}
+main{padding:14px 16px 40px;max-width:1000px;margin:0 auto}
+.panel{background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font-size:12px;padding:6px 10px;border-radius:14px;border:1px solid var(--bd);background:none;color:var(--mu);cursor:pointer;min-height:36px;font-family:inherit;text-align:left}
+.chip:hover{color:var(--tx);border-color:var(--ac)}
+.chip.on{color:var(--ac);border-color:var(--ac);background:#0e1d30}
+.item{display:block;width:100%;text-align:left;background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:6px;color:var(--tx);font:inherit;cursor:pointer;min-height:44px}
+.item:hover{border-color:var(--ac)}
+.item.add{border-style:dashed;color:var(--gr)}
+.item .g{float:right;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--mu)}
+.item .h{display:block;font-size:11.5px;color:var(--mu);font-style:italic;margin-top:2px}
+.tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid currentColor;margin-right:6px;min-width:44px;text-align:center}
+.DOC{color:var(--gr)}.L1{color:var(--ac)}.L2{color:var(--am)}.L3{color:var(--pu)}.AV{color:var(--rd)}
+.row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ffffff10}
+.row:last-child{border-bottom:0}
+.row .d{font-weight:600;cursor:pointer;color:var(--ac);background:none;border:0;font:inherit;text-align:left;padding:0}
+.row .d:hover{text-decoration:underline}
+.note{font-size:12px;color:var(--mu);margin-top:2px}
+.pearl{font-size:12.5px;border-left:3px solid var(--am);padding:6px 10px;margin-top:10px;background:#2a220a55}
+.verify{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--am);border:1px solid #f7c94866;border-radius:4px;padding:0 5px;margin-left:6px}
+.src{font-size:11px;color:var(--mu);margin-top:8px}
+.crumb{font-size:12px;color:var(--mu);margin-bottom:8px}
+.crumb a{color:var(--ac);cursor:pointer}
+.warn{border:1px solid #f47c7c66;background:#2a0e0e;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+.warn b{color:var(--rd)}
+.warn summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
+.warn summary::-webkit-details-marker{display:none}
+.warn-body{margin-top:8px}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--pn2);color:var(--ac);text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:6px;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid #ffffff10;vertical-align:top}
+td.c{text-align:center;font-family:'IBM Plex Mono',monospace;font-weight:600}
+.cell-DOC{background:#0d2019;color:var(--gr)}.cell-L1{background:#0e1d30;color:var(--ac)}.cell-L2{background:#2a220a;color:var(--am)}.cell-L3{background:#1e0a2a;color:var(--pu)}.cell-AV{background:#2a0e0e;color:var(--rd)}
+.ef{background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:8px;font:inherit;font-size:14px;width:100%;margin-bottom:8px}
+.ef:focus{outline:none;border-color:var(--ac)}
+textarea.ef{min-height:70px;resize:vertical}
+.fl{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--mu);margin:6px 0 3px}
+.erow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #ffffff10}
+.erow select{flex:1 1 150px;margin-bottom:0}
+.erow .ef{flex:2 1 170px;margin-bottom:0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0d2019;border:1px solid var(--gr);color:var(--gr);padding:9px 18px;border-radius:8px;font-size:12px;display:none;z-index:50;font-family:'IBM Plex Mono',monospace}
+footer{font-size:11px;color:var(--mu);font-style:italic;border-top:1px solid var(--bd);padding:12px 16px;margin-top:20px}
+@media(min-width:720px){#qwrap{flex:1 1 360px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ANTIMICROBIAL COVERAGE NAVIGATOR</h1>
+  <div class="sub">organism → agents by line of therapy · drug → spectrum · multi-target coverage · no doses in this build</div>
+  <div class="bar">
+    <div id="qwrap">
+      <input id="q" type="search" autocomplete="off" aria-label="Search organisms and drugs" placeholder="Search organism or drug (e.g. ESBL, MRSA, Pseudomonas, fluconazole)…">
+      <div id="sug"></div>
+    </div>
+    <button class="btn" data-act="tab" data-v="org" id="bOrg">By organism</button>
+    <button class="btn" data-act="tab" data-v="drug" id="bDrg">By drug</button>
+    <button class="btn" data-act="tab" data-v="combo" id="bCmb">Multi-target</button>
+    <button class="btn" data-act="toggle-edit" id="bEdit">Edit: off</button>
+    <button class="btn edit-only" data-act="save">Save file</button>
+    <button class="btn edit-only danger" data-act="reset-data">Reset data</button>
+  </div>
+  <div id="estat"></div>
+</header>
+<main id="app"></main>
+<div id="toast"></div>
+<footer>
+  Drafted from recall with guideline anchors named. Not checked against primary sources in this build. Spectra and lines are teaching orientation, not prescribing guidance. Local antibiogram and current guidelines govern. Verify tags mark items that need a source check.
+</footer>
+<script>
+// ═══ DRUG DICTIONARY: [id, name, class, spectrum summary, key cautions (non-dose)] ═══
+var DRUGS = [
+["pen","Penicillin G / V","Penicillin (narrow)","Streptococci (GAS, GBS, penicillin-susceptible pneumococcus), N. meningitidis, T. pallidum, Listeria, most clostridia, oral anaerobes. Inactive vs penicillinase-producing staphylococci.","Formulation and route specific. Benzathine is IM only."],
+["bpen","Benzathine penicillin G","Long-acting penicillin","T. pallidum (non-neurological syphilis), GAS (rheumatic fever prophylaxis).","IM only; not for CNS infection. Never IV."],
+["amp","Ampicillin","Aminopenicillin","E. faecalis, Listeria, streptococci, H. influenzae (non-beta-lactamase), susceptible E. coli.","Rash in EBV/CMV mononucleosis is not a true allergy."],
+["amox","Amoxicillin","Aminopenicillin (oral)","As ampicillin, oral. Pneumococcus, H. influenzae (non-beta-lactamase), E. faecalis.","As ampicillin."],
+["amox_cl","Amoxicillin-clavulanate","BLI combination","Adds beta-lactamase producers (H. influenzae, M. catarrhalis, MSSA, Bacteroides, Prevotella, Pasteurella, many E. coli). Not reliable for ESBL, AmpC or Pseudomonas.","Cholestatic hepatitis, mainly with prolonged courses."],
+["amp_sb","Ampicillin-sulbactam","BLI combination","MSSA, anaerobes, Pasteurella, Eikenella, Acinetobacter baumannii (susceptible isolates, high-dose). Not Pseudomonas.","Acinetobacter activity depends on the sulbactam component."],
+["pip_tazo","Piperacillin-tazobactam","Antipseudomonal ureidopenicillin + BLI","Pseudomonas, anaerobes, non-ESBL Enterobacterales, E. faecalis, streptococci. Less reliable than meropenem for ESBL bacteraemia.","Not recommended for ESBL bacteraemia. MERINO 2018 stopped for futility: 30-day mortality 12.3% vs 3.7% with meropenem; non-inferiority not met (verify)."],
+["oxa","Anti-staphylococcal penicillins (nafcillin, oxacillin, flucloxacillin)","Penicillinase-resistant penicillin","MSSA, streptococci. No MRSA, no enterococci, no Gram-negatives.","Hepatotoxicity (nafcillin, flucloxacillin). Neutropenia with prolonged use."],
+["cefazolin","Cefazolin","1st-generation cephalosporin (IV)","MSSA, streptococci, E. coli and Klebsiella (non-ESBL), Proteus mirabilis. Not enterococci, MRSA, ESBL or anaerobes. Poor CNS penetration.","Neurotoxicity risk is low at standard use; check renal function."],
+["cephalexin","Cephalexin","1st-generation cephalosporin (oral)","MSSA and streptococci in skin infection, uncomplicated E. coli and Proteus.","Oral form has limited systemic exposure. Not for serious systemic infection."],
+["cefuroxime","Cefuroxime","2nd-generation cephalosporin","H. influenzae, M. catarrhalis, streptococci, non-ESBL E. coli. Lyme disease (oral alternative).","Oral absorption is variable."],
+["ceftriaxone","Ceftriaxone","3rd-generation cephalosporin","Pneumococcus (including intermediate), N. meningitidis, N. gonorrhoeae, H. influenzae, M. catarrhalis, non-ESBL Enterobacterales, Borrelia (neuro and carditis), Salmonella carriage. No Pseudomonas, enterococci or Listeria.","Biliary sludging and pseudolithiasis. Avoid with IV calcium in neonates (verify)."],
+["cefe_enmet","Cefepime-enmetazobactam","Cephalosporin + beta-lactamase inhibitor (enmetazobactam)","ESBL-producing Enterobacterales in cUTI and outside the urinary tract as an alternative (IDSA 2026 ESBL-E sections). Spectrum from recall; verify against label.","Cephalosporin class cautions. Confirm renal dose adjustment against label (verify). Not for enterococci or anaerobes."],
+["cefepime","Cefepime","4th-generation cephalosporin","Pseudomonas, non-ESBL Enterobacterales (AmpC-stable), streptococci, MSSA (less reliable). Not reliable for ESBL, enterococci, MRSA or most anaerobes.","Neurotoxicity (encephalopathy, myoclonus) in renal impairment."],
+["ceftaz","Ceftazidime","3rd-generation antipseudomonal cephalosporin","Pseudomonas, non-ESBL Enterobacterales, Burkholderia pseudomallei (intensive phase). Not enterococci, not anaerobes.","Neurotoxicity in renal impairment."],
+["cefoxitin","Cefoxitin","2nd-generation cephamycin","Anaerobes (including Bacteroides), E. coli and Klebsiella (non-ESBL), M. abscessus (IV, in specialist regimens).","Limited streptococcal and staphylococcal activity relative to newer agents."],
+["ceftaroline","Ceftaroline","5th-generation cephalosporin (anti-MRSA)","MRSA, MSSA, pneumococcus, E. coli and Klebsiella (non-ESBL), H. influenzae. Not Pseudomonas, not reliable for ESBL.","Initial alternative for native-valve MRSA IE in AHA 2026 Table 1 (verify regimen row)."],
+["ctz_tazo","Ceftolozane-tazobactam","Antipseudomonal cephalosporin + BLI","Pseudomonas (including many MDR), ESBL and AmpC Enterobacterales. Not carbapenemase producers, not Acinetobacter, not Stenotrophomonas.","Reserve for difficult-to-treat resistance per stewardship."],
+["ctaz_avi","Ceftazidime-avibactam","Cephalosporin + BLI","KPC, OXA-48-like, AmpC and ESBL Enterobacterales; Pseudomonas. Not metallo-beta-lactamases (NDM, VIM, IMP) unless combined with aztreonam. Not Acinetobacter or Stenotrophomonas.","Stewardship-restricted."],
+["imi_rel","Imipenem-relebactam","Carbapenem + BLI","KPC, AmpC, ESBL Enterobacterales; some Pseudomonas. Not reliable for NDM or OXA-48.","Stewardship-restricted. Seizure risk as for carbapenems."],
+["mero_vab","Meropenem-vaborbactam","Carbapenem + BLI","KPC-producing and other serine carbapenemase Enterobacterales, ESBL, AmpC. Not NDM. Not reliable for OXA-48.","Stewardship-restricted."],
+["mero","Meropenem","Carbapenem","Broad Gram-negative (ESBL, AmpC, susceptible Pseudomonas, susceptible Acinetobacter), anaerobes including B. fragilis, streptococci. Not MRSA, not Stenotrophomonas, not reliable for enterococci.","Seizure threshold. Lowers valproate levels, a clinically important interaction."],
+["erta","Ertapenem","Carbapenem (long-acting)","ESBL and AmpC Enterobacterales, anaerobes, streptococci. Not Pseudomonas, not Acinetobacter, not enterococci.","As meropenem, including the valproate interaction."],
+["imi","Imipenem-cilastatin","Carbapenem","Broad Gram-negative (ESBL, AmpC, susceptible Pseudomonas), anaerobes, streptococci, enterococci (not reliable for E. faecium). Not MRSA, not Stenotrophomonas, not Acinetobacter reliably.","Label (imipenem-cilastatin, checked): indicated for LRTI, UTI, intra-abdominal, gynaecologic, septicaemia, bone and joint, skin and endocarditis infections; not indicated for meningitis; not recommended for CNS infections in children (seizures); caution in children under 30 kg with impaired renal function (label). Seizure threshold. Lowers valproate levels, as for other carbapenems. Dosing not in build."],
+["cefiderocol","Cefiderocol","Siderophore cephalosporin","Carbapenem-resistant Enterobacterales (KPC, NDM, OXA-48), MDR Pseudomonas, Acinetobacter (CRAB as last resort only), Stenotrophomonas (variable).","CREDIBLE-CR (verify): excess all-cause mortality in carbapenem-resistant Acinetobacter, mainly in subgroup analyses with important limitations. IDSA 2026 lists it as an alternative for invasive CRAB (with another agent, when sulbactam-durlobactam is resisted or unavailable), a preferred monotherapy for Stenotrophomonas, and an alternative for NDM and KPC (verify)."],
+["sulb_durlo","Sulbactam-durlobactam","Sulbactam + BLI","Carbapenem-resistant Acinetobacter baumannii complex (ATTACK trial). Not Pseudomonas.","ATTACK (Lancet Infect Dis 2023, verify): 28-day mortality 19% vs 32% with colistin (non-inferior); nephrotoxicity 13% vs 38%. Preferred with imipenem or meropenem for invasive CRAB (IDSA 2026). CRAB only. Confirm susceptibility."],
+["aztreonam","Aztreonam","Monobactam","Gram-negative aerobes including Pseudomonas, ESBL Enterobacterales; stable to metallo-beta-lactamases. No Gram-positive or anaerobic activity.","Partner with ceftazidime-avibactam for NDM."],
+["azt_avi","Aztreonam-avibactam","Monobactam + BLI","NDM-producing Enterobacterales (FDA-approved); active against KPC and OXA-48-like producers as alternative (IDSA 2026). Not Acinetobacter or Stenotrophomonas.","Limited availability in many countries; check local access (verify). Stewardship-restricted."],
+["vanc","Vancomycin","Glycopeptide","MRSA, MSSA, coagulase-negative staphylococci, streptococci, ampicillin-susceptible enterococci, oral C. difficile (not systemic). No Gram-negatives. No VRE.","Nephrotoxicity. AUC-guided monitoring: target AUC 400 with Bayesian or two-level monitoring replaces trough 10–20 mg/L (2020 consensus; no newer consensus found; verify). Infusion reactions."],
+["dapto","Daptomycin","Lipopeptide","MRSA and MSSA bacteraemia, endocarditis, osteoarticular infection, VRE faecium (high dose, verify), enterococci. Not pneumonia (inactivated by surfactant). No Gram-negatives.","CK elevation and myopathy (hold statins). Eosinophilic pneumonia."],
+["linez","Linezolid","Oxazolidinone (bacteriostatic)","MRSA (including pneumonia, ZEPHyR), VRE, streptococci, Nocardia (variable), M. tuberculosis (MDR regimens). No Gram-negatives.","Myelosuppression with use beyond about 2 weeks. Serotonin syndrome with SSRIs or SNRIs. Optic and peripheral neuropathy. Lactic acidosis."],
+["clinda","Clindamycin","Lincosamide","Streptococci (GAS, GBS), MSSA, most anaerobes (resistance variable), toxin suppression in toxic streptococcal syndromes. Not enterococci, Gram-negatives or Pseudomonas.","Strongest C. difficile risk of the common agents. Inducible macrolide-lincosamide resistance (test with D-test)."],
+["tmp","Trimethoprim-sulfamethoxazole","Antifolate combination","MSSA and MRSA in skin infection (oral), E. coli and Klebsiella (susceptible), Proteus, Salmonella, Shigella, Stenotrophomonas, Nocardia, Pneumocystis, Listeria (alternative), Cyclospora, Isospora. Not enterococci, Pseudomonas or anaerobes.","Hyperkalaemia, creatinine rise, cytopenias, severe cutaneous reactions, sulfonamide allergy. Avoid near term."],
+["nitro","Nitrofurantoin","Urinary-concentrating antibacterial","E. coli, S. saprophyticus, E. faecalis in uncomplicated cystitis. No systemic levels: not for pyelonephritis or bacteraemia.","Pulmonary and hepatic toxicity with long courses. Avoid at reduced renal function (label, verify). G6PD haemolysis."],
+["fosfo","Fosfomycin","Phosphonic acid (oral)","Uncomplicated cystitis: E. coli (including ESBL), E. faecalis, S. saprophyticus. Not for bacteraemia in this form.","Single-dose oral form is used for cystitis only."],
+["sulop","Sulopenem etzadroxil-probenecid","Oral penem (probenecid co-formulated)","US label (Orlynvah, revised 12/2025, checked): uUTI only, in adult women with limited or no alternative oral options; organisms E. coli, K. pneumoniae, P. mirabilis. Not indicated for cUTI, step-down after IV cUTI, or cIAI. Positions differ: IDSA 2026 (pp. 7-8) lists it as an ESBL-E cUTI alternative after initial clinical improvement, following 5 days of IV therapy. That is outside the US label; both positions are shown, not blended. Not suggested as oral transition for ESBL-E bloodstream infection (IDSA 2026 p. 9).","Label (revised 12/2025, checked): contraindicated with known uric acid kidney stones, beta-lactam hypersensitivity, and concomitant ketorolac; ketoprofen not recommended; probenecid interactions (methotrexate, rifampin, sulfonylureas, lorazepam, indomethacin, naproxen). Probenecid can cause uric acid nephropathy in patients at risk of tumour lysis syndrome (warning 5.5, added 12/2025): take measures to reduce the risk. Hypersensitivity including anaphylaxis (5.1); CDAD (5.2). Prescribe only for proven or strongly suspected susceptible uUTI; otherwise it adds no benefit and increases resistance (5.6). Pediatric safety and effectiveness not established. Not recommended with CrCL under 15 mL/min or on haemodialysis (label renal threshold; renal dosing is outside this tool). Diarrhoea 10%. Oral; uUTI only."],
+["gepo","Gepotidacin","Triazaacenaphthylene (oral)","Uncomplicated UTI: label (Blujepa, SPL 2025, checked) lists E. coli, K. pneumoniae, C. freundii complex, S. saprophyticus, E. faecalis; uncomplicated urogenital gonorrhoea is also labelled. IDSA 2026 ESBL-E and CRE uUTI sections (verify). Not for systemic infection.","Label (2025, checked): females 12 years and older weighing at least 40 kg only. Avoid strong CYP3A4 inhibitors; avoid strong CYP3A4 inducers (strong and moderate for gonorrhoea). QT prolongation signal (verify section 5 wording). Oral; uUTI and uncomplicated gonorrhoea only."],
+["pivmec","Pivmecillinam","Oral amdinocillin prodrug","Uncomplicated cystitis: E. coli (including ESBL), Klebsiella, Proteus. Not enterococci or Pseudomonas.","Gastrointestinal effects. Availability varies (verify)."],
+["cipro","Ciprofloxacin","Fluoroquinolone (antipseudomonal)","Pseudomonas, Enterobacterales (susceptibility-dependent), Legionella, B. anthracis, Y. pestis, Francisella, N. meningitidis (prophylaxis), some anaerobes weakly. Poor pneumococcal activity. Not MRSA, not enterococci.","Boxed warnings: tendinopathy, neuropathy, CNS effects, myasthenia exacerbation. QT prolongation. Dysglycaemia. Aortic aneurysm and dissection (FDA 2018)."],
+["levo","Levofloxacin","Respiratory fluoroquinolone","Pneumococcus (including resistant), H. influenzae, M. catarrhalis, Legionella, Mycoplasma, Chlamydophila, Enterobacterales (susceptible), second-line TB. Not MRSA, not enterococci.","As ciprofloxacin."],
+["tobra","Tobramycin","Aminoglycoside","Aerobic Gram-negatives including Pseudomonas aeruginosa (combination with a beta-lactam in endocarditis, AHA 2026 Table 4). Intrinsically inactive vs anaerobes and Stenotrophomonas.","Nephrotoxicity, ototoxicity, neuromuscular blockade. Monitor peak and trough levels. Avoid stacking nephrotoxins."],
+["genta","Gentamicin","Aminoglycoside","Enterobacterales (synergy with beta-lactams), enterococcal endocarditis synergy, Francisella, Brucella (adjunct), Y. pestis, Listeria synergy (verify). Intrinsic resistance in Stenotrophomonas, Burkholderia, anaerobes.","Nephrotoxicity, ototoxicity, neuromuscular blockade. Monitor levels. Avoid stacking nephrotoxins."],
+["amik","Amikacin","Aminoglycoside","Gram-negatives including some gentamicin-resistant, adjunct for M. abscessus and Nocardia (IV). Inhaled and liposomal forms for MAC (verify).","As gentamicin. Inhaled form causes bronchospasm."],
+["strep","Streptomycin","Aminoglycoside","M. tuberculosis (second line), Francisella, Y. pestis, Brucella (with doxycycline), enterococcal synergy.","Ototoxicity, nephrotoxicity."],
+["colistin","Colistin (polymyxin E)","Polymyxin","Carbapenem-resistant Gram-negatives (Acinetobacter, KPC, NDM, OXA-48), MDR Pseudomonas (last resort). Not Proteus, Serratia or Burkholderia. No Gram-positive activity.","Nephrotoxicity and neurotoxicity. Poor lung and CSF penetration. Last resort."],
+["doxy","Doxycycline","Tetracycline","Rickettsiae, Chlamydia, Borrelia, Brucella (with partner), Bartonella, Ehrlichia and Anaplasma, Mycoplasma, Coxiella (with hydroxychloroquine if chronic), Legionella (alternative), MSSA and MRSA (skin), Vibrio, B. anthracis (alternative), Pasteurella, Onchocerca (Wolbachia), Burkholderia (eradication alternative).","Avoid in pregnancy and under 8 years (tooth staining). Photosensitivity. Take upright. Chelates with polyvalent cations."],
+["tet","Tetracycline","Tetracycline","H. pylori (bismuth quadruple component), Chlamydia, Rickettsia, Vibrio cholerae (alternative), Brucella (alternative).","As doxycycline."],
+["mino","Minocycline","Tetracycline","MRSA (oral skin infection), Acinetobacter and Stenotrophomonas (alternative), Nocardia (alternative), M. marinum (alternative).","Vestibular effects, pigmentation, drug-induced lupus-like syndrome."],
+["erav","Eravacycline","Fluorocycline (IV)","Label (Xerava, SPL 2025, checked): complicated intra-abdominal infections only, adults 18 years and older. Not labelled for bloodstream or urinary infection; IDSA 2026 Q3.4-3.6 positions unchanged. Gram-negative, Gram-positive and anaerobic activity in vitro; Pseudomonas not covered (verify).","Label (checked): permanent tooth discoloration and enamel hypoplasia with use in children under 8 years; tetracycline-class hypersensitivity including anaphylaxis; not recommended in breastfeeding; inhibition of bone growth in children. Low serum levels (verify)."],
+["tige","Tigecycline","Glycylcycline (IV)","Broad: MRSA, VRE, ESBL and many CRE, Acinetobacter (susceptible), Stenotrophomonas (alternative), anaerobes, M. abscessus. No Pseudomonas. Low serum levels.","Boxed warning for all-cause mortality (meta-analysis). Nausea. Not a bacteraemia-first agent."],
+["azi","Azithromycin","Macrolide (azalide)","Atypicals (Mycoplasma, Chlamydia, Legionella, Chlamydophila), B. pertussis, pneumococcus (susceptible), Campylobacter, Shigella, Salmonella Typhi (alternative), MAC, Rickettsia (alternative). Not MRSA or most Gram-negatives.","QT prolongation. C. difficile risk. Macrolide-resistant pneumococcus and M. pneumoniae are common in some regions."],
+["clari","Clarithromycin","Macrolide","As azithromycin plus MAC (first line), H. pylori (component), M. marinum, M. abscessus (only if erm(41) functional, verify).","Strong CYP3A4 inhibitor. QT prolongation. Interactions with statins, colchicine and many others."],
+["metro","Metronidazole","Nitroimidazole","Anaerobes (B. fragilis, clostridia, Peptostreptococcus, Prevotella), C. difficile (non-severe only if preferred agents unavailable), Trichomonas, Giardia (alternative), invasive Entamoeba, H. pylori (component), bacterial vaginosis. No aerobic activity.","Peripheral neuropathy and CNS toxicity with prolonged use. Disulfiram-like reaction (label). Interaction with alcohol."],
+["tinida","Tinidazole","Nitroimidazole (long half-life)","Giardia, Trichomonas, invasive Entamoeba, bacterial vaginosis, anaerobes.","Carcinogenicity signal in rodents. Disulfiram-like reaction."],
+["nitazox","Nitazoxanide","Thiazolide","Cryptosporidium, Giardia, Cyclospora (alternative).","Limited data in severe immunosuppression. Minimal systemic absorption."],
+["fidax","Fidaxomicin","Macrolide (non-absorbed)","C. difficile, including NAP1/027 strains. Lower recurrence than vancomycin.","Gut-restricted. No systemic activity. Cost and availability."],
+["rifa","Rifampicin","Rifamycin","M. tuberculosis (first line), M. leprae, MAC (in combination), Neisseria meningitidis and H. influenzae (prophylaxis), adjunct for staphylococcal device infection with a second agent, Brucella (adjunct), Legionella (alternative, verify).","Potent CYP3A4 and P-gp inducer: interacts with DOACs, warfarin, antiretrovirals, oral contraceptives and many others. Hepatotoxicity. Never as monotherapy."],
+["rifabut","Rifabutin","Rifamycin (less induction)","MAC (preferred with antiretrovirals), M. tuberculosis (antiretroviral-compatible).","Uveitis. Weaker CYP induction than rifampicin."],
+["inh","Isoniazid","Hydrazide","M. tuberculosis (first line), latent TB.","Hepatotoxicity (monitor). Peripheral neuropathy (pyridoxine). Interactions (e.g. phenytoin)."],
+["pza","Pyrazinamide","Pyrazinoid","M. tuberculosis (first line, intensive phase).","Hyperuricaemia and gout. Hepatotoxicity."],
+["emb","Ethambutol","Ethambutol","M. tuberculosis (first line), MAC (combination), M. marinum (second line).","Optic neuropathy: monitor acuity and colour vision. Renal adjustment."],
+["bdq","Bedaquiline","Diarylquinoline","MDR M. tuberculosis (BPaLM, second line).","QT prolongation. Mortality signal in some trials (verify). Hepatotoxicity."],
+["pa","Pretomanid","Nitroimidazooxazine","MDR and rifampicin-resistant M. tuberculosis (BPaLM).","Hepatotoxicity, myelosuppression, peripheral and optic neuropathy."],
+["dapsone","Dapsone","Sulfone","M. leprae (multidrug therapy), Pneumocystis (mild to moderate, alternative), Toxoplasma (alternative).","Haemolysis (test G6PD first), methaemoglobinaemia, agranulocytosis, DRESS (HLA-B*13:01)."],
+["clofaz","Clofazimine","Riminophenazine","M. leprae (multidrug therapy), M. avium (adjunct).","Skin discolouration. QT prolongation (verify)."],
+["rifap","Rifapentine","Rifamycin (long half-life)","M. tuberculosis: 4-month rifapentine-moxifloxacin regimen (drug-susceptible pulmonary TB, age 12 and over; ATS/CDC/ERS/IDSA 2025, conditional).","Potent CYP3A4 and P-gp inducer, as rifampicin. Hepatotoxicity. Not for extrapulmonary, CNS, bone or joint, miliary or pericardial TB (verify)."],
+["moxi","Moxifloxacin","Respiratory fluoroquinolone","Pneumococcus, Legionella, Mycoplasma, Chlamydophila, anaerobes, M. tuberculosis (4-month rifapentine-moxifloxacin regimen; MDR regimens). Not Pseudomonas. Not MRSA, not enterococci.","QT prolongation. Tendinopathy and other fluoroquinolone boxed warnings. Dysglycaemia. Aortic aneurysm risk. Test fluoroquinolone susceptibility before TB use."],
+["dlm","Delamanid","Nitro-dihydroimidazooxazole","MDR M. tuberculosis: BDLLfxC 6-month and modified 9-month regimens (WHO 2025, verify).","QT prolongation (monitor). Hepatotoxicity. Not part of the ATS/CDC/ERS/IDSA 2025 regimens. Availability varies by country (verify)."],
+["flucon","Fluconazole","Triazole","Candida albicans, C. parapsilosis, C. tropicalis (susceptible), Cryptococcus (consolidation), Coccidioides (non-meningeal), vulvovaginal candidiasis, dermatophytes. Not C. krusei (intrinsic), not Aspergillus, not Mucorales.","QT prolongation (dose-related). Interactions (CYP2C9, CYP3A4). Hepatotoxicity."],
+["itra","Itraconazole","Triazole","Histoplasma (mild to moderate), Blastomyces, Sporothrix, dermatophytes, Paracoccidioides.","Negative inotrope (avoid in heart failure). QT. Strong CYP3A4 interactions. Absorption depends on food."],
+["vori","Voriconazole","Triazole (broad mould)","Aspergillus (first line), Scedosporium, Fusarium (alternative), Candida (including C. krusei and glabrata), Histoplasma and Coccidioides (alternative). Not Mucorales (intrinsically inactive).","Visual disturbance, periostitis and fluorosis (long-term), hepatotoxicity, QT, photosensitivity and skin cancer, many CYP interactions."],
+["posa","Posaconazole","Triazole","Aspergillus (prophylaxis and salvage), Mucorales (salvage and step-down), Candida (including some azole-resistant), Fusarium (alternative).","QT. CYP3A4 inhibition. Hepatotoxicity."],
+["isa","Isavuconazole","Triazole","Aspergillus (comparable to voriconazole in SECURE trial), Mucorales (step-down or alternative to amphotericin), Candida (alternative).","Shortens QT (unlike other azoles). Fewer hepatic adverse events. CYP3A4 interactions."],
+["amb","Amphotericin B deoxycholate","Polyene (conventional)","Broad fungal coverage including Candida, Aspergillus, Mucorales, Histoplasma, Coccidioides, Blastomyces, Cryptococcus. Leishmania (alternative). Naegleria (combination).","Nephrotoxicity, hypokalaemia, hypomagnesaemia, infusion reactions. Largely replaced by the liposomal form."],
+["amb_l","Liposomal amphotericin B","Polyene (liposomal)","Mucorales (first line), Cryptococcus (induction), Histoplasma (severe), Coccidioides (meningeal), visceral Leishmania (first line), Naegleria, Candida and Aspergillus (salvage or alternative).","Lower nephrotoxicity than conventional. Infusion reactions. Electrolyte wasting."],
+["flucyt","Flucytosine","Pyrimidine analogue","Cryptococcus (combination for induction), Candida (combination). Not monotherapy for any indication.","Myelosuppression. Narrow therapeutic window: monitor levels. Renal adjustment."],
+["echino","Echinocandins (caspofungin, micafungin, anidulafungin)","Glucan synthase inhibitors","Candida, including C. glabrata, C. krusei and C. auris (first line for invasive disease), Aspergillus (salvage or combination only), Pneumocystis (adjunct). Not Cryptococcus, not Mucorales, not Fusarium.","IV only. Limited CNS penetration. Dose adjustment for hepatic impairment depends on agent (verify)."],
+["terbin","Terbinafine","Allylamine","Dermatophytes (onychomycosis, tinea corporis and cruris). Weak against Candida, inactive against Aspergillus.","Hepatotoxicity. Taste disturbance. Caution in liver disease."],
+["griseo","Griseofulvin","Griseofulvin","Dermatophytes including tinea capitis (older, less used).","Teratogenic. CYP induction (warfarin, oral contraceptives)."],
+["osel","Oseltamivir","Neuraminidase inhibitor","Influenza A and B. Greatest benefit early (within 48 h), also indicated in severe or hospitalised influenza.","Neuropsychiatric events reported (causality uncertain). Renal adjustment."],
+["bala","Baloxavir","Cap-dependent endonuclease inhibitor","Influenza A and B (uncomplicated, early), post-exposure prophylaxis.","Emergence of resistance (PA I38T). Limited data in severe disease."],
+["peramivir","Peramivir (IV)","Neuraminidase inhibitor (IV)","Influenza A and B where oral therapy is not possible.","IV only."],
+["acyc","Acyclovir","Nucleoside analogue","HSV-1 and HSV-2 (mucocutaneous, neonatal, encephalitis when IV), VZV (varicella, zoster, disseminated disease in immunocompromised). Not CMV.","Crystal nephropathy: hydration. Neurotoxicity in renal impairment."],
+["valacyc","Valacyclovir","Valine ester of acyclovir","HSV (genital, oral, suppression), VZV (oral zoster and varicella). Not sufficient for HSV encephalitis.","Thrombotic microangiopathy rare at high doses in immunocompromised (verify). Hydration."],
+["foscar","Foscarnet","Pyrophosphate analogue","CMV (ganciclovir-resistant or intolerant), acyclovir-resistant HSV and VZV.","Nephrotoxicity, electrolyte disturbance (Ca, Mg, K), seizures. Hydration."],
+["ganc","Ganciclovir / valganciclovir","Nucleoside analogue","CMV: end-organ disease, retinitis, transplant treatment and prophylaxis.","Myelosuppression. Teratogenic and carcinogenic (boxed). Renal adjustment."],
+["letermov","Letermovir","CMV terminase inhibitor","CMV prophylaxis in HSCT and kidney transplant. Not a treatment agent.","Drug interactions (CYP3A and CYP2C9); verify before use."],
+["entec","Entecavir","Guanosine analogue","HBV (nucleoside-naive and lamivudine-refractory). Not reliable for HIV.","Lactic acidosis. Hepatitis flare on withdrawal. Renal adjustment."],
+["taf","Tenofovir alafenamide","NRTI prodrug","HBV (chronic). Antiretroviral component in HIV regimens.","Hepatitis flare on discontinuation. Lower renal and bone toxicity than tenofovir disoproxil."],
+["sofvel","Sofosbuvir-velpatasvir","NS5B + NS5A DAA","HCV, pangenotypic (genotypes 1 to 6).","HBV reactivation: check HBsAg before therapy. Bradycardia with amiodarone (label, verify)."],
+["glepib","Glecaprevir-pibrentasvir","NS3/4A + NS5A DAA","HCV, pangenotypic, including acute infection and genotype 3.","Interactions with P-gp and CYP3A inducers. Not active against HBV."],
+["nirm_r","Nirmatrelvir-ritonavir","Protease inhibitor (boosted)","SARS-CoV-2 in high-risk outpatients, early in illness (verify current indications).","Major interactions via ritonavir (CYP3A4): statins, anticoagulants, immunosuppressants and others. Renal adjustment."],
+["remdes","Remdesivir (IV)","RNA polymerase inhibitor (IV)","SARS-CoV-2 in hospitalised or high-risk patients (verify indication).","Transaminase elevation. Infusion reactions."],
+["triclab","Triclabendazole","Benzimidazole (flukicide)","Fasciola hepatica (CDC drug of choice). Resistance documented in animals and some humans (CDC, verify).","FDA label (Egaten, SPL effective 4 Jun 2026, checked): fascioliasis in patients 6 years and older. Label warnings include QT prolongation and CYP2C19 substrate interactions. No pregnancy data. No human milk data. Renal and hepatic impairment not studied."],
+["niclo","Niclosamide","Salicylanilide anthelminthic","Hymenolepis and Diphyllobothrium (CDC alternative or listed option). Not available for human use in the US (CDC, verify).","Pregnancy: limited data. Paediatric safety not established."],
+["perm","Permethrin","Pyrethroid (topical)","Scabies (first line; CDC does not rank). Head lice (OTC lotion 1%).","FDA-approved for scabies from 2 months (CDC). Topical; rinse over a sink."],
+["lotil","Lotilaner 0.25% (XDEMVY, ophthalmic)","Ophthalmic acaricide (GABA-gated chloride channel inhibitor, mites)","Demodex blepharitis only (FDA label indication; label revised 7/2023, DailyMed version 8/2024). No other demodicosis indication.","Label: safety and efficacy under 18 years not established. Warnings: do not let the dropper tip touch the eye or any surface (risk of contamination; serious eye damage and vision loss from contaminated solution, 5.1). Contact lenses: remove before instillation; may be reinserted 15 minutes after (potassium sorbate may discolour soft lenses, 5.2). If more than one topical ophthalmic drug is used, space them at least 5 minutes apart. Pregnancy: no human data. Rabbits: no malformations. Rats: one fetus with situs inversus at a high dose (about 1,390 times RHOD), not excluded as treatment-related; embryofetal toxicity at high doses. Lactation: no human data. Contraindications: none. Most common adverse reaction: instillation-site stinging and burning (10%). Trials: Saturn-1 and Saturn-2 (833 patients, 42 days of treatment). Day 43 mite eradication 68% vs 17% (Saturn-1) and 50% vs 14% (Saturn-2). Verify against current DailyMed version."],
+["crot","Crotamiton","Topical scabicide","Scabies alternative (CDC, verify).","Label (Crotan, Pruradik and Eurax lotion/cream, checked): scabicidal and antipruritic; safety and effectiveness in children not established (no age floor stated); pregnancy category C. Frequent treatment failure reported (CDC)."],
+["sulf","Sulfur ointment","Topical scabicide (compounded)","Scabies alternative (CDC, verify).","Compounded in the US. Odour. Considered safe for topical use in infants under 2 months (CDC)."],
+["malath","Malathion","Organophosphate pediculicide and scabicide","Head lice (prescription lotion 0.5%); scabies alternative (CDC, verify).","Flammable: avoid heat sources while hair is wet. Not FDA-approved for scabies (CDC). Label (DailyMed SPL a0b1444b, effective 14 Jan 2026, checked): contraindicated in neonates and infants (scalp permeability, absorption); safety and effectiveness under 6 years not established; use only under direct adult supervision; pregnancy category B on older labels."],
+["spino","Spinosad","Topical pediculicide and scabicide","Head lice (0.9% suspension) and scabies, both labelled (Natroba, SPL 2026, checked). Label trials: lice free of live lice at 14 days 85% and 87% vs permethrin 45% and 43%; scabies trials included 165 children aged 4 to 17 years (CDC ranking as alternative; verify).","Label (checked): head lice from 6 months; scabies from 4 years. Not for infants under 6 months (benzyl alcohol). Use on children only under direct adult supervision."],
+["benzyl","Benzyl alcohol lotion","Topical pediculicide","Head lice (prescription 5%, CDC).","Skin irritation. Safety over age 60 unknown (CDC). Label (Ulesfia, 2010 text, checked): head lice from 6 months; no ovocidal activity (does not kill eggs)."],
+["pyreth","Pyrethrins with piperonyl butoxide","Topical pediculicide (OTC)","Head lice (CDC, OTC).","Avoid in chrysanthemum or ragweed allergy (CDC). Lice age floor 2 years per CDC lice page (verify)."],
+["lind","Lindane","Organochlorine topical","Second-line for scabies and lice only after failure or intolerance of safer options. No longer available in the US or Canada (CDC).","Neurotoxicity. Contraindicated in premature infants, uncontrolled seizures and crusted scabies. Avoid in pregnancy, breastfeeding, children, people under 110 lb and irritated skin (CDC)."],
+["chlorhex","Chlorhexidine or polyhexamethylene biguanide (PHMB)","Topical cationic antiseptic","Acanthamoeba keratitis, often combined with a diamidine (CDC, verify).","Regimens not standardised (CDC). Ophthalmic use per specialist."],
+["propam","Propamidine or hexamidine","Topical diamidine","Acanthamoeba keratitis, often combined with an antiseptic (CDC, verify).","Regimens not standardised (CDC). Ophthalmic use per specialist."],
+["temephos","Temephos","Organophosphate larvicide","Vector control for drinking-water sources only (CDC). Not a patient treatment.","Not a patient drug. Use as CDC describes."],
+["albend","Albendazole","Benzimidazole","Hookworm, Ascaris, Trichuris (alternative), Enterobius, Strongyloides (alternative, lower cure rate), neurocysticercosis (with praziquantel and steroids), Echinococcus (adjunct), Toxocara, Trichinella (alternative).","Myelosuppression (rare), hepatotoxicity. Interacts with dexamethasone and praziquantel. Avoid in early pregnancy."],
+["mebend","Mebendazole","Benzimidazole","Ascaris, Trichuris, hookworm, Enterobius, Toxocara (alternative).","Avoid in first trimester (label, verify)."],
+["dec","Diethylcarbamazine","Piperazine derivative","Lymphatic filariasis (drug of choice per CDC; 1-day or 12-day course). Tropical pulmonary eosinophilia (14 to 21 days, CDC).","Contraindicated where onchocerciasis is co-endemic (CDC). Use with extreme caution if Loa loa microfilariae exceed 8000 per mm3; serious reactions in heavy Loa co-infection are not prevented by steroid pretreatment or slow escalation (CDC). Label cautions not reviewed in this pass (verify)."],
+["pyrant","Pyrantel pamoate","Tetrahydropyrimidine anthelminthic","Enterobius vermicularis (pinworm) and hookworm (CDC). Available without prescription in the US (CDC).","Cautions not reviewed in this pass (verify)."],
+["ivermec","Ivermectin","Macrocyclic lactone","Strongyloides stercoralis (first line), Onchocerca volvulus (first line), scabies, lymphatic filariasis (mass treatment with diethylcarbamazine and albendazole).","Loa loa: risk of severe reactions (encephalopathy) at high microfilarial loads. Check loa status first (verify)."],
+["prazi","Praziquantel","Pyrazinoisoquinoline","Schistosoma (all species, first line), liver flukes (Clonorchis, Opisthorchis), Taenia solium (intestinal), neurocysticercosis (with albendazole, verify).","Seizure risk with dying cysts (steroid cover, verify). Levels reduced by rifampicin and carbamazepine."],
+["pyr_sulf","Pyrimethamine + sulfadiazine (with folinic acid)","Antifolate combination","Toxoplasma gondii (first line for active toxoplasmosis, including CNS with folinic acid).","Myelosuppression. Folate antagonism: folinic acid. Sulfonamide allergy. Avoid near term."],
+["artesun","Artesunate (IV)","Artemisinin (IV)","Severe Plasmodium falciparum (first line globally). Severe P. vivax and P. knowlesi (verify).","Post-treatment delayed haemolysis: monitor haemoglobin for weeks."],
+["act","Artemether-lumefantrine","Artemisinin combination therapy (oral)","Uncomplicated P. falciparum (first line in many settings). Not radical cure for P. vivax (no hypnozoite activity).","QT prolongation. Take with fatty food. Interactions with other QT drugs. WHO 2025: preferred ACT in first-trimester pregnancy."],
+["dhappe","Dihydroartemisinin-piperaquine","Artemisinin combination therapy (oral)","Uncomplicated P. falciparum (alternative, widely used in South and Southeast Asia). Intermittent preventive therapy in some settings (verify).","QT prolongation (piperaquine)."],
+["chloroq","Chloroquine","4-aminoquinoline","P. vivax, P. ovale, P. malariae, P. knowlesi (blood stage) where sensitive, P. falciparum only in sensitive areas, adjunct for extraintestinal amoebiasis.","Retinopathy with prolonged use. QT. Hypoglycaemia."],
+["primaq","Primaquine","8-aminoquinoline","P. vivax and P. ovale radical cure (hypnozoite eradication), gametocytocidal activity, Pneumocystis (with clindamycin, verify).","G6PD deficiency: haemolysis (test first). Methaemoglobinaemia. WHO 2025: not given to pregnant women, infants under 1 month, or women breastfeeding infants under 1 month; [dose pending] for 14 days or [dose pending] for 7 days (7-day only with 70% or more G6PD activity)."],
+["tafen","Tafenoquine","8-aminoquinoline (long half-life)","P. vivax radical cure (single dose with chloroquine), malaria prophylaxis.","G6PD testing mandatory (quantitative or semi-quantitative). Neuropsychiatric effects (verify). WHO 2025 (5.2.1.7, conditional, low certainty; recommendations pertain only to South America): alternative to primaquine [dose pending] total with chloroquine from age 2 years, only with 70% or more G6PD activity. Intermediate G6PD (30 to 70%): not given (WHO). Not in pregnancy or lactation (WHO). Not with artemisinin combinations for P. vivax (WHO). CDC 2026 age limit 16 years (conflict; both shown)."],
+["miltef","Miltefosine","Alkylphosphocholine","Visceral and cutaneous leishmaniasis (oral, region-dependent), Naegleria fowleri (in combination, verify).","Teratogenic: contraception required (verify duration). Gastrointestinal effects. Nephrotoxicity."],
+["pentam","Pentamidine","Aromatic diamidine","Pneumocystis (alternative, mild to severe), Leishmania (alternative).","Nephrotoxicity, dysglycaemia (hypo and hyper), pancreatitis, QT, hypotension with IV use."],
+["atova","Atovaquone","Hydroxynaphthoquinone","Pneumocystis (mild to moderate, alternative), Babesia (with azithromycin), Plasmodium prophylaxis.","Take with fatty food. Rash and diarrhoea."],
+["benzn","Benznidazole","Nitroimidazole","Trypanosoma cruzi (acute and chronic Chagas disease, first line).","Teratogenic: avoid pregnancy. Dermatitis, neuropathy, marrow suppression."],
+["nifurt","Nifurtimox","Nitrofuran","T. cruzi (alternative to benznidazole).","Neuropsychiatric effects, anorexia, weight loss. Teratogenic (verify)."],
+["paromo","Paromomycin","Aminoglycoside (luminal)","Luminal amoebiasis (follow-on after invasive therapy), cryptosporidiosis (alternative), cutaneous Leishmania (topical).","Minimal absorption. Caution in renal failure."],
+["iodoq","Iodoquinol","Luminal amoebicide","Luminal Entamoeba histolytica (alternative to paromomycin, where available).","Optic neuropathy (rare, prolonged courses)."],
+["hcq","Hydroxychloroquine","4-aminoquinoline","Coxiella burnetii (with doxycycline for chronic Q fever endocarditis).","Retinopathy, QT, hypoglycaemia."],
+["bismuth","Bismuth subsalicylate or subcitrate","Bismuth salt","H. pylori (component of bismuth quadruple therapy).","Black stools. Avoid in renal impairment (verify). Salicylate content."],
+["ppi","Proton pump inhibitor","Acid suppressant","H. pylori (component; raises antibiotic activity by increasing gastric pH).","Long-term risk discussion (C. difficile, fracture, hypomagnesaemia)."]
+];
+
+// ═══ ORGANISM ENTRIES ═══
+// [id, group, name, hint, [[drugId, LINE, note]], pearl, source, verify]
+// LINE: DOC | L1 | L2 | L3 | AV
+var ORGS = [
+["mssa","Gram-positive","Staphylococcus aureus, MSSA","Penicillinase producer. Anti-staphylococcal penicillin or cefazolin.",
+ [["oxa","DOC","Standard for serious MSSA. IE: [dose pending] IV in 6 doses (AHA 2026 Table 1); ESC 2023 Table 8 (flu)cloxacillin [dose pending], 4 to 6 weeks native valve (Class I B)"],["cefazolin","DOC","Equivalent IV option; preferred for prophylaxis. IE: [dose pending] IV in 3 doses (AHA 2026 Table 1; ESC 2023 Table 8, same dose, Class I B)"],["cephalexin","L2","Oral step-down, non-severe skin infection"],["clinda","L2","If susceptible and D-test negative; toxin suppression in toxic syndromes"],["tmp","L2","Oral skin infection, susceptible isolates"],["vanc","L3","Inferior to beta-lactams for MSSA. Reserve for true beta-lactam allergy (desensitisation preferred)"],["pen","AV","Penicillinase-labile unless blaZ-negative"]],
+ "Never dismiss S. aureus bacteraemia as contamination. Penicillin allergy labels are usually inaccurate and should be de-labelled before defaulting to vancomycin.","AHA 2026 surgical-timing notes (read from PDF; DeSimone et al., Circulation 2026;154:e593–e619, DOI 10.1161/CIR.0000000000001466). Stroke and surgery timing: early surgery within 48–72 h is favoured unless there has been a major stroke or cerebral haemorrhage; haemorrhagic or intraparenchymal bleeding usually delays surgery at least 2 weeks, preferably 4; a small stroke without deficit does not delay surgery; urgent (<72 h) or emergent surgery if haemodynamically unstable or at high risk of recurrent embolism (vegetation >10 mm, mitral anterior leaflet, staphylococcal IE), after CT/CTA or MRI/MRA to exclude myotic aneurysm. Post-surgery duration: if surgery precedes the planned course, give at least 14 days postoperatively (planned 4–6 weeks less preoperative days; avoid restarting the clock); if the course was completed before surgery with no active infection, no further antibiotics; valve culture or molecular positivity does not change duration (consensus). The text also states it is reasonable to consider 2 weeks after valve replacement regardless of valve culture. Duration individualised by the endocarditis team. AHA 2026 CIED note (read from PDF): in valvular IE without lead vegetation or pocket-generator findings, complete device extraction is preferred (2024 AHA CIED infection statement; retained or partially removed devices carry high relapse rates). AHA 2026 IE statement Table 1 (read from PDF): MSSA native valve oxacillin or cefazolin; prosthetic valve adds rifampin [dose pending] (start after bacteraemia cleared and 5 to 7 days of antibiotics); gentamicin dropped by consensus; oral POET continuation dicloxacillin plus rifampin or linezolid plus rifampin; 6 weeks native and prosthetic. ESC 2023 Table 8 (read from PDF): native valve 4 to 6 weeks; prosthetic valve at least 6 weeks with rifampin [dose pending] and gentamicin [dose pending] for 2 weeks (Class I B). Conflicts: native-valve duration (4 to 6 vs 6 weeks); gentamicin (Class I in ESC, dropped by AHA); rifampin start (ESC 3 to 5 days after bacteraemia cleared, AHA 5 to 7 days). IDSA SSTI 2014; IDSA/ESCMID S. aureus bacteraemia consensus, Sep 2026 (part 1): 14 days for low-risk SAB without focus, clock from clearance; risk stratification replaces the complicated/uncomplicated split; agent choice not addressed (verify)",true],
+["mrsa","Gram-positive","Staphylococcus aureus, MRSA","mecA/mecC, PBP2a. Vancomycin or daptomycin for serious disease.",
+ [["vanc","DOC","Bacteraemia, IE, pneumonia; AUC-guided dosing. IE: [dose pending] IV in 2 doses (AHA 2026 Table 1); ESC 2023 Table 8 [dose pending] in 2 to 3 doses (Class I B)"],["dapto","DOC","Bacteraemia and endocarditis. Not for pneumonia. AHA 2026 IE: [dose pending] IV daily, with or without a beta-lactam for synergy (verify)"],["ceftaroline","L2","AHA 2026 Table 1 alternative for MRSA native and prosthetic valve IE, per regimen row (verify). [dose pending] IV. Earlier salvage-only label removed (v0.36)"],["linez","L1","Pneumonia (ZEPHyR). Bacteriostatic. CONFLICT: AHA 2026 lists [dose pending] IV or oral as an IE initial alternative (Table 1, TDM suggested); other sources advise against monotherapy for IE (verify)"],["tmp","L1","Uncomplicated skin infection, adjunct to drainage"],["clinda","L1","Skin infection, if susceptible"],["doxy","L2","Oral skin infection"],["mino","L2","Oral skin infection alternative"],["oxa","AV","Inactive: methicillin resistance"],["cefazolin","AV","Inactive"],["ceftriaxone","AV","Inactive for MRSA"]],
+ "Persistent bacteraemia warrants ID input and a search for an endovascular focus. No time threshold for changing strategy is set in AHA 2026 or ESC 2023 (the earlier 72 h figure was unsourced and is removed).","AHA 2026 surgical-timing notes (read from PDF; DeSimone et al., Circulation 2026;154:e593–e619, DOI 10.1161/CIR.0000000000001466). Stroke and surgery timing: early surgery within 48–72 h is favoured unless there has been a major stroke or cerebral haemorrhage; haemorrhagic or intraparenchymal bleeding usually delays surgery at least 2 weeks, preferably 4; a small stroke without deficit does not delay surgery; urgent (<72 h) or emergent surgery if haemodynamically unstable or at high risk of recurrent embolism (vegetation >10 mm, mitral anterior leaflet, staphylococcal IE), after CT/CTA or MRI/MRA to exclude myotic aneurysm. Post-surgery duration: if surgery precedes the planned course, give at least 14 days postoperatively (planned 4–6 weeks less preoperative days; avoid restarting the clock); if the course was completed before surgery with no active infection, no further antibiotics; valve culture or molecular positivity does not change duration (consensus). The text also states it is reasonable to consider 2 weeks after valve replacement regardless of valve culture. Duration individualised by the endocarditis team. AHA 2026 CIED note (read from PDF): in valvular IE without lead vegetation or pocket-generator findings, complete device extraction is preferred (2024 AHA CIED infection statement; retained or partially removed devices carry high relapse rates). AHA 2026 IE statement Table 1 for MRSA IE (read from PDF): vancomycin, daptomycin, ceftaroline or linezolid; prosthetic valve adds rifampin [dose pending]; gentamicin dropped. ESC 2023 Table 8 (read from PDF): native valve vancomycin 4 to 6 weeks (Class I B); prosthetic valve vancomycin plus rifampin plus gentamicin 2 weeks, at least 6 weeks (Class I B); daptomycin [dose pending] is IIb with ceftaroline or fosfomycin. Conflicts: gentamicin, daptomycin dose (ESC [dose pending] vs AHA [dose pending]), native duration (4 to 6 vs 6 weeks). IDSA MRSA guidance 2011; ASHP/IDSA/PIDS/SIDP vancomycin consensus 2020 (verify)",true],
+["cons","Gram-positive","Coagulase-negative staphylococci","Usually contaminants when single isolates. Device infection is the main concern.",
+ [["vanc","DOC","Methicillin-resistant isolates (most)"],["dapto","L1","Device infection, with a second agent where indicated"],["linez","L2","Alternative; monitor counts"],["oxa","L2","Only if methicillin-susceptible on testing"],["rifa","L2","Adjunct with a second active agent for retained prosthetic material"]],
+ "Device infections usually need removal. Antibiotics alone rarely cure biofilm infection.","Drug tiers are recall (verify). AHA 2026 CIED note (read from PDF): in valvular IE without lead vegetation or pocket-generator findings, complete device extraction is preferred (2024 AHA CIED infection statement; retained or partially removed devices carry high relapse rates). IDSA CRBSI guidance (verify)",true],
+["slug","Gram-positive","Staphylococcus lugdunensis","Behaves like S. aureus, often aggressive in native valves.",
+ [["oxa","DOC","If methicillin-susceptible"],["vanc","DOC","If methicillin-resistant"],["dapto","L1","Alternative for MRSA-equivalent disease"]],
+ "Request species identification. A CoNS in a patient with a murmur should be treated with S. aureus-level diligence.","Clinical microbiology literature (verify)",true],
+["gas","Gram-positive","Streptococcus pyogenes (GAS)","No penicillin resistance documented. Penicillin is the drug of choice.",
+ [["pen","DOC","Drug of choice for all GAS infections"],["bpen","DOC","Single IM dose; also rheumatic fever prophylaxis"],["cephalexin","L1","Non-anaphylactic penicillin allergy"],["clinda","L2","Adjunct in necrotising infection and toxic syndromes (toxin suppression)"],["azi","L2","Penicillin-allergic patients; macrolide resistance variable"],["clari","L2","Penicillin-allergic patients; resistance variable"]],
+ "Necrotising fasciitis or STSS: penicillin plus clindamycin plus urgent surgical debridement. Cover MRSA and Gram-negatives empirically until GAS is confirmed.","IDSA pharyngitis 2012 (IDSA 2025 GAS update, part 1 diagnostic only, no first-line change; treatment update pending); IDSA SSTI 2014; AHA 2009 rheumatic fever (verify)",false],
+["gbs","Gram-positive","Streptococcus agalactiae (GBS)","Neonatal and peripartum sepsis; diabetic foot and bacteraemia in adults.",
+ [["pen","DOC","First line"],["amp","DOC","Intrapartum and neonatal alternative"],["cefazolin","L2","Intrapartum, low-risk penicillin allergy"],["clinda","L3","Only if susceptible on testing (D-test)"],["vanc","L3","Penicillin-allergic and clindamycin-resistant"]],
+ "Intrapartum prophylaxis choice depends on penicillin allergy severity and clindamycin susceptibility.","ACOG/CDC GBS guidance 2019–2020 (verify)",true],
+["spn","Gram-positive","Streptococcus pneumoniae (penicillin-susceptible)","Major cause of CAP and bacterial meningitis. Macrolide and TMP-SMX resistance common.",
+ [["pen","DOC","Susceptible isolates (breakpoints differ for meningitis)"],["ceftriaxone","DOC","Empiric meningitis; CAP beta-lactam component"],["amox","DOC","Outpatient CAP, high-dose oral (verify)"],["levo","L1","CAP alternative; resistance-dependent"],["doxy","L2","CAP alternative"],["azi","L2","Only if macrolide-susceptible"],["vanc","L2","Meningitis with ceftriaxone until MIC known; add for penicillin-resistant isolates (verify)"]],
+ "Dexamethasone as adjunct only with confirmed pneumococcal meningitis, given before or with the first antibiotic dose (de Gans 2002, verify). Macrolide resistance can exceed 25% in some regions.","ATS/IDSA CAP 2019; IDSA meningitis 2004 and ESCMID 2016 (no newer IDSA or ESCMID edition found); WHO 2025 global meningitis guideline (secondary source; different empiric and dexamethasone rules; verify)",false],
+["vgs","Gram-positive","Viridans group streptococci and Streptococcus gallolyticus (endocarditis)","Penicillin MIC decides the regimen. Gallolyticus is linked to colonic neoplasia.",
+ [["pen","DOC","Penicillin-susceptible (MIC less than 0.12 mg/L): [dose pending] IV continuous or 4 to 6 doses (AHA 2026 Table 2)"],["ceftriaxone","DOC","Penicillin-susceptible: [dose pending] IV or IM once daily (AHA 2026 Table 2). Penicillin-resistant: plus gentamicin first 2 weeks"],["genta","L2","AHA 2026 Table 2 (rendered, verify): gentamicin 2 weeks with ceftriaxone for penicillin-susceptible native valve. ESC 2023 Table 7 also uses gentamicin with penicillin-intermediate isolates (Class I B)"],["vanc","L2","Beta-lactam intolerant: [dose pending] IV in 2 doses (AHA 2026 Table 2)"],["linez","L2","Beta-lactam intolerant: [dose pending] IV only (AHA 2026 Table 2, rendered; verify)"],["amox","L2","Oral continuation after POET criteria: amoxicillin [dose pending] QID plus rifampin [dose pending] BID (AHA 2026 Table 2)"],["moxi","L3","Oral continuation alternative: moxifloxacin [dose pending] daily with rifampin [dose pending] BID or clindamycin [dose pending] TID (Table 2)"]],
+ "AHA 2026 surgical-timing notes (read from PDF; DeSimone et al., Circulation 2026;154:e593–e619, DOI 10.1161/CIR.0000000000001466). Stroke and surgery timing: early surgery within 48–72 h is favoured unless there has been a major stroke or cerebral haemorrhage; haemorrhagic or intraparenchymal bleeding usually delays surgery at least 2 weeks, preferably 4; a small stroke without deficit does not delay surgery; urgent (<72 h) or emergent surgery if haemodynamically unstable or at high risk of recurrent embolism (vegetation >10 mm, mitral anterior leaflet, staphylococcal IE), after CT/CTA or MRI/MRA to exclude myotic aneurysm. Post-surgery duration: if surgery precedes the planned course, give at least 14 days postoperatively (planned 4–6 weeks less preoperative days; avoid restarting the clock); if the course was completed before surgery with no active infection, no further antibiotics; valve culture or molecular positivity does not change duration (consensus). The text also states it is reasonable to consider 2 weeks after valve replacement regardless of valve culture. Duration individualised by the endocarditis team. AHA 2026 (Table 2): ceftriaxone [dose pending] daily is the single-dose option for penicillin-susceptible isolates. Duration corrected in v0.35: AHA 2026 Table 2 (rendered, e604) gives 4 weeks native valve and 6 weeks prosthetic for the penicillin-susceptible regimen (gentamicin-containing, 2 weeks gentamicin). ESC 2023 Table 7 (read from PDF): 4 weeks native or 6 weeks prosthetic (Class I B), with a 2-week gentamicin option for non-complicated native valve (Class I B). Earlier build wording (AHA 6 weeks native) was wrong. ESC 2023 and AHA 2026 both give 4 weeks native for this regimen (verify against the AHA 2026 regimen row before relying on the gentamicin variant). Colonoscopy is reasonable for S. gallolyticus and E. faecalis IE (AHA 2026 consensus).",
+ "AHA 2026 IE statement Table 2 and ESC 2023 Table 7 (both read from PDF); ESC amoxicillin doses under correction (Eur Heart J 2025;46:1082, ehae877), verify before dosing",true],
+["efae","Gram-positive","Enterococcus faecalis","Intrinsic resistance to cephalosporins and TMP-SMX. Ampicillin is the backbone.",
+ [["amp","DOC","First line for susceptible isolates"],["pen","DOC","Alternative to ampicillin"],["vanc","L2","Ampicillin-resistant isolates"],["linez","L2","Ampicillin-resistant isolates"],["nitro","L2","Uncomplicated cystitis only"],["fosfo","L2","Uncomplicated cystitis only"],["genta","L2","ESC 2023 Table 9: ampicillin plus gentamicin for 2 weeks is a Class I B option for non-HLAR NVE and PVE. AHA 2026 uses ceftriaxone instead. Exclude high-level resistance first"],["ceftriaxone","L1","IE only, with ampicillin [dose pending] IV q4h (AHA 2026 Table 3). Monotherapy is clinically inactive"],["tmp","AV","Looks active in vitro, fails clinically"],["clinda","AV","Not active"]],
+ "Endocarditis: AHA 2026 initial therapy is ampicillin [dose pending] IV q4h plus ceftriaxone [dose pending] IV BID (Table 3). Long-acting option dalbavancin [dose pending] on days 1 and 8 (or oritavancin). Oral continuation after POET criteria: amoxicillin plus rifampin, linezolid plus rifampin, or amoxicillin plus moxifloxacin. ESC 2023 Table 9 (primary): ampicillin or amoxicillin plus ceftriaxone for 6 weeks, or plus gentamicin for 2 weeks (both Class I B); high-level aminoglycoside resistance: ampicillin plus ceftriaxone for 6 weeks. Relapse reported about 8% (15% prosthetic) with long-acting lipoglycopeptides, so monitor.","AHA 2026 surgical-timing notes (read from PDF; DeSimone et al., Circulation 2026;154:e593–e619, DOI 10.1161/CIR.0000000000001466). Stroke and surgery timing: early surgery within 48–72 h is favoured unless there has been a major stroke or cerebral haemorrhage; haemorrhagic or intraparenchymal bleeding usually delays surgery at least 2 weeks, preferably 4; a small stroke without deficit does not delay surgery; urgent (<72 h) or emergent surgery if haemodynamically unstable or at high risk of recurrent embolism (vegetation >10 mm, mitral anterior leaflet, staphylococcal IE), after CT/CTA or MRI/MRA to exclude myotic aneurysm. Post-surgery duration: if surgery precedes the planned course, give at least 14 days postoperatively (planned 4–6 weeks less preoperative days; avoid restarting the clock); if the course was completed before surgery with no active infection, no further antibiotics; valve culture or molecular positivity does not change duration (consensus). The text also states it is reasonable to consider 2 weeks after valve replacement regardless of valve culture. Duration individualised by the endocarditis team. AHA 2026 IE statement Table 3 (read from PDF, Circulation 2026;154:e593-e619) and ESC 2023 Table 9 (read from PDF, Eur Heart J 2023;44:3948-4042): both use ampicillin plus ceftriaxone or gentamicin; both 6 weeks for NVE and PVE. Gentamicin 2-week option differs. ESC amoxicillin doses are under correction (Eur Heart J 2025;46:1082, ehae877)",false],
+["vre","Gram-positive","Enterococcus faecium (ampicillin- or vancomycin-resistant)","Most E. faecium are ampicillin-resistant. vanA/vanB block glycopeptides.",
+ [["linez","DOC","Oral or IV; [dose pending] BID (AHA 2026 Table 3, IE); monitor counts"],["dapto","DOC","AHA 2026 IE: [dose pending] IV daily with a beta-lactam (Table 3); ESC 2023 Table 9 gives the same daptomycin dose for VRE (Class I C); verify breakpoints for E. faecium"],["tige","L3","Some infections (verify)"],["amp","AV","Most isolates resistant (test)"],["vanc","AV","Resistant by definition"]],
+ "Do not treat colonisation. Persistent bacteraemia warrants ID input and a search for an endovascular focus.","AHA 2026 IE statement Table 3 (read from PDF): linezolid [dose pending] BID or daptomycin [dose pending] daily with a beta-lactam for E. faecium IE. ESC 2023 Table 9 (read from PDF): beta-lactam-resistant E. faecium vancomycin plus gentamicin 2 weeks (Class I C); VRE daptomycin [dose pending] with ampicillin, ertapenem, ceftaroline or fosfomycin (Class I C). Conflicts: gentamicin in ESC; linezolid absent from ESC tables. CDC/IDSA guidance (verify)",true],
+["listeria","Gram-positive","Listeria monocytogenes","Intracellular, Gram-positive rod. Intrinsically resistant to cephalosporins.",
+ [["amp","DOC","Meningitis and bacteraemia"],["genta","L1","Synergy with ampicillin in CNS disease (verify)"],["tmp","L2","Penicillin allergy; bactericidal"],["mero","L2","Alternative for CNS disease"],["ceftriaxone","AV","Intrinsically resistant: cephalosporins are not active"],["cefazolin","AV","Intrinsically resistant"]],
+ "Empiric bacterial meningitis in adults over 50 or immunocompromised: vancomycin plus ceftriaxone plus ampicillin.","ESCMID 2016 and IDSA meningitis guidance (no newer edition found); WHO 2025 global meningitis guideline (secondary source; verify)",true],
+["banthracis","Gram-positive","Bacillus anthracis (anthrax)","Biothreat agent. Notify laboratory and public health early.",
+ [["cipro","DOC","Post-exposure and systemic therapy"],["doxy","DOC","Alternative to ciprofloxacin"],["levo","L1","Alternative fluoroquinolone"],["clinda","L2","Protein-synthesis inhibitor adjunct (CDC consensus, verify)"],["linez","L2","Protein-synthesis inhibitor adjunct (verify)"]],
+ "Inhalational anthrax: combination therapy plus antitoxin per CDC consensus (verify).","CDC anthrax treatment guidance (verify)",true],
+["cdiff","Gram-positive","Clostridioides difficile","Toxin-mediated colitis. The inciting antibiotic matters as much as the treatment.",
+ [["fidax","DOC","Preferred: lower recurrence"],["vanc","DOC","Oral, equally effective alternative. Fulminant: oral plus IV metronidazole"],["metro","L2","Non-severe only, when preferred agents are unavailable"],["clinda","AV","High-risk inciting agent"],["cipro","AV","High-risk inciting agent"],["mero","AV","Inciting agent (broad-spectrum)"]],
+ "Fulminant disease with ileus may need rectal vancomycin (verify).","IDSA/SHEA C. difficile focused update 2021 (no 2024–26 IDSA or SHEA update found; search only, 20 Nov 2026)",false],
+["cperf","Gram-positive","Clostridium perfringens (gas gangrene)","Alpha-toxin mediated myonecrosis. Surgical debridement is essential.",
+ [["pen","DOC","High-dose penicillin"],["clinda","L1","Toxin suppression"],["mero","L2","Polymicrobial component"]],
+ "Intravascular haemolysis with sepsis and anaerobic Gram-positive bacilli in blood suggests C. perfringens.","Standard surgical infectious disease texts (verify)",true],
+["ctetani","Gram-positive","Clostridium tetani (tetanus)","Toxin-mediated disease. Antimicrobial therapy is adjunctive to antitoxin and wound care.",
+ [["metro","DOC","Preferred over penicillin in tetanus (verify)"],["pen","L2","Alternative; high-dose penicillin has GABA-antagonist effects"]],
+ "Human tetanus immune globulin and wound debridement are the core interventions.","Standard tetanus guidance (verify)",true],
+["cdipht","Gram-positive","Corynebacterium diphtheriae","Toxin-mediated disease. Antitoxin and antibiotics both required.",
+ [["pen","L1","Antibiotic therapy"],["azi","L1","Macrolide alternative (verify)"]],
+ "Diphtheria antitoxin should be given on clinical suspicion, without waiting for laboratory confirmation (verify).","CDC diphtheria guidance (verify)",true],
+["hpyl","Gram-negative","Helicobacter pylori","Microaerophilic curved rod. Clarithromycin and metronidazole resistance common in many regions.",
+ [["bismuth","DOC","Bismuth quadruple therapy as first line"],["ppi","DOC","Acid suppression component"],["tet","DOC","Quadruple therapy component"],["metro","DOC","Quadruple therapy component"],["clari","L2","Only if clarithromycin susceptibility documented"],["amox","L2","Partner in vonoprazan-based regimens (verify)"]],
+ "Test-and-treat before long-term PPI or NSAID therapy. Eradication reduces gastric cancer risk. ACG 2024: optimised bismuth quadruple therapy first line when susceptibility is unknown; rifabutin triple and vonoprazan dual are alternatives. Amoxicillin-containing options are excluded in penicillin allergy. Maastricht VI (2022) placed bismuth quadruple first in high-resistance settings (from recall, verify).","ACG 2024 H. pylori guideline (Chey et al., Am J Gastroenterol 2024; confirmed current in 2026 summary); Taipei Global Consensus II (Gut 2025; abstract only; verify)",true],
+["ecoli_cys","Gram-negative","E. coli, uncomplicated cystitis","Commonest bacterial cause. Local resistance dictates empiric choice.",
+ [["nitro","DOC","Five-day course when renal function allows (verify)"],["fosfo","DOC","Single dose"],["pivmec","L1","Where available"],["tmp","L2","Only if local resistance below about 20%"],["cipro","L3","Reserve; resistance common"],["amox","AV","High resistance rates"]],
+ "Not an invasive-infection choice. Pyelonephritis and bacteraemia follow different pathways.","IDSA/ESCMID cystitis guidance (verify)",true],
+["ecoli_inv","Gram-negative","E. coli or Klebsiella, non-ESBL, invasive","Pyelonephritis, bacteraemia, intra-abdominal sources.",
+ [["ceftriaxone","DOC","Empiric and directed therapy for susceptible isolates"],["cipro","L1","Oral step-down if susceptible"],["levo","L1","Oral step-down if susceptible"],["pip_tazo","L2","Acceptable if susceptible (verify)"],["genta","L2","Short course or combination (verify)"],["mero","L3","Reserve"],["amox","AV","High resistance; not for invasive disease"]],
+ "Seven-day courses are non-inferior to 14 days for Gram-negative bloodstream infection with source control: 90-day mortality 14.5% vs 16.1% (BALANCE, NEJM 2024, verify). S. aureus was excluded, so this does not extend to S. aureus bacteraemia.","IDSA AMR guidance 2026 covers ESBL-E and CRE, not non-ESBL E. coli or Klebsiella, so tiers here are recall (verify); BALANCE trial (verify); IDSA cUTI 2025 (first IDSA cUTI guideline; emDocs summary, primary not read): Gram-negative bacteraemia 7 days (conditional, low); pyelonephritis fluoroquinolone 5–7 days, non-fluoroquinolone 7 days; nitrofurantoin and fosfomycin not appropriate for cUTI (verify)",true],
+["ampc","Gram-negative","Enterobacterales, AmpC-E at moderate risk (E. cloacae complex, K. aerogenes, C. freundii, H. alvei)","Chromosomal inducible ampC. Ceftriaxone can select resistance during therapy even when initially susceptible.",
+ [["cefepime","DOC","Suggested when MIC is 8 µg/mL or less (susceptible or SDD) at moderate AmpC risk (IDSA 2026 Q2.3, p. 13)"],["ceftriaxone","AV","Not suggested for invasive infection (Q2.4, p. 14); non-severe infection started empirically with good response may complete the course"],["pip_tazo","AV","Not suggested for invasive infection (Q2.5, p. 14)"],["ctz_tazo","AV","Not suggested for AmpC-E (Q2.6, p. 15)"],["azt_avi","L2","Reserve for carbapenem-resistant organisms (Q2.6, p. 15)"],["ctaz_avi","L2","Reserve for carbapenem-resistant organisms (Q2.6, p. 15)"],["cefiderocol","L2","Reserve for carbapenem-resistant organisms (Q2.6, p. 15)"],["cipro","L2","Non-beta-lactam: remains effective if susceptible and site and severity allow (Q2.7, p. 15)"],["tmp","L2","Non-beta-lactam: remains effective if susceptible and site and severity allow (Q2.7, p. 15)"]],
+ "IDSA 2026 Q2.2 (p. 13): ampC induction and AmpC stability both inform choice. Ceftriaxone, cefotaxime and ceftazidime are not suggested for invasive AmpC-E even if initially susceptible, because resistance emergence after exposure may occur in about 20% of cultures (p. 32). Cefepime is the suggested beta-lactam at moderate risk. Cephamycins are not in this section. Dosing not extracted.","IDSA AMR Treatment Guidance 2026 (Tamma et al.; section 2, Q2.1-2.7, pp. 12-15). Read from uploaded PDF 21 Nov 2026 (primary). Species list at Q2.1 p. 12 (H. alvei: in vitro data only).",true],
+["esbl","Gram-negative","E. coli or Klebsiella, ESBL-producing","Carbapenems are the reference therapy for invasive disease.",
+ [["mero","DOC","Reference for bacteraemia and serious infection"],["erta","DOC","Outside the urinary tract, preferred (IDSA 2026 Q1.3). Imipenem or meropenem preferred if critically ill or hypoalbuminaemic (Q1.3, p. 8). Step-down once stable (verify)"],["nitro","DOC","Preferred for uUTI (IDSA 2026 Q1.1, pp. 4-6); cystitis only, no systemic levels"],["fosfo","L2","Alternative for uUTI from ESBL-producing E. coli only (IDSA 2026 Q1.1, pp. 4-6)"],["pivmec","DOC","Preferred for uUTI (IDSA 2026 Q1.1, pp. 4-6); cystitis only"],["tmp","L1","cUTI preferred when susceptible; cystitis; oral step-down (IDSA 2026 Q1.2-1.3)"],["cipro","L1","cUTI preferred when susceptible; oral step-down (IDSA 2026 Q1.2 p. 7; Q1.3 p. 8); resistance common"],["pip_tazo","AV","Not suggested outside the urinary tract, even if susceptible. cUTI alternative when not critically ill and without bacteraemia (IDSA 2026 Q1.2 p. 7; Q1.4 p. 9)"],["ceftriaxone","AV","ESBL hydrolyses ceftriaxone"],["cefepime","AV","Avoid for cUTI and outside the urinary tract even if susceptible (IDSA 2026 Q1.5, p. 10); empiric uUTI switch needs no change"],["gepo","DOC","uUTI preferred (IDSA 2026 ESBL-E uUTI section); label: females 12 years and older, at least 40 kg"],["sulop","L1","uUTI: IDSA 2026 preferred, listed in no preferential order (CID 2026, doi:10.1093/cid/ciag481, Q1.1 p. 4). Tiers below reflect US label scope, stewardship and the evidence noted, not an IDSA ranking. US label limits use to adult women with limited or no alternative oral options, so L1 rather than DOC"],["cefe_enmet","L1","cUTI: preferred when TMP-SMX or a fluoroquinolone is precluded (IDSA 2026 Q1.2, p. 7). Outside the urinary tract: alternative (Q1.3, p. 8)"]],
+ "IDSA 2026 §1 (p. 4): presumed ESBL when ceftriaxone MIC is 4 µg/mL or more (surrogate). MERINO (2018) stopped for futility: 30-day mortality 12.3% with piperacillin-tazobactam vs 3.7% with meropenem; non-inferiority not met (verify). A later MIC analysis (CID 2021, verify) narrows the gap after excluding non-susceptible isolates. Meropenem remains the reference.","IDSA AMR guidance 2026 (Tamma et al., CID 2026; line-by-line recheck pending); MERINO trial (verify)",true],
+["cre_noncp","Gram-negative","Enterobacterales, non-carbapenemase, ertapenem-resistant but meropenem- and imipenem-susceptible","Extended-infusion meropenem or imipenem is suggested for invasive infection when susceptible to both (IDSA 2026 Q3.3, p. 18).",[["mero","DOC","Extended infusion suggested when MIC 1 µg/mL or less for meropenem and imipenem and 1 µg/mL or more for ertapenem (Q3.3, p. 18; Table 2 susceptible breakpoint for ertapenem is 0.5 µg/mL, so 1 µg/mL is non-susceptible; verify). Infusion regimen: [dose pending]"],["imi","DOC","Same phenotype and indication as meropenem; extended infusion (Q3.3, p. 18). Infusion regimen: [dose pending]"],["erta","AV","Ertapenem-resistant by definition of this phenotype"],["imi_rel","L2","Preferred only when isolates lack susceptibility to all carbapenems, which is not this phenotype (Q3.3, p. 18)"]],"Ertapenem resistance with preserved meropenem or imipenem susceptibility is usually not carbapenemase-mediated: fewer than 3% of 1,249 US CRE isolates with this phenotype carried a carbapenemase gene (IDSA 2026 Q3.3 rationale, pp. 18-19). Mechanism is usually porin loss plus ESBL or narrow-spectrum beta-lactamase amplification. Those enzymes may erode carbapenem efficacy during therapy, so close monitoring is needed. When only one carbapenem is active, the guidance allows its extended-infusion use only if the patient is not critically ill and source control is adequate. For uUTI, standard infusion may be reasonable.","IDSA AMR Treatment Guidance 2026 (Tamma et al.), Q3.3 (p. 18) and rationale (pp. 18-19). Read from uploaded PDF 21 Nov 2026 (primary). Infusion durations and regimens not extracted. Ertapenem MIC cut-offs are as written in the guidance; confirm against current CLSI or EUCAST breakpoints (verify).",true],
+["kpc","Gram-negative","CRE, KPC-producing","Serine carbapenemase. Newer beta-lactam-BLI combinations are active.",
+ [["ctaz_avi","DOC","Preferred (IDSA 2026 Q3.4, pp. 18-19)"],["mero_vab","DOC","Preferred (IDSA 2026 Q3.4, pp. 18-19)"],["imi_rel","DOC","Preferred (IDSA 2026 Q3.4, pp. 18-19)"],["azt_avi","L2","Alternative (IDSA 2026 Q3.4, pp. 18-19)"],["cefiderocol","L2","Alternative (IDSA 2026 Q3.4, pp. 18-19)"],["tige","L3","Alternative; not suggested for bloodstream or urinary infection (Q3.4, pp. 18-19)"],["colistin","L3","Combination not routinely suggested (IDSA 2026 Q3.8, p. 22)"],["genta","L3","Combination not routinely suggested (IDSA 2026 Q3.8, p. 22)"],["mero","AV","Resistant by definition"],["erta","AV","Resistant by definition"],["erav","L3","Alternative; not for bloodstream or urinary infection (IDSA 2026 Q3.4, pp. 18-19)"]],
+ "Urinary tract (IDSA 2026 Q3.1 and Q3.2, CRE in general): uUTI preferred are single-dose aminoglycosides, ciprofloxacin, levofloxacin, nitrofurantoin or TMP-SMX; alternatives colistin, oral fosfomycin (E. coli only), gepotidacin or pivmecillinam. cUTI preferred are ciprofloxacin, levofloxacin or TMP-SMX where susceptibility is likely; IV agents (aztreonam-avibactam, cefiderocol, ceftazidime-avibactam, imipenem-relebactam, meropenem-vaborbactam) preferred when clinically unstable. Carbapenem susceptibility does not exclude carbapenemase production. IDSA 2026 Q3.4 (p. 18-19): resistance emergence on therapy about 10% with ceftazidime-avibactam vs under 3% with imipenem-relebactam and meropenem-vaborbactam.","IDSA AMR guidance 2026, Q3.4 (p. 18-19) and Q3.8 (p. 60), primary PDF read 21 Nov 2026 (verify)",true],
+["ndm","Gram-negative","CRE, metallo-beta-lactamase (NDM, VIM, IMP)","Zinc-dependent carbapenemases. BLI combinations alone are inactive.",
+ [["azt_avi","L1","Preferred (IDSA 2026, verify)"],["cefiderocol","L1","Preferred (IDSA 2026, verify)"],["ctaz_avi","L2","Alternative with aztreonam when aztreonam-avibactam is unavailable (IDSA 2026 Q3.5, pp. 19-20)"],["aztreonam","L2","Partner for ceftazidime-avibactam"],["tige","L3","Alternative outside bloodstream and urinary infection only (Q3.5, pp. 19-20)"],["colistin","L3","Combination not routinely suggested (IDSA 2026 Q3.8, p. 22)"],["mero_vab","AV","Not active against metallo-beta-lactamases"],["imi_rel","AV","Not active against metallo-beta-lactamases"],["pip_tazo","AV","Inactive"],["erav","L3","Alternative outside bloodstream and urinary infection only (IDSA 2026 Q3.5, pp. 19-20)"]],
+ "Urinary tract (IDSA 2026 Q3.1 and Q3.2, CRE in general): uUTI preferred are single-dose aminoglycosides, ciprofloxacin, levofloxacin, nitrofurantoin or TMP-SMX; alternatives colistin, oral fosfomycin (E. coli only), gepotidacin or pivmecillinam. cUTI preferred are ciprofloxacin, levofloxacin or TMP-SMX where susceptibility is likely; IV agents (aztreonam-avibactam, cefiderocol, ceftazidime-avibactam, imipenem-relebactam, meropenem-vaborbactam) preferred when clinically unstable. IDSA 2026 (Tamma et al., CID 2026): for NDM, aztreonam-avibactam and cefiderocol are preferred; ceftazidime-avibactam plus aztreonam is the alternative when aztreonam-avibactam is unavailable. Earlier IDSA versions (2022; 2024 as cited in secondary summaries) are superseded; the 2024 wording was not checked against a primary text. Aztreonam is not hydrolysed by MBLs; avibactam protects it from co-produced serine beta-lactamases. Confirm with reference laboratory.","IDSA AMR guidance 2026, Q3.5 (pp. 19-20), primary PDF read 21 Nov 2026. Eravacycline and tigecycline are alternatives outside bloodstream and urinary infection (Q3.5) (verify)",true],
+["oxa48","Gram-negative","CRE, OXA-48-like","Carbapenem MICs can be low despite resistance. Susceptibility testing is unreliable.",
+ [["ctaz_avi","DOC","Preferred (IDSA 2026 Q3.6, p. 21)"],["azt_avi","L2","Alternative (IDSA 2026 Q3.6, p. 21)"],["cefiderocol","L2","Alternative (IDSA 2026 Q3.6, p. 21)"],["tige","L3","Alternative; not suggested for bloodstream or urinary infection (Q3.6, p. 21)"],["mero","AV","Often inactive despite borderline MIC (verify)"],["erav","L3","Alternative; not for bloodstream or urinary infection (IDSA 2026 Q3.6, p. 21)"]],
+ "Urinary tract (IDSA 2026 Q3.1 and Q3.2, CRE in general): uUTI preferred are single-dose aminoglycosides, ciprofloxacin, levofloxacin, nitrofurantoin or TMP-SMX; alternatives colistin, oral fosfomycin (E. coli only), gepotidacin or pivmecillinam. cUTI preferred are ciprofloxacin, levofloxacin or TMP-SMX where susceptibility is likely; IV agents (aztreonam-avibactam, cefiderocol, ceftazidime-avibactam, imipenem-relebactam, meropenem-vaborbactam) preferred when clinically unstable. Phenotypic carbapenem results do not reliably predict OXA-48 activity.","IDSA AMR guidance 2026, Q3.6 (p. 57), primary PDF read 21 Nov 2026. The carbapenem-MIC pearl is a general principle, not an IDSA 2026 statement (verify)",true],
+["pseudo","Gram-negative","Pseudomonas aeruginosa, susceptible","Non-carbapenem beta-lactams are preferred when susceptible (IDSA 2026 Q4.1, pp. 22-23).",
+ [["cefepime","DOC","Antipseudomonal backbone"],["ceftaz","DOC","Antipseudomonal backbone"],["pip_tazo","DOC","Antipseudomonal backbone"],["aztreonam","L1","Preferred non-carbapenem beta-lactam when susceptible (IDSA 2026 Q4.1, pp. 22-23)"],["mero","L2","Carbapenem-sparing: use only if no susceptible non-carbapenem beta-lactam (IDSA 2026 Q4.1, pp. 22-23)"],["cipro","L2","Oral step-down if susceptible. AHA 2026 Table 4 lists levofloxacin [dose pending] for oral continuation, not ciprofloxacin (verify)"],["levo","L1","Oral continuation listed in AHA 2026 Table 4 for P. aeruginosa IE"],["tobra","L2","Endocarditis: combination with a beta-lactam (AHA 2026 Table 4 initial)"],["genta","L3","Synergy in severe disease; avoid prolonged monotherapy. AHA 2026 no longer suggests gentamicin for P. aeruginosa IE"],["colistin","L3","Last resort"],["ceftriaxone","AV","Intrinsically inactive"],["amox_cl","AV","Inactive"],["erta","AV","Inactive"]],
+ "IDSA 2026 AMR guidance Q4.1 (pp. 22-23, primary PDF read 21 Nov 2026): for P. aeruginosa susceptible to cefepime, ceftazidime, piperacillin-tazobactam or aztreonam, these are preferred over carbapenems; for carbapenem-resistant but beta-lactam-susceptible isolates, high doses and prolonged infusions are suggested. The earlier statement that monotherapy is sufficient for susceptible isolates had no source and is removed. Endocarditis (AHA 2026 Table 4): cefepime [dose pending] IV TID, pip-tazo [dose pending] QID or meropenem [dose pending] TID, plus tobramycin (or a fluoroquinolone); oral step-down levofloxacin [dose pending] daily; 6 weeks native and prosthetic; no data on combination duration. ESC 2023 gives no tabled Pseudomonas regimen; section 7.9.2 text describes beta-lactam plus aminoglycoside, sometimes with a quinolone or cotrimoxazole.","AHA 2026 IE statement Table 4 and ESC 2023 section 7.9.2 (both read from PDF); IDSA AMR guidance 2026 (Tamma et al., CID 2026; line-by-line recheck pending) (verify)",true],
+["pseudo_dtr","Gram-negative","Pseudomonas aeruginosa, difficult-to-treat resistance","Resistant to all standard beta-lactams and fluoroquinolones.",
+ [["ctz_tazo","DOC","cUTI and outside urinary tract; preferred for DTR pneumonia (IDSA 2026 Q4.2-4.3, pp. 23-24)"],["ctaz_avi","DOC","cUTI and outside urinary tract; KPC-producing: preferred (Q4.2-4.4, pp. 23-25)"],["imi_rel","DOC","cUTI and outside urinary tract; KPC-producing: preferred (Q4.2-4.4)"],["cefiderocol","DOC","Preferred for cUTI and for MBL (NDM, VIM, IMP) producers; alternative outside urinary tract (Q4.2-4.4, pp. 23-25)"],["colistin","L2","Not among IDSA 2026 DTR options listed; combination not suggested when the preferred agents are susceptible (Q4.6, p. 73) (verify)"],["amik","L3","Once-daily amikacin or tobramycin: alternative for cUTI only (Q4.2, p. 23). Gentamicin not listed"],["pip_tazo","AV","Resistant by definition"],["cefepime","AV","Resistant by definition"],["mero","AV","Resistant by definition"]],
+ "Involve ID early. IDSA 2026 Q4.4 (p. 25): KPC-producing isolates, cefiderocol, ceftazidime-avibactam or imipenem-relebactam preferred; MBL (NDM, VIM, IMP), cefiderocol preferred. Q4.5 (p. 26): treatment-emergent resistance about 20% with newer beta-lactams. Q4.6 (p. 26): combination not suggested when susceptible to cefiderocol, ceftazidime-avibactam, ceftolozane-tazobactam or imipenem-relebactam. Q4.7 (p. 27): routine nebulised antibiotics not suggested for DTR pneumonia when a systemic agent is active.","IDSA AMR guidance 2026 (Tamma et al., CID 2026; line-by-line recheck pending) (verify)",true],
+["abau","Gram-negative","Acinetobacter baumannii, carbapenem-susceptible","Environmental, device-associated, ICU-acquired.",
+ [["mero","DOC","Susceptible isolates (not in IDSA 2026 section 5; verify)"],["amp_sb","AV","Bridging therapy for CRAB only, with at least one other agent (IDSA 2026 Q5.2, p. 29). Not for carbapenem-susceptible isolates"],["erta","AV","Less reliable than meropenem"],["pip_tazo","AV","Variable activity"],["cefepime","AV","Unreliable"]],
+ "Acinetobacter growth from ICU sputum is often colonisation. Treat clinical or radiological pneumonia (general principle; not in IDSA 2026 section 5; verify).","IDSA AMR guidance 2026 Section 5 covers CRAB only; carbapenem-susceptible tiers are recall (verify)",true],
+["crab","Gram-negative","Acinetobacter baumannii, carbapenem-resistant (CRAB)","Often MDR. Limited options.",
+ [["sulb_durlo","DOC","Preferred with imipenem or meropenem, invasive CRAB (IDSA 2026; ATTACK trial)"],["cefiderocol","L2","Alternative with another agent, when sulbactam-durlobactam is resisted or unavailable; CREDIBLE-CR safety signal (verify)"],["amp_sb","L3","Temporary high-dose bridging only, with another agent (IDSA 2026)"],["colistin","L3","Not listed in IDSA 2026 CRAB section; polymyxin B is the listed alternative, in combination with another agent (Q5.5, p. 31) (verify)"],["tige","L3","Combination"],["mino","L3","Combination"],["mero","AV","Resistant by definition"]],
+ "Nebulised antibiotics are not routinely suggested for CRAB pneumonia (IDSA 2026 Q5.6, p. 31). Combination therapy is commonly used. Verify each agent's activity on the local isolate.","IDSA AMR guidance 2026 (Tamma et al.), Q5.1 to Q5.6, read against the uploaded PDF on 21 Nov 2026; ATTACK trial (verify)",true],
+["steno","Gram-negative","Stenotrophomonas maltophilia","Intrinsic carbapenem resistance (L1 metallo-beta-lactamase).",
+ [["tmp","L2","Combination component, alternative; not monotherapy (IDSA 2026 Q6.5, p. 35)"],["levo","L2","Alternative, as a component of combination therapy (Q6.3, p. 33)"],["mino","L2","Alternative, as a component of combination therapy (Q6.4, p. 34)"],["cefiderocol","DOC","Preferred monotherapy for invasive infection (IDSA 2026; largely animal and surveillance data)"],["azt_avi","L2","Alternative, with a second agent (IDSA 2026)"],["mero","AV","Intrinsically resistant"],["erta","AV","Intrinsically resistant"],["genta","AV","Intrinsically resistant"]],
+ "Carbapenem treatment failure with Stenotrophomonas is intrinsic resistance, not treatment failure of the original pathogen.","IDSA AMR guidance 2026 (Tamma et al., CID 2026; line-by-line recheck pending) (verify)",true],
+["bpseud","Gram-negative","Burkholderia pseudomallei (melioidosis)","Intracellular, environmental. Endemic in Southeast Asia and northern Australia.",
+ [["ceftaz","DOC","Intensive phase, with meropenem"],["mero","DOC","Intensive phase (severe disease, CNS)"],["tmp","DOC","Eradication phase, long course"],["amox_cl","L2","Eradication alternative (verify)"],["doxy","L2","Eradication alternative (verify)"],["genta","AV","Intrinsically resistant; not for monotherapy"]],
+ "Eradication phase is essential to prevent relapse. Verify durations against current guidance.","Wiersinga et al., Nat Rev Dis Primers 2018 (verify)",true],
+["bcep","Gram-negative","Burkholderia cepacia complex","Intrinsic resistance to aminoglycosides and polymyxins.",
+ [["mero","DOC","Susceptible isolates"],["tmp","L1","Susceptible isolates"],["ceftaz","L2","Susceptible isolates"],["genta","AV","Intrinsically resistant"],["colistin","AV","Intrinsically resistant"]],
+ "Segregate patients in cystic fibrosis units.","Cystic fibrosis infection control guidance (verify)",true],
+["hflu","Gram-negative","Haemophilus influenzae","Beta-lactamase producers (TEM-1) common. Serious disease in unvaccinated children and adults with asplenia.",
+ [["ceftriaxone","DOC","Invasive disease"],["amox","L1","Non-beta-lactamase producers (verify)"],["amox_cl","L1","Beta-lactamase producers, non-invasive"],["cefuroxime","L2","Alternative"],["levo","L2","Alternative"]],
+ "Vaccination with Hib has virtually eliminated invasive disease in vaccinated populations.","ATS/IDSA CAP 2019; IDSA guidance (verify)",false],
+["mcat","Gram-negative","Moraxella catarrhalis","Beta-lactamase producers in more than 90% of isolates.",
+ [["amox_cl","DOC","Beta-lactamase inhibitor required"],["cefuroxime","L1","Alternative"],["tmp","L1","Alternative"],["azi","L2","Alternative"],["amox","AV","Beta-lactamase producers"]],
+ "Third most common bacterial cause of acute otitis media after pneumococcus and H. influenzae.","Standard otolaryngology and respiratory guidance (verify)",false],
+["nmen","Gram-negative","Neisseria meningitidis","Meningitis and meningococcaemia. Rapidly fatal without early treatment.",
+ [["pen","DOC","Susceptible isolates"],["ceftriaxone","DOC","Empiric meningococcal disease"],["cipro","L1","Chemoprophylaxis (resistance emerging)"],["rifa","L1","Chemoprophylaxis"],["ceftriaxone","L1","Chemoprophylaxis, single dose"]],
+ "Give antibiotics without delay for LP or CT. Contacts need prophylaxis within 24 hours.","CDC meningococcal guidance (verify)",false],
+["ngon","Gram-negative","Neisseria gonorrhoeae","Rising resistance to fluoroquinolones, penicillin and tetracycline. Ceftriaxone is the mainstay.",
+ [["ceftriaxone","DOC","Single IM dose. Dose conflict: CDC 2020 ([dose pending]) vs WHO 2023 ([dose pending]); verify before use"],["genta","L2","Cephalosporin allergy only, with oral azithromycin (CDC 2020 update)"],["azi","AV","Single-agent azithromycin not recommended. Used only in combination: with cefixime (WHO 2023) or with gentamicin or spectinomycin (WHO 2023) or gentamicin (CDC 2020, cephalosporin allergy). Rising MICs (verify)"],["cipro","AV","Widespread resistance"],["pen","AV","Penicillinase-producing isolates"],["doxy","AV","Resistance common; doxycycline is for chlamydia coverage only"]],
+ "WHO 2023 (updated, per secondary reproduction; WHO 2024 document not located): ceftriaxone is used without azithromycin; cefixime (oral, single dose) is the alternative if ceftriaxone is unavailable, with azithromycin added when test of cure is not feasible or oropharyngeal infection is suspected. Zoliflodacin and gepotidacin status not verified. Cefixime is not built as a row. Pharyngeal infection: ceftriaxone is the only regimen described as reliable; test of cure at 10–14 days. Ertapenem IM was non-inferior to ceftriaxone in a recent trial (not yet guideline-endorsed). Test of cure and partner notification are essential. Culture is needed for susceptibility testing. Source checked via 2025 secondary review (Katzman and Neu, Top Antivir Med 2025); primary CDC 2020 update not opened.","CDC 2020 gonococcal update and STI Treatment Guidelines 2021 (verify; primary not opened)",true],
+["chlam","Atypical","Chlamydia trachomatis","Obligate intracellular. Often asymptomatic.",
+ [["doxy","DOC","Standard non-pregnant therapy; 7 days (CDC 2021, verify)"],["azi","L1","Preferred in pregnancy or possible pregnancy, or doxycycline allergy or intolerance; second line for rectal infection after doxycycline failure"],["amox","L2","Pregnancy alternative (verify)"]],
+ "Test for chlamydia in all patients with gonorrhoea. Doxy-PEP (CDC MMWR RR 2024, 73(2)): counsel MSM and transgender women with a bacterial STI in the past 12 months; no recommendation for cisgender women (insufficient evidence); doxycycline within 72 hours of sex; reassess every 3–6 months. Separate doxycycline from calcium, iron, magnesium, antacids and bicarbonate by at least 2 hours.","CDC STI guidelines 2021 (verify); CDC doxy-PEP 2024 (checked via MMWR summary)",true],
+["legion","Atypical","Legionella pneumophila","Intracellular. Beta-lactams are inactive.",
+ [["azi","DOC","Macrolide"],["levo","DOC","Respiratory fluoroquinolone"],["doxy","L2","Alternative"],["cipro","L2","Alternative"],["ceftriaxone","AV","Inactive: intracellular organism"],["pen","AV","Inactive"]],
+ "Urinary antigen detects serogroup 1 only. Culture or PCR of lower respiratory samples is needed for outbreak typing.","ATS 2025 CAP (Jones et al., AJRCCM 2026;212(1):24–44, doi 10.1164/rccm.202507-1692ST; primary read: steroids suggested for severe CAP excluding influenza, strongly against in non-severe CAP; outpatient and non-severe inpatient courses under 5 days, minimum 3; severe 5 days or more; empiric drug names not extracted, verify); ATS/IDSA CAP 2019 superseded on these points",false],
+["mycoplasma","Atypical","Mycoplasma pneumoniae","No cell wall. Beta-lactams inactive.",
+ [["azi","DOC","Macrolide"],["doxy","DOC","Tetracycline"],["levo","L1","Respiratory fluoroquinolone"],["clari","L1","Macrolide alternative"],["ceftriaxone","AV","Inactive: no cell wall"],["pen","AV","Inactive: no cell wall"]],
+ "Macrolide resistance is common in parts of East Asia. Doxycycline or a fluoroquinolone is then preferred.","ATS 2025 CAP (Jones et al., AJRCCM 2026;212(1):24–44, doi 10.1164/rccm.202507-1692ST; primary read: steroids suggested for severe CAP excluding influenza, strongly against in non-severe CAP; outpatient and non-severe inpatient courses under 5 days, minimum 3; severe 5 days or more; empiric drug names not extracted, verify); ATS/IDSA CAP 2019 superseded on these points",false],
+["pertussis","Atypical","Bordetella pertussis","Antibiotic therapy shortens infectivity more than symptoms.",
+ [["azi","DOC","Macrolide; preferred under 1 month (CDC 2026)"],["clari","L1","Macrolide alternative"],["tmp","L2","Alternative from 2 months, especially with suspected macrolide resistance (CDC 2026)"]],
+ "Post-exposure prophylaxis for high-risk household contacts.","CDC pertussis clinical care, updated Aug 2026 (checked); doses and duration from 2005 MMWR not reviewed (verify)",false],
+["treponema","Spirochete","Treponema pallidum (syphilis)","Benzathine penicillin is the standard for non-neurological syphilis. Aqueous penicillin for neurosyphilis.",
+ [["bpen","DOC","Primary, secondary and early latent syphilis: single IM dose. Late latent: 3 weekly doses (CDC 2021)"],["pen","DOC","Neurosyphilis (aqueous; regimen not verified this pass), ocular or otic, and pregnancy"],["doxy","L2","Non-pregnant penicillin allergy: 14 days for primary/secondary; 28 days for late latent (CDC 2021). Not for neurosyphilis (verify)"],["ceftriaxone","L2","Penicillin allergy alternative: 10 days; optimal dose and duration not defined. Neurosyphilis role not verified (verify)"],["azi","AV","Not recommended: T. pallidum macrolide resistance and treatment failures (CDC 2021)"]],
+ "Pregnancy: penicillin is the only recommended agent, with desensitisation if needed. Penicillin-allergic patients who cannot be relied on for follow-up should be desensitised and given benzathine penicillin (CDC 2021). Primary and secondary syphilis and late latent syphilis verified against the CDC 2021 pages (last reviewed 22 July 2021). Neurosyphilis and ocular or otic regimens not yet verified.","CDC STI Treatment Guidelines 2021: primary and secondary syphilis and latent syphilis pages checked; neurosyphilis pending",true],
+["brucella","Gram-negative","Brucella species","Facultative intracellular. Slow culture. High laboratory hazard.",
+ [["doxy","DOC","Partner agent with streptomycin or rifampicin"],["strep","L1","Partner with doxycycline (6 weeks)"],["genta","L2","Alternative aminoglycoside (verify)"],["rifa","L2","Partner with doxycycline (verify)"],["tmp","AV","Monotherapy fails; relapse common"]],
+ "Endocarditis and neurobrucellosis need longer or combined therapy and surgical input.","WHO brucellosis guidance; standard ID texts (verify)",true],
+["rickettsia","Atypical","Rickettsia (spotted fever and typhus groups)","Obligate intracellular. Empiric treatment on clinical suspicion.",
+ [["doxy","DOC","All ages, including pregnancy"],["azi","L3","Alternative when doxycycline unavailable (verify)"],["pen","AV","Inactive"],["ceftriaxone","AV","Inactive"]],
+ "Start doxycycline empirically in suspected Rocky Mountain spotted fever. Do not wait for serology.","CDC rickettsial guidance (verify)",true],
+["bartonella","Atypical","Bartonella henselae and B. quintana","Culture-negative endocarditis and cat-scratch disease.",
+ [["doxy","DOC","Endocarditis, with partner"],["rifa","AV","Not in the ESC 2023 Table 11 regimen (verify)"],["genta","L1","Endocarditis partner for 2 weeks (ESC 2023 Table 11)"],["azi","L2","Lymphadenopathy (benefit uncertain)"],["pen","AV","Inactive"]],
+ "Endocarditis in homeless patients with lice exposure: think B. quintana (clinical teaching point; not in ESC 2023; verify).","AHA/ESC endocarditis guidance (verify)",true],
+["coxiella","Atypical","Coxiella burnetii (Q fever)","Culture-negative endocarditis in chronic disease.",
+ [["hcq","L1","Chronic endocarditis, combined with doxycycline (ESC 2023 Table 11: more than 18 months)"],["doxy","DOC","Chronic endocarditis, combined with hydroxychloroquine (ESC 2023 Table 11: more than 18 months). Acute-disease doxycycline is not in ESC 2023 Table 11 (recall; verify)"],["cipro","L2","Alternative (verify)"]],
+ "Chronic Q fever endocarditis needs phase I IgG serology and prolonged combination therapy.","ESC 2023 endocarditis guidance; Dutch Q fever consensus (verify)",true],
+["francisella","Gram-negative","Francisella tularensis (tularaemia)","Biothreat agent. Notify the laboratory before culture.",
+ [["genta","DOC","Aminoglycoside first line"],["strep","DOC","Aminoglycoside first line"],["doxy","L1","Alternative"],["cipro","L1","Alternative"],["pen","AV","Relapse and poor response"]],
+ "Notify laboratory before culture.","CDC tularaemia guidance (verify)",true],
+["yersinia_p","Gram-negative","Yersinia pestis (plague)","Biothreat agent. Droplet isolation for pneumonic disease.",
+ [["strep","DOC","Aminoglycoside first line"],["genta","DOC","Aminoglycoside first line"],["doxy","L1","Alternative"],["cipro","L1","Alternative"],["levo","L2","Alternative"]],
+ "Start treatment on suspicion, before confirmation.","CDC plague guidance (verify)",true],
+["pasteurella","Gram-negative","Pasteurella multocida","Cat and dog bites. Cellulitis within hours.",
+ [["amox_cl","DOC","Bite wounds, with anaerobic cover"],["pen","L1","Penicillin-susceptible isolates"],["doxy","L2","Penicillin allergy"],["clinda","AV","Unreliable for bite prophylaxis"],["cefazolin","AV","Unreliable for bite prophylaxis"]],
+ "Early-onset cellulitis within 24 hours after a bite suggests Pasteurella rather than staphylococci.","Standard bite-wound guidance (verify)",false],
+["capno","Gram-negative","Capnocytophaga canimorsus","Dog bites in asplenia, alcohol use or steroids. Fulminant sepsis with DIC.",
+ [["pen","DOC","Susceptible isolates"],["amox_cl","L1","Alternative"],["ceftriaxone","L1","Alternative"],["clinda","L2","Penicillin allergy"]],
+ "Asplenic patient with dog bite and sepsis: treat as emergency.","Standard ID texts (verify)",true],
+["hacek","Gram-negative","HACEK organisms (Aggregatibacter, Eikenella, Cardiobacterium, Kingella, H. parainfluenzae)","Culture-negative endocarditis from oral flora.",
+ [["ceftriaxone","DOC","Endocarditis: [dose pending] IV daily (AHA 2026 Table 4, preferred initial)"],["amp_sb","L2","Alternative (verify)"],["clinda","AV","Eikenella resistant"],["metro","AV","No aerobic Gram-negative activity"]],
+ "Modern automated blood culture systems detect most HACEK organisms within five days. AHA 2026 Table 4: ceftriaxone [dose pending] IV daily, ampicillin [dose pending] IV q4h or ciprofloxacin [dose pending] IV BID initial; oral step-down levofloxacin [dose pending] daily; 4 weeks native valve, 6 weeks prosthetic (2015 comparator: 4 and 6 weeks).","AHA 2026 IE statement Table 4 and ESC 2023 Table 11 text (both read from PDF): ceftriaxone [dose pending] daily, 4 weeks native and 6 weeks prosthetic, consistent. ESC alternative for beta-lactamase-negative isolates is ampicillin plus gentamicin for 2 weeks",true],
+["mtb","Mycobacteria","Mycobacterium tuberculosis, drug-susceptible","Four-drug intensive phase, then two-drug continuation.",
+ [["inh","DOC","Intensive and continuation phases"],["rifa","DOC","Intensive and continuation phases"],["pza","DOC","Intensive phase"],["emb","DOC","Intensive phase, until susceptibility confirmed"],["levo","AV","Not used; moxifloxacin is the fluoroquinolone in the 4-month regimen"],["rifap","L1","4-month regimen (conditional, ATS/CDC/ERS/IDSA 2025): age 12 and over, nonsevere pulmonary TB"],["moxi","L1","4-month regimen component; test fluoroquinolone susceptibility first"]],
+ "2HRZE/4HR (6 months) remains the standard. ATS/CDC/ERS/IDSA 2025: conditional recommendation for the 4-month 2HPZM/2HPM regimen (nonsevere pulmonary, age 12 and over; excludes extrapulmonary, CNS, bone and joint, miliary, pericardial and drug-resistant TB). Children 3 months to 16 years with nonsevere TB: 4-month 2HRZ(E)/2HR (strong recommendation). Test for HIV in all patients.","ATS/CDC/ERS/IDSA 2025 update (Saukkonen et al., AJRCCM 2025;211:15-33); WHO 2022 (verify)",false],
+["mtb_mdr","Mycobacteria","Mycobacterium tuberculosis, MDR or rifampicin-resistant","Individualised regimen. BPaLM (WHO 2022): 6 months, age 14 years and older. Moxifloxacin is dropped (BPaL) if fluoroquinolone resistance is documented. Not recommended in pregnancy. Not for CNS, osteoarticular or disseminated TB.",
+ [["bdq","DOC","BPaLM or BPaL"],["pa","DOC","BPaLM or BPaL"],["linez","DOC","BPaLM or BPaL, [dose pending] daily; extend to 39 weeks only for delayed response (expert opinion)"],["dlm","L2","BDLLfxC 6-month (WHO 2025) or modified 9-month regimen, fluoroquinolone resistance excluded (verify)"],["levo","L1","Fluoroquinolone-susceptible: individualised regimen; BDLLfxC includes levofloxacin (WHO 2025, verify)"],["clofaz","L2","Individualised regimen; BDLLfxC includes clofazimine (WHO 2025, verify)"],["inh","AV","Resistant by definition"],["rifa","AV","Resistant by definition"]],
+ "BPaL or BPaLM, 6 months, strong recommendation with very low certainty (ATS/CDC/ERS/IDSA 2025): age 14 and over, rifampicin-resistant pulmonary TB. BPaL if fluoroquinolone resistant or intolerant; BPaLM preferred otherwise (panel discussion). Prior bedaquiline or linezolid exposure over 1 month excludes. Not for pregnancy or severe extrapulmonary TB. WHO 2025 BDLLfxC and modified 9-month regimens are from a secondary source (verify).","ATS/CDC/ERS/IDSA 2025 (verify); WHO 2025 (verify)",true],
+["mac","Mycobacteria","Mycobacterium avium complex (MAC)","Nodular bronchiectatic or cavitary disease. Macrolide monotherapy promotes resistance.",
+ [["azi","DOC","Macrolide backbone"],["clari","DOC","Macrolide backbone"],["emb","L1","Combination"],["rifa","L1","Combination"],["rifabut","L1","Combination, antiretroviral-compatible"],["amik","L2","Refractory disease, inhaled or liposomal (verify)"],["clofaz","L3","Investigational or refractory"],["pza","AV","Inactive"]],
+ "Macrolide monotherapy is never acceptable.","ATS/ERS/ESCMID/IDSA NTM 2020 (no newer guideline found; ENCORE 2026 is a trial, not guidance; verify)",false],
+["mabscessus","Mycobacteria","Mycobacterium abscessus complex","Rapid-growing. Intrinsically resistant to most agents. Specialist-managed.",
+ [["amik","DOC","Intravenous adjunct (verify)"],["tige","L1","Combination (verify)"],["cefoxitin","L1","Intravenous combination partner (verify)"],["clari","L1","Only if erm(41) functional (verify)"],["azi","L2","Alternative macrolide (verify)"],["linez","L2","Alternative (verify)"]],
+ "Susceptibility testing is essential. Consider surgery for localised disease.","ATS/ERS/ESCMID/IDSA NTM 2020 (no newer guideline found; ENCORE 2026 is a trial, not guidance; verify)",true],
+["mmarinum","Mycobacteria","Mycobacterium marinum","Fish tank and aquatic exposure. Grows at lower temperatures.",
+ [["clari","DOC","Macrolide"],["rifa","L1","Combination with ethambutol"],["emb","L1","Combination"],["doxy","L2","Alternative (verify)"],["tmp","L2","Alternative (verify)"],["pza","AV","Inactive"]],
+ "Biopsy and culture at lower temperature.","Standard NTM guidance (verify)",false],
+["mleprae","Mycobacteria","Mycobacterium leprae (leprosy)","Multidrug therapy per WHO. Monotherapy with dapsone leads to resistance.",
+ [["rifa","DOC","Multidrug therapy"],["dapsone","DOC","Multidrug therapy"],["clofaz","DOC","Multidrug therapy"],["mino","L2","Alternative in some settings (verify)"],["dapsone","AV","Monotherapy: resistance"]],
+ "Notify and treat contacts; check nerve function at each visit.","WHO leprosy guidelines (verify)",true],
+["calb","Fungi","Candida albicans, invasive (non-neutropenic)","Commonest invasive Candida. Echinocandins preferred.",
+ [["echino","DOC","Initial therapy for invasive candidiasis. IE: micafungin [dose pending] IV daily is an AHA 2026 option (Table 4)"],["flucon","L1","Step-down when susceptible and stable"],["amb_l","L2","Alternative. IE: lipid amphotericin B [dose pending] daily plus flucytosine [dose pending] PO q6h (AHA 2026 Table 4)"],["vori","L2","Alternative"]],
+ "Remove intravascular devices. Ophthalmic involvement needs dilated examination. Endocarditis (AHA 2026 Table 4): lipid amphotericin B [dose pending] daily plus flucytosine, or micafungin [dose pending] IV daily; oral azole by susceptibility after clearance; 6 weeks native and prosthetic. ESC 2023 section 7.11: high-dose echinocandin or liposomal amphotericin B, with or without flucytosine. Conflict: AHA pairs flucytosine with amphotericin; ESC leaves it optional.","AHA 2026 IE statement Table 4 and ESC 2023 section 7.11 (both read from PDF); IDSA candidiasis 2016 (echinocandin and step-down recommendations checked against guideline text)",true],
+["cglab","Fungi","Candida glabrata","Frequently fluconazole-susceptible-dose-dependent or resistant.",
+ [["echino","DOC","First line"],["amb_l","L2","Alternative"],["flucon","L3","Only for susceptible or susceptible-dose-dependent isolates, at higher dose; voriconazole is the other option"]],
+ "Test susceptibility to fluconazole before using it.","IDSA candidiasis 2016 (checked against guideline text); a 2025 ECMM/ISHAM/ASM Lancet ID document (Cornely/Sprute) identified, topic and candidaemia content not yet confirmed",true],
+["ckrusei","Fungi","Candida krusei","Intrinsically fluconazole-resistant.",
+ [["echino","DOC","First line"],["amb_l","L2","Alternative"],["flucon","AV","Intrinsically resistant"]],
+ "Fluconazole is not a treatment option for C. krusei.","IDSA candidiasis 2016 (checked against guideline text); a 2025 ECMM/ISHAM/ASM Lancet ID document (Cornely/Sprute) identified, topic and candidaemia content not yet confirmed",true],
+["cauris","Fungi","Candida auris","Multidrug-resistant. Often azole-resistant.",
+ [["echino","DOC","First line where susceptible"],["amb_l","L2","Alternative"],["flucon","AV","Frequently resistant"]],
+ "Contact precautions and environmental cleaning are essential.","CDC C. auris guidance (verify)",true],
+["crypto","Fungi","Cryptococcus neoformans (meningitis)","Induction with amphotericin and flucytosine, then consolidation with fluconazole.",
+ [["amb_l","DOC","Induction with flucytosine. HIV: IDSA 2010 at least 2 weeks (A-I); WHO 2022 single high-dose liposomal amphotericin with flucytosine and fluconazole (diverges from IDSA 2010; verify). Non-HIV: IDSA 2010 at least 4 weeks (B-II), 2 weeks only if low risk (B-III)"],["flucyt","DOC","Induction combination"],["flucon","DOC","Consolidation and maintenance"],["flucon","L2","Not recommended as primary induction when a polyene is available; alternative for 10–12 weeks (B-II)"],["echino","AV","Inactive against Cryptococcus"]],
+ "Opening pressure management is essential in cryptococcal meningitis.","IDSA cryptococcal guideline 2010 (non-HIV reference); WHO 2022 cryptococcal recommendations (HIV induction; full PDF not read; verify)",true],
+["asperg","Fungi","Aspergillus species, invasive","Voriconazole, isavuconazole or liposomal amphotericin B.",
+ [["vori","DOC","First line. IE: [dose pending] IV BID for 2 doses, then [dose pending] BID (AHA 2026 Table 4); therapeutic drug monitoring if available"],["isa","L1","Non-inferior first line (SECURE, Lancet 2016: 42-day mortality 19% vs 20%; secondary source, verify)"],["posa","L1","Prophylaxis and salvage"],["amb_l","L2","Alternative. IE: lipid amphotericin B [dose pending] daily (AHA 2026 Table 4)"],["echino","L3","Salvage or combination only"],["flucon","AV","Inactive"]],
+ "Serum galactomannan and beta-D-glucan support diagnosis; biopsy when feasible. Endocarditis: AHA 2026 Table 4 gives voriconazole or lipid amphotericin B as initial; oral azole with Aspergillus activity after clinical response and source control; 6 weeks native and prosthetic. ESC 2023 section 7.11: voriconazole is the drug of choice; long-term suppressive oral azole may be needed.","AHA 2026 IE statement Table 4 and ESC 2023 section 7.11 (both read from PDF); IDSA aspergillosis 2016 and ESCMID-ECMM-ERS 2017 (no 2024–26 ESCMID update found; search only); IDSA 2026 solid-organ transplant prophylaxis guideline (prophylaxis only; full text not read)",false],
+["mucor","Fungi","Mucorales (mucormycosis)","Rapidly progressive. Surgical debridement plus antifungal.",
+ [["amb_l","DOC","First line; grade A (ECMM 2019)"],["posa","L1","First-line alternative as delayed-release tablet or IV (grade B); salvage grade A"],["isa","L1","First-line alternative (grade B); salvage grade A"],["vori","AV","Not recommended (verify: guideline statement not retrieved)"],["echino","AV","Intrinsically inactive (verify: guideline statement not retrieved)"],["flucon","AV","Intrinsically inactive"]],
+ "Uncontrolled diabetes and ketoacidosis are the commonest risk factors.","Cornely et al., ECMM/MSG global guideline, Lancet Infect Dis 2019 (checked; voriconazole and echinocandin statements verify; no formal update found, search only, 20 Nov 2026)",true],
+["histo","Fungi","Histoplasma capsulatum","Severe disseminated disease needs amphotericin B. IDSA 2025 update (Pappas et al., CID 2026): mild immunocompetent pulmonary disease usually needs no antifungal; treat if moderate with prolonged symptoms or immunocompromised; itraconazole 6–12 weeks after loading, trough above 1 mg/L and below 3–4 mg/L. Histoplasmomas: treatment not routinely suggested.",
+ [["amb_l","DOC","Severe or disseminated: induction needed; IDSA 2025 update does not cover severe disease, and the step-down duration is unverified (verify)"],["itra","L1","Mild to moderate: routine treatment not suggested for mild immunocompetent disease; if treated, 6–12 weeks with trough monitoring (IDSA 2025)"],["flucon","L2","Alternative (less effective)"],["echino","AV","Inactive"]],
+ "Urine antigen supports diagnosis and monitoring.","IDSA histoplasmosis 2007 (verify)",true],
+["cocci","Fungi","Coccidioides species","Fluconazole for non-meningeal disease. Amphotericin for meningitis.",
+ [["flucon","DOC","Non-meningeal, mild to moderate (verify)"],["itra","L1","Alternative"],["amb_l","DOC","Meningitis (verify route)"],["vori","L2","Alternative"],["echino","AV","Inactive"]],
+ "Pregnancy and immunosuppression increase risk of dissemination.","IDSA coccidioidomycosis 2016 (no 2024–26 update found; search only, 20 Nov 2026)",true],
+["blasto","Fungi","Blastomyces dermatitidis","Itraconazole for mild to moderate. Amphotericin for severe or CNS disease.",
+ [["itra","DOC","Mild to moderate"],["amb_l","DOC","Severe or CNS"],["flucon","L2","Alternative"]],
+ "CNS disease needs an agent that penetrates the CNS.","IDSA blastomycosis 2008 (no newer guidance found; search only, 20 Nov 2026)",true],
+["dermato","Fungi","Dermatophytes (tinea)","Oral terbinafine for onychomycosis and extensive tinea. Topical for localised disease.",
+ [["terbin","DOC","Onychomycosis and extensive tinea"],["itra","L1","Alternative"],["flucon","L2","Alternative"],["griseo","L2","Tinea capitis (verify)"],["echino","AV","Inactive"]],
+ "Scalp tinea needs oral therapy.","Standard dermatology guidance (verify)",false],
+["pjiro","Fungi","Pneumocystis jirovecii","TMP-SMX is the drug of choice. Adjunctive steroids for moderate to severe hypoxaemia.",
+ [["tmp","DOC","Treatment and prophylaxis"],["pentam","L2","Alternative, mild to severe"],["atova","L2","Mild to moderate alternative"],["dapsone","L2","Partner with trimethoprim (verify)"],["echino","L3","Adjunct only, not monotherapy"]],
+ "Prophylaxis threshold depends on CD4 count or immunosuppression.","DHHS OI guidelines; ATS guidance (verify)",true],
+["influenza","Viruses","Influenza A and B","Early antiviral therapy. Oseltamivir first line.",
+ [["osel","DOC","Early in illness and in severe disease"],["bala","L1","Uncomplicated, early"],["peramivir","L2","Intravenous alternative"]],
+ "Early antiviral therapy matters most. Do not wait for confirmatory results when clinical suspicion is high.","IDSA influenza 2018 (no IDSA update found); CDC clinical summary, updated Mar 2026 (checked; verify 2025–26 changes)",false],
+["hsv","Viruses","Herpes simplex virus (mucocutaneous)","Oral antivirals for episodic and suppressive therapy.",
+ [["valacyc","DOC","Oral episodic and suppressive therapy"],["acyc","DOC","Oral or IV in immunocompromised"],["foscar","L3","Acyclovir-resistant HSV"]],
+ "Acyclovir-resistant HSV is more common in immunocompromised patients.","Standard HSV guidance (verify)",false],
+["hsv_enc","Viruses","HSV encephalitis","Empiric IV aciclovir on clinical suspicion. Do not wait for CSF PCR.",
+ [["acyc","DOC","Intravenous high-dose, started empirically (verify)"],["valacyc","AV","Oral is inadequate for CNS disease"]],
+ "A normal early CT or MRI does not exclude HSV encephalitis.","IDSA HSV guidance (verify)",true],
+["vzv","Viruses","Varicella-zoster virus","Oral therapy for uncomplicated zoster. IV for disseminated or immunocompromised.",
+ [["valacyc","DOC","Uncomplicated zoster"],["acyc","L1","Disseminated or immunocompromised (IV)"],["foscar","L3","Acyclovir-resistant"]],
+ "Ophthalmic zoster needs ophthalmology review.","CDC/IDSA zoster guidance (verify)",false],
+["cmv","Viruses","Cytomegalovirus (end-organ disease)","Valganciclovir for less severe disease. IV ganciclovir for severe disease.",
+ [["ganc","DOC","Treatment; intravenous for severe disease, oral for less severe (verify)"],["foscar","L2","Ganciclovir-resistant or intolerant"],["letermov","L2","Prophylaxis in transplant, not treatment (verify)"]],
+ "Resistance mutations (UL97, UL54) guide second-line choice.","Fourth International CMV consensus, Kotton et al., Transplantation 2025 (text truncated; D+/R− kidney prophylaxis 6 months; letermovir a formal first-line option; valganciclovir first line for preemptive therapy; verify). IDSA CMV 2013 superseded for transplant",true],
+["hbv","Viruses","Hepatitis B virus (chronic)","Long-term nucleos(t)ide analogue. Assess for HCC.",
+ [["taf","DOC","Tenofovir alafenamide"],["entec","DOC","Entecavir"]],
+ "Do not stop nucleos(t)ide analogues without monitoring for flare.","AASLD/EASL HBV guidance (verify year)",true],
+["hcv","Viruses","Hepatitis C virus","Pangenotypic direct-acting antivirals.",
+ [["sofvel","DOC","Pangenotypic"],["glepib","DOC","Pangenotypic, including acute infection"]],
+ "Check HBsAg before starting DAAs.","AASLD/IDSA HCV guidance (verify)",true],
+["sars2","Viruses","SARS-CoV-2","Antivirals for high-risk patients early in illness.",
+ [["nirm_r","L1","Early, high-risk outpatients (verify)"],["remdes","L1","Hospitalised patients (verify indication)"]],
+ "Nirmatrelvir-ritonavir has major drug interactions: review the medication list first.","NIH COVID-19 treatment guidelines (verify)",true],
+["pfal_sev","Parasites","Plasmodium falciparum, severe malaria","Parenteral artesunate. Monitor for delayed haemolysis.",
+ [["artesun","DOC","First line in severe disease. WHO 2025: IV or IM for at least 24 h, then 3-day ACT; under 20 kg [dose pending], [dose pending] otherwise"],["chloroq","AV","Not a WHO 2025 option for P. falciparum (verify local resistance)"]],
+ "Severe malaria is a medical emergency. Obtain thick and thin smears. WHO 2025 (5.2.2, read from PDF): IV or IM artesunate for at least 24 h and until oral tolerated, then complete 3 days of an ACT. If artesunate unavailable: artemether (WHO 2025, conditional, low certainty), preferred to quinine; route not stated in the WHO passage (verify). Pre-referral: IM artesunate; rectal artesunate [dose pending] under 6 years only if IM not possible.","WHO guidelines for malaria, 13 Aug 2025 (sections 5.2.2 read from PDF, Nov 2026); CDC uncomplicated malaria page, updated Aug 2026 (checked)",true],
+["pfal","Parasites","Plasmodium falciparum, uncomplicated","Artemisinin combination therapy. Chloroquine resistance is widespread.",
+ [["act","DOC","Artemether-lumefantrine"],["dhappe","DOC","Dihydroartemisinin-piperaquine"],["chloroq","AV","Not a WHO 2025 option for P. falciparum (5.2.1). Regional resistance not stated in the WHO text; verify local data"]],
+ "Obtain local resistance data before choosing a regimen. WHO 2025 (5.2.1, read from PDF): ACTs are artemether-lumefantrine, artesunate-amodiaquine, artesunate-mefloquine, DHA-piperaquine, artesunate-SP and artesunate-pyronaridine (ASPY, added 2022; avoid with clinically apparent liver disease). AS-SP and ASPY not in first trimester; artemether-lumefantrine is the first-trimester choice. Duration 3 days. Low-transmission areas: single [dose pending] primaquine with the ACT to reduce transmission (not in pregnancy; no G6PD test needed).","WHO guidelines for malaria, 13 Aug 2025 (sections 5.2.1 read from PDF, Nov 2026); CDC uncomplicated malaria page, updated Aug 2026 (checked)",true],
+["pvivax","Parasites","Plasmodium vivax and P. ovale, radical cure","Hypnozoites require 8-aminoquinoline therapy. Test G6PD first.",
+ [["chloroq","DOC","Blood-stage clearance, where sensitive (CDC 2026)"],["primaq","DOC","Radical cure. G6PD: CDC 2026 quantitative test before starting; WHO 2025 semi-quantitative near-patient thresholds (both shown). WHO 2025: low-dose 14-day or 7-day regimens ([dose pending]) allowed above 30% G6PD activity; high-dose 7-day regimen only above 70% (WHO text states both 70% or more and more than 70%; verify). Deficient patients: weekly weight-based regimen under supervision (WHO 2015, [dose pending])"],["tafen","L1","WHO 2025 alternative to primaquine (conditional, low certainty; South America only; G6PD activity 70% or more; not in pregnancy or lactation; not with ACTs). AGE CONFLICT: CDC 2026 age 16 and over; WHO from age 2 years. Quantitative or semi-quantitative G6PD test first"],["act","L1","WHO 2025 (5.2.1.5, strong, high certainty): where chloroquine-susceptible, either an ACT or chloroquine; ACT where resistant. Papua New Guinea and Indonesia named only as high-morbidity background (verify). No hypnozoite activity (CDC 2026)"]],
+ "G6PD deficiency is common in many populations and makes primaquine dangerous. WHO 2025 (5.2.1.5 to 5.2.1.7, read from PDF): near-patient qualitative or semi-quantitative G6PD tests guide regimen; under 30% of normal activity is deficient; females at 30 to 70% are classed normal on qualitative tests. Primaquine is not given to pregnant women, infants under 1 month, or women breastfeeding infants under 1 month. Chloroquine-susceptible species: ACT or chloroquine; chloroquine-resistant: ACT. Pregnant or breastfeeding: weekly chloroquine prophylaxis until delivery and breastfeeding are complete, then G6PD-guided primaquine (WHO 2015).","WHO guidelines for malaria, 13 Aug 2025 (sections 5.2.1.5 to 5.2.1.7 read from PDF, Nov 2026); CDC uncomplicated malaria page, updated Aug 2026 (checked)",true],
+["toxo","Parasites","Toxoplasma gondii","Pyrimethamine-sulfadiazine for active disease.",
+ [["pyr_sulf","DOC","Active disease, including CNS. CDC 2026: core drug with leucovorin. Ocular 4 to 6 weeks; immunocompetent visceral 2 to 4 weeks; immunocompromised at least 4 to 6 weeks, with maintenance until immune recovery on ART"],["clinda","L2","Sulfonamide allergy: CDC names clindamycin as the alternative to sulfadiazine"],["atova","L3","Alternative: CDC notes limited study (verify)"]],
+ "CD4 below 100: primary prophylaxis if IgG positive. CDC congenital page is internally inconsistent on sulfadiazine dosing (dose layer item).","CDC toxoplasmosis clinical care (read, updated 15 May 2026); DHHS OI guidelines (verify)",true],
+["entamoeba","Parasites","Entamoeba histolytica, invasive","Tissue agent followed by a luminal agent.",
+ [["metro","DOC","Invasive disease, followed by luminal agent. CDC: metronidazole or tinidazole for symptomatic intestinal or extraintestinal disease"],["tinida","DOC","Alternative tissue agent"],["paromo","L1","Luminal agent after tissue therapy"],["iodoq","L2","Luminal alternative"]],
+ "Always treat luminal carriage after invasive disease. CDC amebiasis page (read): paromomycin or iodoquinol are the drugs of choice for asymptomatic infection; metronidazole or tinidazole for symptomatic disease, followed by paromomycin or iodoquinol. The CDC page gives no durations and no update date.","CDC amebiasis treatment page (read; durations not stated, verify)",true],
+["giardia","Parasites","Giardia duodenalis","Tinidazole or nitazoxanide first line.",
+ [["tinida","DOC","CDC: one of three effective drugs, no first-line ranking. Single-dose use not stated on the CDC page (verify)"],["nitazox","L1","CDC: one of three effective drugs; availability varies in the US"],["metro","L2","CDC: one of three effective drugs"]],
+ "Persistent symptoms need re-evaluation for other causes. CDC refractory approach: retest stool (three samples), exclude reinfection, check dosing and duration, consider combination therapy from different classes, and evaluate for immunodeficiency if still positive. CDC lists albendazole, mebendazole, paromomycin, quinacrine and furazolidone as other options.","CDC giardiasis clinical care (read; updated 27 Oct 2023, reviewed 13 Nov 2026); durations not stated (verify)",true],
+["trich","Parasites","Trichomonas vaginalis","Nitroimidazole for both partners.",
+ [["metro","DOC","Treat both partners"],["tinida","DOC","Alternative"]],
+ "Retest after treatment in women.","CDC STI guidelines 2021 (verify); 7-day metronidazole course for women per 2025 secondary review (verify)",false],
+["crypt","Parasites","Cryptosporidium","Limited options. Immune reconstitution is key in HIV.",
+ [["nitazox","DOC","Immunocompetent only. CDC: not approved for immunocompromised patients and not shown superior to placebo in HIV-infected or immunocompromised patients"],["paromo","L2","Alternative"]],
+ "Immune status determines prognosis more than drug choice. CDC refers HIV-infected patients to NIH guidelines and does not address ART directly.","CDC Cryptosporidium clinical care (read; updated 25 Jun 2025, reviewed 3 Nov 2026); DHHS OI guidelines (verify)",true],
+["naegleria","Parasites","Naegleria fowleri (primary amoebic meningoencephalitis)","Uniformly fatal without early therapy. Treat on clinical suspicion.",
+ [["amb","DOC","Early, empiric. CDC 2026: amphotericin B IV and intrathecal; combination recommended"],["miltef","DOC","CDC 2026 combination. Oral only; access through the CDC Emergency Operations Center"],["azi","L2","CDC 2026 lists azithromycin among combination drugs"]],
+ "CDC clinical care (updated 6 Nov 2026): combination recommended; CDC also lists rifampin, posaconazole and dexamethasone; nitroxoline is investigational and needs CDC contact. Prognosis extremely poor, consider aggressive treatment; five documented North American survivors.","CDC Naegleria clinical care (read; updated 6 Nov 2026)",true],
+["lvisc","Parasites","Leishmania donovani (visceral leishmaniasis, VL)","Eastern Africa: paromomycin plus miltefosine first. Liposomal amphotericin B when both are excluded.",
+ [["miltef","DOC","Eastern Africa: with paromomycin, 14-day course (WHO 2026 4.1.1; conditional, low certainty). Teratogenic: contraception until 2 months (shorter regimens) or 5 months (28-day or longer) after treatment (WHO 2026 Remarks). FDA IMPAVIDO label (2014, section 5.1, boxed warning): contraception during therapy and for 5 months after completion regardless of course length. Conflicts with the WHO 2-month figure for shorter regimens; the 14-day course is not addressed by WHO (verify). The 14-day course falls between these categories: verify which applies"],["paromo","DOC","Eastern Africa: with miltefosine, 14 days (WHO 2026 4.1.1). Preferred over SSG plus paromomycin"],["amb_l","L1","Eastern Africa, when paromomycin plus miltefosine and/or SSG plus paromomycin is excluded (WHO 2026 4.1.3, p. 26; conditional, very low certainty). Course: [dose pending]. Monitor serum potassium and renal function"],["pentam","L3","Not found as a WHO 2026 treatment recommendation; appears in references and drug list only (verify)"]],
+ "Exclusions for paromomycin plus miltefosine (WHO 2026 Remarks): age under 4 or over 50, pregnancy or lactation, haemoglobin under 5 g/dL, severe malnutrition, VL relapse, concurrent PKDL, HIV, TB, schistosomiasis, underlying comorbid conditions (cardiac, renal or hepatic). SSG plus paromomycin (17 days) when miltefosine is excluded (4.1.2); SSG monotherapy (30 days) no longer preferred (SSG not in this drug list). SE Asia relapse (4.2): relapse after single-dose LAmB is not retreated with single-dose LAmB; combinations (miltefosine plus paromomycin 10 days, or single-dose LAmB plus miltefosine or paromomycin) or higher-dose LAmB (expert opinion, very low certainty). PKDL: eastern Africa paromomycin plus miltefosine (4.3.1); SE Asia LAmB course over 3 weeks suggested over miltefosine 12 weeks (4.4.1); combinations 4.4.2 and 4.4.3. Ocular monitoring every 2 weeks during and after miltefosine. Test dose of LAmB before the full dose (WHO 2026 Implementation). Miltefosine ocular guidance (WHO 2026 Annex 1 and Appendix 2): take eye history and examine before starting; defer miltefosine until severe keratitis, uveitis or scleritis resolves; if prior ocular change on miltefosine, start after an interval of at least 4 weeks and review about every 2 weeks (terminal half-life: WHO Annex 1 ‘more than 6 days’, Appendix 2 ‘about 31 days’; FDA label text ‘> 6 days’ with Table 5 terminal estimate 30.7 days (population model); WHO prequalification bioequivalence guidance (Jan 2026) 30.9 days; use about 30 days for ocular re-start reasoning; verify against PK paper). Follow up at frequent intervals for at least 2 months after treatment; eye examination at completion of 4 weeks of therapy is critical. Stop miltefosine and refer urgently for irritation, watering, pain, photophobia, visual loss, cloudy cornea or white spots. Ocular events in South Asian PKDL mostly beyond 28 days; causal link at least a reasonable possibility (Annex 1). Hypokalaemia with cumulative high-dose LAmB. Section 5 (WHO 2026): LAmB at high cumulative doses causes hypokalaemia (severe in 6.5% of Bangladesh PKDL patients on the high-cumulative-dose regimen) and rare rhabdomyolysis (6 confirmed among 1292 Bangladesh patients); monitor potassium, magnesium and renal function, with potassium-rich diet and supplementation. Miltefosine: contraception for at least 5 months after a 28-day regimen; at least 2 months judged adequate for 5 to 10 day regimens (5.1). The 14-day paromomycin-miltefosine course is not addressed. WHO 2026 Remarks also exclude pre-existing hearing loss, drug hypersensitivity, cardiac, renal or hepatic comorbidity, and concomitant pneumonia, TB, schistosomiasis, HIV or immunosuppression from the trial. Children under 30 kg reach lower plasma concentrations than adults at the same mg/kg dose; allometric weight bands apply (Annex 2; values held for the dose layer). Annex 3: miltefosine Stevens-Johnson syndrome uncommon; LAmB heart attack uncommon; paromomycin ototoxicity uncommon.    Ocular events in South Asian PKDL mostly beyond 28 days; causal link at least a reasonable possibility (Annex 1).","WHO guidelines on leishmaniases: treatment of VL and PKDL in eastern Africa and South-East Asia (WHO 2026, 28 Jul 2026; full text read, PDF pp. 22 to 39 and 49 to 57; sections 5 and annexes not read)",true],
+["pkdl","Parasites","Leishmania donovani (post-kala-azar dermal leishmaniasis, PKDL)","Eastern Africa: paromomycin plus miltefosine. South-East Asia: liposomal amphotericin B preferred over 12-week miltefosine.",
+ [["paromo","DOC","Eastern Africa: with miltefosine, 14 days (WHO 2026 4.3.1; conditional, low certainty)"],["miltef","DOC","Eastern Africa: with paromomycin, 42-day allometric oral course (WHO 2026 4.3.1). South-East Asia: 12-week monotherapy is the comparator, not preferred (4.4.1). Teratogenic; contraception and pregnancy testing required"],["amb_l","DOC","South-East Asia: 3-week IV course, suggested over miltefosine monotherapy (WHO 2026 4.4.1; conditional, low certainty). Combinations with miltefosine (4.4.2, 4.4.3) also listed. Monitor serum potassium with high cumulative dosing (Remarks)"]],
+ "PKDL cases are reservoirs; WHO 2026 recommends treating every patient where possible, even though most heal spontaneously. Miltefosine is contraindicated in pregnancy; contraception continues for 2 months (shorter regimens) or 5 months (28-day or longer) after treatment. Ocular monitoring is difficult in children and severely malnourished patients. Internal inconsistency: 4.4.2 is labelled suggested (very low certainty), but its rationale states certainty was too low to formulate a recommendation for either regimen. Show both. Summary of evidence for 4.4.3: one prospective cohort of 32 patients. Eastern Africa PKDL rests on a single conditional recommendation (4.3.1). Section 5 (WHO 2026): high cumulative LAmB causes hypokalaemia; monitor serum potassium, magnesium and renal function through treatment and up to 2 to 4 weeks after (5.1). Miltefosine ocular guidance (WHO 2026 Annex 1 and Appendix 2): take eye history and examine before starting; defer miltefosine until severe keratitis, uveitis or scleritis resolves; if prior ocular change on miltefosine, start after an interval of at least 4 weeks and review about every 2 weeks (terminal half-life: WHO Annex 1 ‘more than 6 days’, Appendix 2 ‘about 31 days’; FDA label text ‘> 6 days’ with Table 5 terminal estimate 30.7 days (population model); WHO prequalification bioequivalence guidance (Jan 2026) 30.9 days; use about 30 days for ocular re-start reasoning; verify against PK paper). Follow up at frequent intervals for at least 2 months after treatment; eye examination at completion of 4 weeks of therapy is critical. Stop miltefosine and refer urgently for irritation, watering, pain, photophobia, visual loss, cloudy cornea or white spots. Ocular events in South Asian PKDL mostly beyond 28 days; causal link at least a reasonable possibility (Annex 1).","WHO guidelines on leishmaniases: VL and PKDL in eastern Africa and South-East Asia (WHO 2026, 28 Jul 2026; sections 4.3 and 4.4 read, PDF pp. 49 to 57)",true],
+["lcut","Parasites","Leishmania (cutaneous)","Local treatment for limited disease. Systemic therapy for extensive or mucosal disease.",
+ [["paromo","L1","Topical"],["miltef","L1","Oral, region-dependent (verify)"],["amb_l","L2","Alternative"]],
+ "Mucosal leishmaniasis needs systemic therapy.","WHO 2026 mentions topical paromomycin for cutaneous disease only in passing (monograph). Cutaneous regimens here are recall; verify against a cutaneous leishmaniasis source",true],
+["tcruzi","Parasites","Trypanosoma cruzi (Chagas disease)","Benznidazole first line in acute and chronic disease.",
+ [["benzn","DOC","Acute and chronic"],["nifurt","L2","Alternative"]],
+ "Chronic cardiac involvement is managed independently of antiparasitic therapy.","WHO Chagas guidance (verify); NuestroBen short-course benznidazole trial reported Sep 2026 (trial news only; full paper not read; not guidance)",true],
+["strongy","Helminths","Strongyloides stercoralis","Ivermectin first line. Hyperinfection risk with steroids.",
+ [["ivermec","DOC","First line: single course over 1–2 days; hyperinfection needs daily oral dosing until stool or sputum negative for 2 weeks (CDC)"],["albend","L2","Alternative: 7-day course; avoid in first trimester (CDC)"],["prazi","AV","Ineffective"]],
+ "Screen before corticosteroids in endemic exposure. Relative contraindications to ivermectin: confirmed or suspected Loa loa co-infection, body weight under 15 kg, pregnancy or lactation (CDC). Reduce or stop immunosuppression in hyperinfection; rectal route if oral not possible (case reports).","CDC Strongyloides clinical care (page dated Feb 2024; checked; verify)",true],
+["loa","Helminths","Loa loa (loiasis)","Loiasis: diethylcarbamazine (DEC) is the drug of choice. Microfilarial load decides the safety of DEC: CDC cites fatal encephalopathy risk, near zero below 8,000 mf/mL and a more conservative 2,500 mf/mL threshold. DEC is not FDA-approved and not sold in the US (obtain via CDC, parasites@cdc.gov). Doxycycline is ineffective (Loa loa lacks Wolbachia).",
+ [["dec","DOC","Drug of choice (CDC loiasis page, reviewed 2 Dec 2026). One or two courses cure most; further courses or albendazole for refractory disease"],["albend","L2","DEC-refractory disease or load reduction before DEC; slow response, close monitoring; no encephalopathy signal, limited data (CDC)"],["ivermec","AV","Not on CDC loiasis page. Severe reactions with heavy co-infection (see onchocerciasis row; verify)"]],
+ "DEC encephalopathy risk is related to microfilarial load (CDC). Below 8,000 MF/mL the risk approaches zero (CDC). At 8,000 MF/mL or more, apheresis at specialist centres, or albendazole, to reduce load below 8,000 before DEC; remeasure after albendazole. Some authors use 2,500 MF/mL as a more conservative threshold (CDC). Quantitative blood smear required before treatment. Corticosteroids have not been shown to eliminate DEC encephalopathy (CDC). Albendazole in pregnancy: category C, limited data; WHO permits 2nd and 3rd trimester use in MDA where benefit outweighs risk (CDC). Albendazole in lactation: minimal milk excretion (CDC).",
+ "CDC Clinical Treatment of Loiasis (published 15 May 2024; updated 13 Jun 2024; page shows last reviewed 2 Dec 2026). Read via WebFetch summary, not raw HTML; verify. Ivermectin caution taken from the CDC onchocerciasis row.",true],
+["onchoc","Helminths","Onchocerca volvulus (onchocerciasis)","Ivermectin is the treatment of choice. Exclude Loa loa co-infection before treatment.",
+ [["ivermec","DOC","Treatment of choice (CDC, updated 13 May 2024). Annual dosing is the baseline; CDC states prolonged daily treatment gives no benefit over annual. WHO 2016 (news release; guideline text not read): annual for 10–15 years; semi-annual where elimination is off track"],["doxy","L2","Not standard therapy; several studies support use (CDC). 6-week course. Give ivermectin about one week before doxycycline (CDC)"],["dec","AV","Should not be used (CDC). Suramin also should not be used (CDC)"]],
+ "Loa loa co-infection: do not treat for onchocerciasis without consulting a loiasis expert, because of the risk of a fatal encephalitic reaction to ivermectin (CDC). Doxycycline in co-infection studied only where Loa counts are under 8000 microfilariae per mL (CDC). Serious ivermectin reactions without Loa co-infection are rare (CDC). Higher-than-recommended doses cause more side effects and may be harmful (CDC).","CDC onchocerciasis clinical care (updated 13 May 2024; checked)",true],
+["filaria","Helminths","Wuchereria bancrofti and Brugia malayi (lymphatic filariasis)","Diethylcarbamazine is the drug of choice. Loa loa and onchocerciasis status decide safety.",
+ [["dec","DOC","CDC (updated 13 Jun 2024): 1-day or 12-day course; 1-day generally as effective. 14 to 21 days for tropical pulmonary eosinophilia (CDC)"],["ivermec","L1","Microfilaricidal; no effect on adult worms (CDC). WHO 2017 alternative MDA: used only where onchocerciasis is endemic (IA); contraindicated where loiasis is co-endemic (verify). WHO 2017 p. 40: IA not recommended in West and Central African loiasis co-endemic areas (serious adverse event risk at high Loa loa microfilaraemia)"],["doxy","L2","Adult worm killing shown in some studies; 4 to 6 weeks; evidence limited (CDC)"],["albend","L2","WHO 2017 alternative MDA: partner in DA (areas without onchocerciasis) and IA (onchocerciasis endemic); sole agent in loiasis co-endemic areas. Mass-treatment setting only; not stated on the CDC page read (verify)"]],
+ "DEC is contraindicated where onchocerciasis is co-endemic (CDC). Use DEC with extreme caution if circulating Loa loa microfilariae exceed 8000 per mm3; steroid pretreatment and slow dose escalation do not prevent these complications (CDC). Consult a tropical medicine specialist in these scenarios. Check Loa and onchocerciasis status before mass treatment. WHO 2017 alternative MDA (read 21 Nov 2026): DA without onchocerciasis; IA where onchocerciasis is endemic anywhere in the country; albendazole alone in loiasis co-endemic areas. DEC contraindicated where onchocerciasis and loiasis are co-endemic and in O. volvulus infection; ivermectin for LF contraindicated in loiasis co-endemic areas. WHO 2017 p. 40: IA not recommended in West and Central African loiasis co-endemic areas, because of serious adverse event risk at high Loa loa microfilaraemia. Ineligible for DA: pregnant women, children under 2, severely ill. Ineligible for IA: pregnant women, children under 90 cm, severely ill. Albendazole alone: pregnant women in first trimester, children under 2, history of neurocysticercosis or seizures.","CDC lymphatic filariasis clinical care (updated 13 Jun 2024; checked); WHO 2017 alternative MDA regimens (PDF mirror, first 100,000 of 180,456 characters read; verify)",true],
+["stxhelm","Helminths","Intestinal nematodes (Ascaris, hookworm, Trichuris)","Albendazole or mebendazole. Pyrantel for hookworm.",
+ [["albend","DOC","CDC lists for ascariasis, hookworm and trichuriasis; single dose or 3 days by organism (CDC, updated 3 Jun 2024)"],["mebend","DOC","CDC lists for ascariasis, hookworm and trichuriasis; single dose or 3 days by organism (CDC)"],["ivermec","L2","CDC lists for ascariasis and trichuriasis; 3-day course for trichuriasis. NOT recommended in WHO STH guideline (2017, read 21 Nov 2026): WHO recommends albendazole or mebendazole only. Ranking below benzimidazoles not stated on CDC page (verify)"],["pyrant","L2","CDC lists for hookworm; 3-day course (CDC)"],["prazi","AV","Not active against nematodes (verify)"]],
+ "Pregnancy: WHO STH 2017 recommends deworming for pregnant women only after the first trimester, where hookworm and/or T. trichiura prevalence is 20% or more and anaemia prevalence is 40% or more; albendazole or mebendazole, single dose. CDC states WHO excludes pregnant women from ivermectin mass treatment; this is not in the WHO text read (verify). CDC category C label on its page is legacy wording (verify). WHO STH MDA drugs: albendazole or mebendazole only.","CDC soil-transmitted helminths clinical care (updated 3 Jun 2024; checked); WHO STH preventive chemotherapy guideline (2017; full text read 21 Nov 2026 via PDF mirror; no ivermectin recommendation; confirm against WHO publication)",true],
+["enterob","Helminths","Enterobius vermicularis (pinworm)","Two doses, second dose 2 weeks after the first. Hygiene measures for contacts.",
+ [["albend","DOC","Two doses; second dose at 2 weeks (CDC, updated 20 Feb 2024)"],["mebend","DOC","Two doses; second dose at 2 weeks. Prescription (CDC)"],["pyrant","DOC","Two doses; second dose at 2 weeks. Available without prescription (CDC)"]],
+ "The second dose targets worms that hatched after the first dose (CDC). Facility mass treatment repeated at 2 weeks can be effective (CDC). The CDC page gives hygiene advice for contacts and no household medication schedule (verify before adding a household-treatment rule).","CDC pinworm clinical overview (updated 20 Feb 2024; checked)",true],
+["schisto","Helminths","Schistosoma species","Praziquantel is the drug of choice for all major species.",
+ [["prazi","DOC","All major species; one-day course. Divided-dose schedules differ for S. japonicum and S. mekongi (CDC, updated 4 Mar 2024)"],["albend","AV","Not on CDC page read (verify)"],["ivermec","AV","Not on CDC page read (verify)"]],
+ "Light infection may need repeat praziquantel at 2 to 4 weeks. Test 1 to 2 months after treatment where pre-treatment eggs were seen (CDC). Travellers: treat 6 to 8 weeks after last freshwater exposure (CDC). CONFLICT (show both). Age: CDC says no safety trial data under 4 years. WHO 2022 Recommendation 4 (strong, moderate certainty): treat regardless of age, including pre-SAC aged under 2 years, where the decision for under-2s is based on testing and clinical judgement; WHO key messages: preventive chemotherapy for pre-SAC is appropriate from 2 years, and under-2s may be treated on an individual clinical basis (oral disintegrating formulation under development; crushed praziquantel in soft food for individual case treatment only). Pregnancy: CDC says WHO encourages use in any trimester in MDA. WHO 2022 Recommendations 1 and 4: praziquantel for infected pregnant women excluding the first trimester; first trimester excluded from preventive chemotherapy; lactating women included (systematic review 4: safety supported after first trimester and in lactation). WHO 2022 frequency (Recommendation 1, moderate certainty): annual preventive chemotherapy where prevalence 10% or more at 75% or more coverage. Conditional suggestion: consider biannual treatment where there is lack of response to two annual rounds despite 75% or more coverage.  Acute Katayama fever steroid cover (verify).","CDC schistosomiasis treatment (updated 4 Mar 2024; checked); WHO guideline on control and elimination of human schistosomiasis (2022; primary text read from uploaded PDF: Recommendations 1 and 4, key messages, systematic reviews 2 to 4). Age under 2 and first-trimester positions are WHO-specific and differ from CDC; the conflict is shown, not resolved",true],
+["taenia","Helminths","Taenia solium (neurocysticercosis)","Albendazole with corticosteroids. Intraventricular cysts are a relative contraindication to anthelminthics.",
+ [["albend","DOC","First line; more effective than praziquantel for extraparenchymal disease (CDC, updated 22 Mar 2024). Monotherapy for 1 to 2 viable parenchymal cysts; combination for more than 2 viable cysts (agents not specified in extracted text; verify). Prolonged courses (30 days, repeatable) for extraparenchymal or extensive disease (CDC)"],["prazi","L1","Listed by CDC as an alternative; less CSF penetration than albendazole (CDC)"]],
+ "Intraventricular cysts: anthelminthics relatively contraindicated because of obstructive hydrocephalus risk (CDC). Calcified (dead) cysts: no benefit from anthelminthic treatment (CDC). Steroids often indicated (CDC). Antiseizure drugs are the mainstay for seizure disorder (CDC). Defer treatment with raised intracranial pressure or diffuse cerebral edema (CDC). Albendazole under 6 years: safety not certain (CDC). Seizure mechanism pearl (verify).","CDC cysticercosis clinical care (updated 22 Mar 2024; checked)",true],
+["echino_g","Helminths","Echinococcus granulosus (cystic echinococcosis)","Surgery for infected liver cysts. PAIR for relapse, chemotherapy failure or refusal of surgery. Albendazole around intervention.",
+ [["albend","DOC","First line for cystic disease; 1 to 6 months. Given before surgery to make cyst handling safer (CDC, updated 11 May 2024)"],["mebend","L1","Second choice for cystic disease; continuous for several months (CDC)"],["prazi","L2","CDC: possibly useful around surgery. Not monotherapy for cysts (verify)"]],
+ "Surgery is best for secondarily infected liver cysts and for cysts of brain, lung or kidney (CDC). PAIR indicated for relapse after surgery, chemotherapy failure or refusal of surgery (CDC). Watchful waiting appropriate in some cystic cases (CDC). Alveolar disease (E. multilocularis) differs: radical surgery where suitable; benzimidazoles continuously for at least 2 years, with monitoring for 10 years or more (CDC).","CDC echinococcosis clinical care (updated 11 May 2024; checked)",true],
+["fasc","Helminths","Fasciola hepatica (fascioliasis)","Triclabendazole is the drug of choice.",[["triclab","DOC","Drug of choice (CDC; reviewed 2 Jan 2024, page 12 Feb 2024). Resistance documented; individualise use"],["nitazox","L2","Might be effective in some patients; limited data (CDC)"],["prazi","AV","Not recommended: typically inactive against Fasciola (CDC)"]],"Triclabendazole is FDA-approved from age 6 years; no pregnancy safety data; resistance documented in animals and some humans.","CDC clinical overview of Fasciola (reviewed 2 Jan 2024). Read via WebFetch summary, not raw HTML; verify wording.",true],
+["parag","Helminths","Paragonimus species (paragonimiasis)","Praziquantel is the drug of choice; triclabendazole is the alternative.",[["prazi","DOC","Drug of choice (CDC; reviewed 6 May 2024)"],["triclab","L2","Alternative (CDC); no pregnancy data; FDA-approved from age 6 years"],["nitazox","AV","Unranked; CDC says it might be effective in some patients (limited data)"]],"Praziquantel: no adequate pregnancy studies; safety under 4 years not established. Triclabendazole: no data in pregnancy or human milk.","CDC clinical overview of paragonimiasis (updated 16 Oct 2023; reviewed 6 May 2024). WebFetch summary; verify.",true],
+["opisth","Helminths","Opisthorchis species (opisthorchiasis; Clonorchis not separately read)","Praziquantel is the treatment of choice; albendazole is an alternative.",[["prazi","DOC","Treatment of choice (CDC; updated 24 Jun 2024)"],["albend","L2","Alternative option (CDC); not FDA-approved for this indication"]],"Praziquantel: no adequate pregnancy studies; safety under 4 years not established. Albendazole: pregnancy category C; safety under 6 years not certain.","CDC treatment page for Opisthorchis (24 Jun 2024). Clonorchis page not read separately. WebFetch summary; verify.",true],
+["hymen","Helminths","Hymenolepis nana (dwarf tapeworm)","Praziquantel is the drug of choice; niclosamide and nitazoxanide are alternatives.",[["prazi","DOC","Drug of choice (CDC; reviewed 8 Nov 2024)"],["niclo","L2","Alternative; not available for human use in the US (CDC)"],["nitazox","L2","Alternative (CDC); pregnancy category B, limited data; caution in breastfeeding"]],"Praziquantel safety under 4 years not established. Nitazoxanide tablets: CDC advises against use in children 11 years or younger.","CDC clinical care of hymenolepiasis (reviewed 8 Nov 2024). WebFetch summary; verify. CDC does not rank niclosamide against nitazoxanide.",true],
+["diphyllo","Helminths","Diphyllobothrium species (broad fish tapeworm)","Praziquantel and niclosamide are listed; CDC does not rank them.",[["prazi","L2","Listed first; the only option available for human use in the US; not ranked against niclosamide (CDC; updated and reviewed 7 Jan 2024)"],["niclo","L2","Listed; not ranked; not available for human use in the US (CDC)"]],"Neither drug is FDA-approved for this indication. Praziquantel: WHO encourages use in any trimester during mass campaigns; individual decisions weigh risks. Niclosamide: CDC says paediatric safety is not established, although its safety profile is said to be comparable in children 2 years and older and adults (minimal GI absorption). Single-dose regimens for both drugs.","CDC clinical care of diphyllobothriid tapeworm infection (updated 7 Jan 2024; reviewed 7 Jan 2024, primary PDF checked). WebFetch summary; verify. Vitamin B12 monitoring not checked this session.",true],
+["gnath","Helminths","Gnathostoma species (gnathostomiasis)","Cutaneous disease: CDC says albendazole and ivermectin both resulted in cure; insufficient data to rank them.",[["albend","L2","Cutaneous disease: both shown to result in cure; insufficient data to rank (CDC; updated 20 Feb 2024; reviewed 30 Nov 2026)"],["ivermec","L2","Cutaneous disease: both shown to result in cure; insufficient data to rank (CDC)"]],"CDC: not possible to recommend treatment for CNS or ocular disease; supportive care. No published efficacy studies of either drug in CNS or ocular disease; one observational study of corticosteroids showed no benefit. CDC notes intracranial haemorrhage has been reported, so monitor neurologic patients closely. Cure at 6 months: albendazole >90%, ivermectin 76–95.2%; albendazole cure rates fall over longer follow-up (CDC). Pregnancy: limited data for albendazole and ivermectin (both category C); ivermectin safe use under 15 kg unclear (CDC). Antihelminthics may worsen neurological status. Monitor for intracranial haemorrhage. Relapse reported up to 26 months after treatment (CDC).","CDC clinical care of gnathostomiasis (updated 20 Feb 2024; reviewed 30 Nov 2026; primary PDF checked).",true],
+["anisak","Helminths","Anisakis species (anisakiasis)","Endoscopic removal is the main treatment; albendazole has been used for presumptive cases.",[["albend","L2","Presumptive cases; not FDA-approved for this indication (CDC; reviewed 30 Jul 2024)"]],"Gastric disease: endoscopic removal is often possible. Enteric disease often resolves without removal. Surgery for obstruction, appendicitis or peritonitis.","CDC clinical care of anisakiasis (reviewed 30 Jul 2024). WebFetch summary; verify.",true],
+["capill","Helminths","Capillaria philippinensis (intestinal capillariasis)","Mebendazole is the drug of choice; albendazole is the alternative.",[["mebend","DOC","Drug of choice (CDC; reviewed 16 Feb 2024); not FDA-approved for this indication"],["albend","L2","Alternative (CDC); not FDA-approved for this indication"]],"Both pregnancy category C. WHO permits use in the second and third trimesters during mass campaigns. Mebendazole safety under 2 years unclear.","CDC clinical care of capillariasis (page 16 Feb 2024; reviewed 24 Jan 2024). WebFetch summary; verify.",true],
+["dracun","Helminths","Dracunculus medinensis (Guinea worm)","No antiparasitic drug is named for patients. Management is wound care and removal of the worm.",[["temephos","AV","Vector control only, applied to water sources; not a patient treatment (CDC)"]],"CDC names no drug for treating patients or wounds. Wound care: clean and bandage until the worm is fully removed.","CDC clinical guidance for Guinea worm (page 15 Mar 2024). WebFetch summary; verify. Metronidazole sometimes cited elsewhere is not on this CDC page.",true],
+["acanth","Parasites","Acanthamoeba (keratitis)","No standardised regimen. CDC: regimens often combine an antiseptic with a diamidine; duration 6 to 12 months or longer.",[["chlorhex","L2","Topical cationic antiseptic (PHMB or chlorhexidine), often combined with a diamidine (CDC)"],["propam","L2","Diamidine (propamidine or hexamidine), often combined with an antiseptic (CDC)"]],"CDC: corticosteroids are not often recommended (some studies link them to poor outcomes). Therapy may last 6 to 12 months or longer; the cyst form is resilient (CDC). Topical cycloplegics and oral NSAIDs for pain. Non-keratitis (CDC, reviewed 13 Nov 2026): skin and sinus infections are often treatable; granulomatous amoebic encephalitis is usually fatal, though several patients have been successfully treated (CDC non-keratitis page); CDC gives no regimen for non-keratitis disease on the page checked.","CDC clinical overview of Acanthamoeba keratitis (last reviewed 13 Nov 2026; last updated 27 Mar 2025). WebFetch summary; verify.",true],
+["scab","Parasites","Sarcoptes scabiei (scabies)","Permethrin 5% cream and oral ivermectin are first line; CDC does not rank them.",[["perm","DOC","First line, not ranked; FDA-approved from 2 months (CDC; reviewed 18 Dec 2023)"],["ivermec","DOC","First line, not ranked; not FDA-approved for scabies; safety in low-weight children and pregnancy not established (CDC)"],["crot","AV","Alternative; FDA-approved for adults; CDC: not FDA-approved for children; frequent treatment failure"],["sulf","AV","Alternative; compounded in the US; safe for topical use in infants under 2 months"],["malath","AV","Alternative; not FDA-approved for scabies; limited data"],["spino","AV","Alternative; FDA-approved 2021 for scabies from age 4 years; two RCTs (CDC)"],["lind","AV","Not recommended as first-line; not currently available in the US; not for pregnant or breastfeeding women (CDC); neurotoxicity"]],"Crusted scabies: CDC states both oral and topical agents should be used; keratolytic cream may be an adjunct (CDC). Ivermectin interactions noted with azithromycin, TMP-SMX and cetirizine. No OTC product is approved for human scabies (CDC).","CDC clinical care of scabies (updated 12 Dec 2023; reviewed 18 Dec 2023). WebFetch summary; verify.",true],
+["demodex","Parasites","Demodex folliculorum and D. brevis (demodicosis)","Commensal mite; demodicosis when density is high. Lotilaner 0.25% is FDA-labelled for Demodex blepharitis only (XDEMVY, label revised 7/2023, DailyMed 8/2024). No universal guideline for other demodicosis. The Infection 2025 review (El-Moamly and El-Swify) names ivermectin as the core treatment; lotilaner has not been compared with it.",
+ [["lotil","L2","FDA-labelled for Demodex blepharitis (ophthalmic; NDA217603). Primary endpoint was lid response (2 or fewer collarettes per upper lid, day 43: 44% vs 7% Saturn-1; 55% vs 12% Saturn-2; label Figures 1 and 2). Mite eradication was secondary: 68% vs 17% (Saturn-1) and 50% vs 14% (Saturn-2). Ranked L2 (recommendation): labelled only for blepharitis, and the review keeps ivermectin as core therapy. Not used for other demodicosis."],["ivermec","L2","Topical cream; oral in severe cases including HIV (DermNet). Review (El-Moamly and El-Swify, Infection 2025): ivermectin is the core treatment, oral reserved for severe or immunocompromised; topical 1% ivermectin studied at 16 weeks; regimens not standardised (verify)"],["perm","L2","Acaricide listed by DermNet; not ranked"],["metro","L2","Gel listed by DermNet; not ranked"],["crot","L2","Cream listed by DermNet; not ranked"]],
+ "Diagnosis: dermoscopy, KOH examination of skin scrapings, skin surface biopsy; DermNet diagnoses demodicosis at more than 5 mites/cm2. Normal finding in older children and adults; rarely seen under 5 years (DermNet). Associated with rosacea, perioral dermatitis and blepharitis (DermNet; El-Moamly and El-Swify 2025 narrative review). Pregnancy not addressed in the sources read. Eyelid disease: lash-base ointment and lash hygiene (DermNet).",
+ "DermNet NZ, Demodex (published 26 Oct 2023; modified 10 May 2026; no explicit review date). WebFetch summary; verify. El-Moamly A, El-Swify O. Raising awareness of Demodex mites: a neglected cause of skin disease. Infection 2025 (narrative review; abstract read via PubMed, full text not opened; DOI 10.1007/s15010-025-02521-z). Buzzi M et al. Ivermectin in Demodex-associated blepharitis. Eye Contact Lens 2026 (narrative review; abstract only). Not a guideline.",true],
+["lice","Parasites","Pediculus humanus capitis (head lice)","OTC pyrethrins with piperonyl butoxide, or permethrin 1%. Prescription options listed; CDC does not rank them.",[["perm","DOC","OTC lotion 1% (CDC; updated 31 Jan 2025)"],["pyreth","DOC","OTC; avoid with chrysanthemum or ragweed allergy"],["benzyl","L1","Prescription lotion 5%; skin irritation; safety over age 60 unknown"],["ivermec","L1","Prescription lotion 0.5%. Oral ivermectin effective but not FDA-approved for lice; not for children under 15 kg or in pregnancy (oral)"],["malath","L1","Prescription lotion 0.5%; flammable"],["spino","L1","Prescription 0.9%"],["lind","AV","Second-line; no longer available in the US or Canada (CDC)"]],"CDC: consider an alternative if crawling lice remain after a full course and retreatment. Do not retreat more than 2 to 3 times with the same product. Do not combine lice drugs unless directed.","CDC clinical care of head lice (updated 31 Jan 2025). WebFetch summary; verify.",true],
+["clonorch","Helminths","Clonorchis sinensis (clonorchiasis)","Praziquantel is the treatment of choice; albendazole is an alternative. Both 2026 studies keep praziquantel first line; the albendazole regimen and duration remain unsettled. UpToDate also treats a presumptive diagnosis (exposure, eosinophilia and typical ultrasound findings, with negative stool microscopy) as an indication for treatment, and favours annual ultrasound follow-up.",[["prazi","DOC","Treatment of choice (CDC; reviewed 2 Jan 2024; page 12 Feb 2024). UpToDate (Topic 5674 v40.0): 2-day course suggested (Grade 2C), 2 to 3 days per WHO; a single-day regimen gave >90% cure in one placebo-controlled trial of 37 (Jong 1985). The 2026 RCT praziquantel arm gave 72.9% with a single-day regimen (verify)."],["albend","L2","Alternative per CDC; not FDA-approved for this indication. Only RCT (Qian et al., BMC Medicine 2026, exploratory, open-label, n=100): cure 19.6% vs 72.9% with praziquantel (available-case); egg reduction high (98.3% vs 99.9%); fewer adverse events. Retrospective cohort (Wang et al., Front Pharmacol 2026, n=446): higher daily dose and course of 7 days or more linked to cure after adjustment; praziquantel 93.4% vs 73.2%; confounded by dose; verify. UpToDate (Topic 5674 v40.0, Grade 2C for praziquantel) lists albendazole as a potential alternative with a 7-day course (cure 33–60%, mixed hookworm and O. viverrini data), a 4-day case series (91%, n=86) and a systematic review (100%, limited studies). It does not cite the 2026 RCT, so the 2026 RCT (19.6%) and the UpToDate case series (91%) conflict; both are shown. Frontiers 2026 (Wang et al.) reads its own 7-day threshold as hypothesis-generating and says it should not be used for clinical recommendations or standardised regimens; it also attributes the RCT's lower cure rates partly to the RCT's lower praziquantel dose and shorter albendazole course. Single-centre, retrospective, 4 to 6 weeks follow-up. verify"]],"Praziquantel: no adequate pregnancy studies; safety under 4 years not established. Albendazole: pregnancy category C; safety under 6 years not certain. Diagnosis: stool microscopy; Clonorchis and Opisthorchis eggs are very similar (CDC: distinguishable by microscopic features; UpToDate: species usually separated by geography and adult morphology). Serology from a US commercial laboratory (CDC overview) cannot separate current from past infection.","CDC clinical overview of Clonorchis (reviewed 2 Jan 2024). UpToDate, Liver flukes: Clonorchis, Opisthorchis and Metorchis (Topic 5674 v40.0; updated 12 Nov 2025; literature current through Nov 2026). CDC DPDx clonorchiasis page (last reviewed 13 Nov 2024): diagnosis and transmission only, no treatment content. WebFetch summaries; verify.",true],
+["angio","Helminths","Angiostrongylus species (rat lungworm, eosinophilic meningitis)","No antiparasitic is recommended. Treatment is supportive.",[["albend","AV","Not recommended for A. cantonensis (CDC expresses concern; harm is not proven). For A. costaricensis there is no proven benefit. CDC says no anthelminthic has been proven effective for A. cantonensis, and antiparasitics may worsen neurological symptoms via a response to dying worms. Uncontrolled case-series use only (CDC; reviewed 9 May 2024)"]],"CDC: corticosteroids limit inflammation; in one placebo-controlled trial they shortened headache from 13 to 5 days (CDC). For A. costaricensis CDC states there is no proven treatment and that anthelminthics may worsen disease; oral mebendazole and albendazole are available in the US. Case series (n=41 and n=26, uncontrolled) used prednisolone plus mebendazole or albendazole for A. cantonensis headache; CDC states it cannot tell whether the anthelminthic added benefit (CDC, May 2024). Antiparasitics may worsen neurological symptoms in A. cantonensis (CDC).","CDC clinical care of Angiostrongylus (reviewed 9 May 2024). WebFetch summary; verify.",true],
+["toxocara","Helminths","Toxocara canis (visceral larva migrans)","Albendazole or mebendazole, no ranking on the CDC page. Steroids optional. Ocular disease managed to limit damage.",
+ [["albend","DOC","CDC lists for visceral disease; 5 days listed; optimal duration undefined (CDC, updated 9 Feb 2024). Prolonged use (weeks to months) linked to pancytopenia with impaired liver function; serial blood counts (CDC)"],["mebend","DOC","CDC lists for visceral disease; 5 days listed; optimal duration undefined (CDC)"]],
+ "Ocular toxocariasis: prevent progressive damage; systemic antiparasitic may help active disease; surgery for quiescent disease (CDC). Steroids optional, not routine (CDC). Eosinophilia and organ involvement drive management (verify).","CDC toxocariasis clinical care (updated 9 Feb 2024; checked)",true]
+];
+
+// ═══ VALIDATION / STATE ═══
+var STORE_KEY = "ar_coverage_v1";
+var DRUG_BY = {}, ORG_BY = {}, DRUG_USE = {}, MISSING = [];
+var LINE_ORDER = ["DOC","L1","L2","L3","AV"];
+var LINE_NAME = {DOC:"Drug of choice",L1:"First line / alternative",L2:"Second line",L3:"Third line / salvage",AV:"Avoid / inactive"};
+var LINE_CLS = {DOC:"DOC",L1:"L1",L2:"L2",L3:"L3",AV:"AV"};
+var LINE_LABEL = {DOC:"DOC",L1:"1L",L2:"2L",L3:"3L",AV:"AVOID"};
+var GROUPS = ["Gram-positive","Gram-negative","Atypical","Spirochete","Mycobacteria","Fungi","Viruses","Parasites","Helminths"];
+
+// Restore edits saved on this device, if any (edits override the file's built-in data)
+try{
+  var _sv = localStorage.getItem(STORE_KEY);
+  if(_sv){ var _p = JSON.parse(_sv); if(_p && _p.drugs && _p.orgs){ DRUGS = _p.drugs; ORGS = _p.orgs; } }
+}catch(e){}
+
+function rebuild(){
+  DRUG_BY = {}; DRUGS.forEach(function(d){ DRUG_BY[d[0]] = {id:d[0], n:d[1], c:d[2], s:d[3], x:d[4]}; });
+  ORG_BY = {}; ORGS.forEach(function(o){ ORG_BY[o[0]] = o; });
+  DRUG_USE = {}; MISSING = [];
+  ORGS.forEach(function(o){
+    o[4].forEach(function(r){
+      if(!DRUG_BY[r[0]]) MISSING.push(o[2] + " → " + r[0]);
+      (DRUG_USE[r[0]] = DRUG_USE[r[0]] || []).push({org:o[0], line:r[1], note:r[2]});
+    });
+  });
+}
+rebuild();
+
+var S = {tab:"org", org:null, drug:null, grp:"all", q:"", combo:[], comboQ:"", edit:false, sugOpen:false, hl:0, dirty:false};
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function ncase(s){ return String(s).toLowerCase(); }
+function lineSort(a,b){ return LINE_ORDER.indexOf(a)-LINE_ORDER.indexOf(b); }
+function lineScore(L){ return {DOC:4,L1:3,L2:2,L3:1,AV:-3}[L] || 0; }
+function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(function(){t.style.display="none";},2200); }
+
+// Search-only aliases (not displayed). Keys are organism ids.
+var ORG_ALIAS = {
+  "cdiff": "C. diff cdiff CDI CDAD Clostridium difficile Clostridioides difficile",
+  "schisto": "schistosomiasis bilharzia bilharziasis snail fever Schistosoma",
+  "lvisc": "kala-azar kala azar visceral leishmaniasis VL dum-dum",
+  "pkdl": "post-kala-azar dermal leishmaniasis dermal PKDL",
+  "onchoc": "river blindness onchocerciasis",
+  "loa": "loa loa loiasis eye worm calabar swelling",
+  "demodex": "demodex demodicosis folliculorum brevis rosacea blepharitis eyelash mite",
+  "filaria": "lymphatic filariasis elephantiasis DEC wuchereria brugia",
+  "echino_g": "hydatid cyst echinococcus",
+  "taenia": "neurocysticercosis cysticercosis cysticercus taeniasis taenia solium tapeworm",
+  "stxhelm": "ancylostoma necator hookworm ancylostomiasis necatoriasis whipworm trichuris ascaris roundworm soil-transmitted STH"
+};
+function matchOrg(o, q){
+  if(!q) return true;
+  var toks = ncase(q).split(/\s+/).filter(Boolean);
+  var hay = ncase(o[2]+" "+o[3]+" "+o[1]+" "+o[4].map(function(r){return (DRUG_BY[r[0]]||{}).n||"";}).join(" ")+" "+(ORG_ALIAS[o[0]]||""));
+  return toks.every(function(t){ return hay.indexOf(t)!==-1; });
+}
+function matchDrug(d, q){
+  if(!q) return true;
+  var toks = ncase(q).split(/\s+/).filter(Boolean);
+  var hay = ncase(d.n+" "+d.c+" "+d.s);
+  return toks.every(function(t){ return hay.indexOf(t)!==-1; });
+}
+
+// Suggestions: organisms and drugs, names that start with the first word rank first
+function suggestions(q){
+  if(!q) return [];
+  var tok0 = ncase(q).split(/\s+/)[0];
+  var out = [];
+  ORGS.forEach(function(o){ if(matchOrg(o,q)) out.push({k:"org", id:o[0], t:o[2], h:o[1], r:(ncase(o[2]).indexOf(tok0)===0 || ncase(ORG_ALIAS[o[0]]||"").indexOf(tok0)!==-1)?0:1}); });
+  DRUGS.forEach(function(d){ var dd=DRUG_BY[d[0]]; if(matchDrug(dd,q)) out.push({k:"drug", id:d[0], t:dd.n, h:dd.c, r:ncase(dd.n).indexOf(tok0)===0?0:1}); });
+  out.sort(function(a,b){ return a.r-b.r; });
+  return out;
+}
+
+function renderSug(){
+  var box = document.getElementById("sug");
+  var q = S.q.trim();
+  if(!S.sugOpen || !q){ box.style.display="none"; box.innerHTML=""; return; }
+  var list = suggestions(q).slice(0,8);
+  if(S.hl >= list.length) S.hl = 0;
+  if(!list.length){
+    box.innerHTML = '<div class="sug-empty">No match. Try a synonym (e.g. ESBL, MRSA, Pseudomonas, azole, malaria).</div>';
+  } else {
+    box.innerHTML = list.map(function(x,i){
+      return '<button class="sug-item'+(i===S.hl?' hl':'')+'" data-act="pick" data-k="'+x.k+'" data-v="'+esc(x.id)+'">'
+        +'<span class="sk">'+(x.k==="org"?"ORG":"DRUG")+'</span><b>'+esc(x.t)+'</b><span class="sh">'+esc(x.h)+'</span></button>';
+    }).join("");
+  }
+  box.style.display = "block";
+}
+
+function pick(k, id){
+  if(k==="org"){ S.tab="org"; S.org=id; S.drug=null; }
+  else { S.tab="drug"; S.drug=id; S.org=null; }
+  S.sugOpen = false; S.hl = 0;
+  render();
+}
+
+// ═══ MARKDOWN-FREE RENDER: ORGANISM ═══
+function drugOptions(cur){
+  var opts = DRUGS.map(function(d){ return '<option value="'+esc(d[0])+'"'+(d[0]===cur?' selected':'')+'>'+esc(d[1])+'</option>'; });
+  if(!DRUG_BY[cur]) opts.unshift('<option value="'+esc(cur)+'" selected>⚠ missing: '+esc(cur)+'</option>');
+  return opts.join("");
+}
+
+function renderOrgList(){
+  var html = '<div class="panel"><div class="lbl">Organism ('+ORGS.length+')</div><div class="chips">';
+  html += '<button class="chip'+(S.grp==="all"?" on":"")+'" data-act="grp" data-v="all">All</button>';
+  GROUPS.forEach(function(g){ html += '<button class="chip'+(S.grp===g?" on":"")+'" data-act="grp" data-v="'+g+'">'+g+'</button>'; });
+  html += '</div>';
+  if(S.edit) html += '<button class="item add" data-act="new-org">+ New organism</button>';
+  var list = ORGS.filter(function(o){ return (S.grp==="all"||o[1]===S.grp) && matchOrg(o, S.q); });
+  if(!list.length) html += '<p class="note">No organism matches.</p>';
+  list.forEach(function(o){
+    var docs = o[4].filter(function(r){return r[1]==="DOC";}).map(function(r){return (DRUG_BY[r[0]]||{}).n||r[0];});
+    html += '<button class="item" data-act="org" data-v="'+esc(o[0])+'"><span class="g">'+esc(o[1])+'</span><b>'+esc(o[2])+'</b>'+(o[7]?'<span class="verify">verify</span>':'')+'<span class="h">'+esc(o[3])+'</span><span class="note">DOC: '+esc(docs.join(" · ")||"none listed")+'</span></button>';
+  });
+  return html + '</div>';
+}
+
+function renderOrgDetail(o){
+  var html = '<div class="crumb"><a data-act="home">Organisms</a> › '+esc(o[2])+'</div>';
+  html += '<div class="panel"><div class="lbl">'+esc(o[1])+'</div><h2 style="font-size:15px;margin-bottom:4px">'+esc(o[2])+(o[7]?'<span class="verify">verify</span>':'')+'</h2><p class="note" style="font-size:12.5px">'+esc(o[3])+'</p>';
+  var byLine = {};
+  o[4].forEach(function(r){ (byLine[r[1]]=byLine[r[1]]||[]).push(r); });
+  LINE_ORDER.forEach(function(L){
+    if(!byLine[L]) return;
+    html += '<div class="lbl" style="margin-top:12px">'+LINE_NAME[L]+'</div>';
+    byLine[L].forEach(function(r){
+      var d = DRUG_BY[r[0]] || {n:r[0]};
+      html += '<div class="row"><span class="tag '+LINE_CLS[L]+'">'+LINE_LABEL[L]+'</span><div><button class="d" data-act="drug" data-v="'+esc(r[0])+'">'+esc(d.n)+'</button>'+(r[2]?'<div class="note">'+esc(r[2])+'</div>':'')+'</div></div>';
+    });
+  });
+  html += '<div class="pearl">'+esc(o[5])+'</div>';
+  html += '<div class="src">Anchor: '+esc(o[6])+'</div>';
+  return html + '</div>';
+}
+
+function renderOrgEdit(o){
+  var id = esc(o[0]);
+  var h = '<div class="crumb"><a data-act="home">Organisms</a> › editing</div><div class="panel">';
+  h += '<div class="lbl">Organism</div>';
+  h += '<label class="fl">Name</label><input class="ef" data-ef="o" data-id="'+id+'" data-k="2" value="'+esc(o[2])+'">';
+  h += '<label class="fl">Group</label><select class="ef" data-ef="o" data-id="'+id+'" data-k="1">'+GROUPS.map(function(g){return '<option'+(g===o[1]?' selected':'')+'>'+esc(g)+'</option>';}).join("")+'</select>';
+  h += '<label class="fl">Hint</label><input class="ef" data-ef="o" data-id="'+id+'" data-k="3" value="'+esc(o[3])+'">';
+  h += '<label class="fl">Pearl</label><textarea class="ef" data-ef="o" data-id="'+id+'" data-k="5">'+esc(o[5])+'</textarea>';
+  h += '<label class="fl">Anchor (source)</label><input class="ef" data-ef="o" data-id="'+id+'" data-k="6" value="'+esc(o[6])+'">';
+  h += '<label class="fl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ef="o" data-id="'+id+'" data-k="7"'+(o[7]?' checked':'')+'> Needs source check (verify)</label>';
+  h += '<div class="lbl" style="margin-top:14px">Agents</div>';
+  o[4].forEach(function(r,i){
+    h += '<div class="erow">'
+      +'<select class="ef" data-ef="r" data-id="'+id+'" data-i="'+i+'" data-k="0">'+drugOptions(r[0])+'</select>'
+      +'<select class="ef" data-ef="r" data-id="'+id+'" data-i="'+i+'" data-k="1">'+LINE_ORDER.map(function(L){return '<option value="'+L+'"'+(L===r[1]?' selected':'')+'>'+LINE_LABEL[L]+' · '+LINE_NAME[L]+'</option>';}).join("")+'</select>'
+      +'<input class="ef" data-ef="r" data-id="'+id+'" data-i="'+i+'" data-k="2" placeholder="Note" value="'+esc(r[2])+'">'
+      +'<button class="btn sm danger" data-act="del-row" data-id="'+id+'" data-i="'+i+'">✕</button></div>';
+  });
+  h += '<button class="btn sm" data-act="add-row" data-id="'+id+'">+ Add agent</button>';
+  h += '<div class="row" style="margin-top:14px"><button class="btn sm danger" data-act="del-org" data-id="'+id+'">Delete organism</button></div>';
+  return h + '</div>';
+}
+
+// ═══ RENDER: DRUG ═══
+function renderDrugList(){
+  var list = DRUGS.map(function(d){return DRUG_BY[d[0]];}).filter(function(d){ return matchDrug(d,S.q); });
+  var html = '<div class="panel"><div class="lbl">Drug ('+DRUGS.length+')</div>';
+  if(S.edit) html += '<button class="item add" data-act="new-drug">+ New agent</button>';
+  if(!list.length) html += '<p class="note">No drug matches.</p>';
+  list.forEach(function(d){
+    var n = (DRUG_USE[d.id]||[]).length;
+    html += '<button class="item" data-act="drug" data-v="'+esc(d.id)+'"><span class="g">'+n+' organism'+(n===1?'':'s')+'</span><b>'+esc(d.n)+'</b><span class="h">'+esc(d.c)+'</span></button>';
+  });
+  return html+'</div>';
+}
+
+function renderDrugDetail(d){
+  var dd = DRUG_BY[d[0]];
+  var html = '<div class="crumb"><a data-act="home-drug">Drugs</a> › '+esc(dd.n)+'</div>';
+  html += '<div class="panel"><div class="lbl">'+esc(dd.c)+'</div><h2 style="font-size:15px;margin-bottom:6px">'+esc(dd.n)+'</h2>';
+  html += '<p style="font-size:13px;margin-bottom:8px"><b>Spectrum:</b> '+esc(dd.s)+'</p>';
+  html += '<p style="font-size:12.5px;color:var(--rd)"><b>Key cautions:</b> '+esc(dd.x)+'</p>';
+  html += '<div class="lbl" style="margin-top:12px">Organisms where this agent is listed ('+(DRUG_USE[d[0]]||[]).length+')</div>';
+  var uses = (DRUG_USE[d[0]]||[]).slice().sort(function(a,b){return lineSort(a.line,b.line);});
+  if(!uses.length) html += '<p class="note">Not listed for any organism in this build.</p>';
+  uses.forEach(function(u){
+    var o = ORG_BY[u.org];
+    if(!o) return;
+    html += '<div class="row"><span class="tag '+LINE_CLS[u.line]+'">'+LINE_LABEL[u.line]+'</span><div><button class="d" data-act="org" data-v="'+esc(o[0])+'">'+esc(o[2])+'</button>'+(u.note?'<div class="note">'+esc(u.note)+'</div>':'')+'</div></div>';
+  });
+  return html+'</div>';
+}
+
+function renderDrugEdit(d){
+  var id = esc(d[0]);
+  var h = '<div class="crumb"><a data-act="home-drug">Drugs</a> › editing</div><div class="panel">';
+  h += '<div class="lbl">Agent (id: '+id+')</div>';
+  h += '<label class="fl">Name</label><input class="ef" data-ef="d" data-id="'+id+'" data-k="1" value="'+esc(d[1])+'">';
+  h += '<label class="fl">Class</label><input class="ef" data-ef="d" data-id="'+id+'" data-k="2" value="'+esc(d[2])+'">';
+  h += '<label class="fl">Spectrum</label><textarea class="ef" data-ef="d" data-id="'+id+'" data-k="3">'+esc(d[3])+'</textarea>';
+  h += '<label class="fl">Key cautions (non-dose)</label><textarea class="ef" data-ef="d" data-id="'+id+'" data-k="4">'+esc(d[4])+'</textarea>';
+  h += '<div class="row" style="margin-top:14px"><button class="btn sm danger" data-act="del-drug" data-id="'+id+'">Delete agent (removes it from all organisms)</button></div>';
+  return h+'</div>';
+}
+
+// ═══ RENDER: MULTI-TARGET ═══
+function renderCombo(){
+  var html = '<div class="panel"><div class="lbl">Multi-target coverage</div><p class="note" style="margin-bottom:8px">Select the organisms you need to cover. Agents are ranked by how many targets they cover at DOC or 1L. Any agent marked AVOID for a selected target is flagged.</p>';
+  html += '<div class="chips">';
+  S.combo.forEach(function(id){ if(ORG_BY[id]) html += '<button class="chip on" data-act="cmb-rm" data-v="'+esc(id)+'">'+esc(ORG_BY[id][2])+' ✕</button>'; });
+  html += '</div>';
+  html += '<input type="search" id="cq" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:10px;font-size:16px;min-height:44px;font-family:inherit" placeholder="Add organism to combination…" value="'+esc(S.comboQ)+'" aria-label="Add organism">';
+  if(S.comboQ) ORGS.filter(function(o){ return S.combo.indexOf(o[0])===-1 && matchOrg(o,S.comboQ); }).slice(0,8).forEach(function(o){
+    html += '<button class="item" data-act="cmb-add" data-v="'+esc(o[0])+'" style="margin-top:6px"><b>'+esc(o[2])+'</b></button>';
+  });
+  html += '</div>';
+  if(S.combo.length<1) return html + '<p class="note">Add one or more organisms.</p>';
+
+  var cand = {};
+  S.combo.forEach(function(oid){ if(ORG_BY[oid]) ORG_BY[oid][4].forEach(function(r){ cand[r[0]] = 1; }); });
+  var rows = Object.keys(cand).map(function(did){
+    var perOrg = {}, score = 0, covered = 0, anyAV = false;
+    S.combo.forEach(function(oid){
+      if(!ORG_BY[oid]) return;
+      var hit = ORG_BY[oid][4].filter(function(r){return r[0]===did;})[0];
+      var L = hit ? hit[1] : null;
+      perOrg[oid] = L;
+      if(L==="DOC"||L==="L1") covered++;
+      if(L==="AV") anyAV = true;
+      score += hit ? lineScore(L) : 0;
+    });
+    return {did:did, perOrg:perOrg, score:score, covered:covered, anyAV:anyAV};
+  });
+  rows.sort(function(a,b){ return (b.covered-a.covered)||(Number(a.anyAV)-Number(b.anyAV))||(b.score-a.score); });
+  var top = rows.filter(function(r){return r.covered>0 && DRUG_BY[r.did];}).slice(0,20);
+
+  html += '<div class="panel"><div class="lbl">Agents covering '+S.combo.length+' target'+(S.combo.length===1?'':'s')+' (top '+top.length+')</div>';
+  if(!top.length) html += '<p class="note">No single agent in this build covers any selected target at DOC or 1L. Consider a combination, and check each target separately.</p>';
+  else {
+    html += '<div class="tw"><table><tr><th>Agent</th>';
+    S.combo.forEach(function(oid){ if(ORG_BY[oid]) html += '<th>'+esc(ORG_BY[oid][2].split(",")[0].split(" (")[0].slice(0,18))+'</th>'; });
+    html += '<th>Covered</th></tr>';
+    top.forEach(function(r){
+      html += '<tr><td><button class="d" data-act="drug" data-v="'+esc(r.did)+'" style="font-size:12px">'+esc(DRUG_BY[r.did].n)+'</button>'+(r.anyAV?' <span class="verify" style="color:var(--rd);border-color:#f47c7c66">AVOID for a target</span>':'')+'</td>';
+      S.combo.forEach(function(oid){
+        if(!ORG_BY[oid]) return;
+        var L = r.perOrg[oid];
+        html += '<td class="c cell-'+(L||"x")+'">'+(L?LINE_LABEL[L]:"—")+'</td>';
+      });
+      html += '<td class="c">'+r.covered+'/'+S.combo.length+'</td></tr>';
+    });
+    html += '</table></div>';
+  }
+  html += '<p class="note" style="margin-top:8px">Coverage is a listing from this build, not a recommendation. Confirm each target against susceptibility results and local guidance.</p></div>';
+  return html;
+}
+
+// ═══ SHELL ═══
+function renderWarn(){
+  var w = '<div class="lastchk" style="font-size:12px;color:var(--mut,#8a9199);margin:0 0 10px">v0.64 · sources checked to 11 Dec 2026 · no doses in this tool; doses from your references</div>';
+  if(MISSING.length) w += '<div class="warn" style="padding:8px 10px;border:1px solid #b45309;border-radius:6px;margin-bottom:10px"><b>Data error:</b> unknown drug references: '+esc(MISSING.join(", "))+'</div>';
+  return w;
+}
+
+function renderHead(){
+  var set = function(id,on){ var el=document.getElementById(id); el.classList.toggle("on",on); };
+  set("bOrg", S.tab==="org"); set("bDrg", S.tab==="drug"); set("bCmb", S.tab==="combo");
+  var eb = document.getElementById("bEdit");
+  eb.textContent = "Edit: " + (S.edit?"on":"off");
+  eb.classList.toggle("on", S.edit);
+  document.querySelectorAll(".edit-only").forEach(function(el){ el.style.display = S.edit ? "inline-block" : "none"; });
+  document.getElementById("qwrap").style.display = S.tab==="combo" ? "none" : "";
+  document.body.classList.toggle("editing", S.edit);
+  var st = document.getElementById("estat");
+  st.textContent = S.edit ? (S.dirty ? "Edits are kept on this device. Use Save file to download an updated navigator." : "Edit mode. No unsaved changes.") : "";
+  document.getElementById("q").placeholder = S.tab==="org" ? "Search organism (e.g. ESBL, MRSA, Pseudomonas, malaria)…" : "Search drug or class (e.g. fluoroquinolone, azole, tetracycline)…";
+}
+
+function render(){
+  // Clear stale selections (e.g. a deleted organism)
+  if(S.org && !ORG_BY[S.org]) S.org = null;
+  if(S.drug && !DRUG_BY[S.drug]) S.drug = null;
+  renderHead();
+  var h = renderWarn();
+  if(S.tab==="org"){
+    if(S.org){ var o = ORG_BY[S.org]; h += S.edit ? renderOrgEdit(o) : renderOrgDetail(o); }
+    else h += renderOrgList();
+  } else if(S.tab==="drug"){
+    if(S.drug){ var d = DRUGS.filter(function(x){return x[0]===S.drug;})[0]; h += S.edit ? renderDrugEdit(d) : renderDrugDetail(d); }
+    else h += renderDrugList();
+  } else {
+    h += renderCombo();
+  }
+  document.getElementById("app").innerHTML = h;
+  renderSug();
+}
+
+// ═══ EDITING ═══
+function markDirty(){
+  S.dirty = true;
+  rebuild();
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({drugs:DRUGS, orgs:ORGS})); }catch(e){}
+}
+
+function onEdit(e){
+  var t = e.target;
+  if(!t || !t.dataset || !t.dataset.ef) return;
+  var v = t.type==="checkbox" ? t.checked : t.value;
+  var k = t.dataset.ef;
+  if(k==="o"){ var o = ORG_BY[t.dataset.id]; if(!o) return; o[+t.dataset.k] = v; }
+  else if(k==="r"){ var o2 = ORG_BY[t.dataset.id]; if(!o2) return; o2[4][+t.dataset.i][+t.dataset.k] = v; }
+  else if(k==="d"){ var d = DRUGS.filter(function(x){return x[0]===t.dataset.id;})[0]; if(!d) return; d[+t.dataset.k] = v; }
+  markDirty();
+  if(t.tagName==="SELECT") render(); // refresh names and labels (drug options, line labels)
+}
+
+function saveFile(){
+  var src = document.documentElement.outerHTML;
+  var a = src.indexOf("var DRUGS = ");
+  var b = src.indexOf("// ═══ VALIDATION / STATE ═══");
+  if(a<0 || b<0){ toast("Save error: data markers not found"); return; }
+  var json = function(x){ return JSON.stringify(x).replace(/<\//g,"<\\/"); };
+  var data = "var DRUGS = " + json(DRUGS) + ";\n\n// ═══ ORGANISM ENTRIES ═══\nvar ORGS = " + json(ORGS) + ";\n\n";
+  var out = "<!DOCTYPE html>\n" + src.slice(0,a) + data + src.slice(b);
+  var blob = new Blob([out], {type:"text/html;charset=utf-8"});
+  var link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "antimicrobial-coverage-navigator.html";
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  setTimeout(function(){ URL.revokeObjectURL(link.href); }, 1000);
+  S.dirty = false; renderHead();
+  toast("File downloaded. Replace your copy with it.");
+}
+
+function resetData(){
+  if(!confirm("Discard all edits made on this device and return to the data in this file?")) return;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  location.reload();
+}
+
+// ═══ EVENTS ═══
+var qEl = document.getElementById("q");
+
+qEl.addEventListener("input", function(e){
+  S.q = e.target.value;
+  S.org = null; S.drug = null;          // typing always returns to results
+  S.sugOpen = true; S.hl = 0;
+  if(S.tab==="combo") S.tab = "org";
+  render();
+});
+qEl.addEventListener("focus", function(){ S.sugOpen = true; renderSug(); });
+qEl.addEventListener("blur", function(){ setTimeout(function(){ S.sugOpen=false; renderSug(); }, 180); });
+qEl.addEventListener("keydown", function(e){
+  var items = suggestions(S.q.trim()).slice(0,8);
+  if(e.key==="ArrowDown"){ e.preventDefault(); S.hl = Math.min(items.length-1, S.hl+1); S.sugOpen=true; renderSug(); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); S.hl = Math.max(0, S.hl-1); renderSug(); }
+  else if(e.key==="Enter"){ if(items[S.hl]){ e.preventDefault(); pick(items[S.hl].k, items[S.hl].id); } }
+  else if(e.key==="Escape"){ S.q=""; qEl.value=""; S.sugOpen=false; render(); }
+});
+
+// Keep focus in the search box when tapping a suggestion
+document.addEventListener("mousedown", function(e){
+  if(e.target.closest && e.target.closest("#sug")) e.preventDefault();
+});
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest("[data-act]") : null;
+  if(!el) return;
+  var a = el.getAttribute("data-act"), v = el.getAttribute("data-v"), id = el.getAttribute("data-id");
+  if(a==="tab"){ S.tab = v; S.org = null; S.drug = null; S.q = ""; S.sugOpen = false; qEl.value = ""; }
+  else if(a==="grp"){ S.grp = v; }
+  else if(a==="org"){ S.tab="org"; S.org=v; S.drug=null; S.q=""; S.sugOpen=false; qEl.value=""; }
+  else if(a==="drug"){ S.tab="drug"; S.drug=v; S.org=null; S.q=""; S.sugOpen=false; qEl.value=""; }
+  else if(a==="pick"){ pick(el.getAttribute("data-k"), v); return; }
+  else if(a==="home"){ S.org = null; }
+  else if(a==="home-drug"){ S.drug = null; }
+  else if(a==="cmb-add"){ if(S.combo.indexOf(v)===-1) S.combo.push(v); S.comboQ = ""; }
+  else if(a==="cmb-rm"){ S.combo = S.combo.filter(function(x){return x!==v;}); }
+  else if(a==="toggle-edit"){ S.edit = !S.edit; }
+  else if(a==="save"){ saveFile(); return; }
+  else if(a==="reset-data"){ resetData(); return; }
+  else if(a==="new-org"){
+    var nid = "o"+Date.now();
+    ORGS.push([nid, "Gram-positive", "New organism", "", [], "", "", true]);
+    markDirty(); S.tab="org"; S.org=nid; S.q=""; qEl.value=""; S.sugOpen=false;
+  }
+  else if(a==="del-org"){
+    if(!confirm("Delete this organism?")) return;
+    ORGS = ORGS.filter(function(o){ return o[0]!==id; });
+    markDirty(); S.org = null;
+  }
+  else if(a==="new-drug"){
+    var did = "d"+Date.now();
+    DRUGS.push([did, "New agent", "", "", ""]);
+    markDirty(); S.tab="drug"; S.drug=did; S.q=""; qEl.value=""; S.sugOpen=false;
+  }
+  else if(a==="del-drug"){
+    if(!confirm("Delete this agent and remove it from every organism?")) return;
+    DRUGS = DRUGS.filter(function(d){ return d[0]!==id; });
+    ORGS.forEach(function(o){ o[4] = o[4].filter(function(r){ return r[0]!==id; }); });
+    markDirty(); S.drug = null;
+  }
+  else if(a==="add-row"){
+    var o = ORG_BY[id]; if(!o) return;
+    var used = o[4].map(function(r){return r[0];});
+    var free = DRUGS.map(function(d){return d[0];}).filter(function(x){ return used.indexOf(x)===-1; })[0];
+    if(!free){ toast("Every agent is already listed for this organism"); return; }
+    o[4].push([free, "L2", ""]);
+    markDirty();
+  }
+  else if(a==="del-row"){
+    var o3 = ORG_BY[id]; if(!o3) return;
+    o3[4].splice(+el.getAttribute("data-i"), 1);
+    markDirty();
+  }
+  render();
+});
+
+document.addEventListener("input", function(e){
+  if(e.target.id === "cq"){
+    S.comboQ = e.target.value; render();
+    var c = document.getElementById("cq");
+    if(c){ c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
+    return;
+  }
+  onEdit(e);
+});
+document.addEventListener("change", onEdit);
+
+render();
+</script>
+</body>
+</html>
