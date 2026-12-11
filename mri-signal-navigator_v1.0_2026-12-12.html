@@ -5,6 +5,8 @@
 <script>/*pwa-shim*/(function(){var K="nav-edits:"+location.pathname.split("/").pop();var sv=null;try{sv=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}var cur,base=null;Object.defineProperty(window,"APP_DATA",{configurable:true,get:function(){return cur},set:function(v){if(base===null){base=JSON.stringify(v,function(k,x){return k==="fmap"?undefined:x}).length;if(sv&&sv.base===base){cur=sv.data;return}if(sv){try{localStorage.setItem(K+".old",JSON.stringify(sv))}catch(e){}}}cur=v}});window.__pwaSaveEdits=function(){var d=JSON.stringify({base:base,data:cur},function(k,x){return k==="fmap"?undefined:x});localStorage.setItem(K,d)};window.__pwaResetEdits=function(){localStorage.removeItem(K);location.reload()};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="navigator-version" content="v1.0 · snapshot 2026-12-12 · Snapshot of uploaded content; entries partly unverified.">
+<meta name="navigator-built" content="no version recorded in file">
 <title>MRI Signal Navigator</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
@@ -825,6 +827,7 @@ window.addEventListener("DOMContentLoaded",function(){
   renderFoot();
 });
 </script>
+<div id="nav-stamp" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b949e;padding:10px 16px;text-align:center;border-top:1px solid #30363d">MRI Signal Navigator v1.0 · snapshot 2026-12-12 · Snapshot of uploaded content; entries partly unverified. · no version recorded in file</div>
 <script>/*pwa-post*/(function(){var o=window.saveFile;window.saveFile=function(){try{window.__pwaSaveEdits();if(typeof DIRTY!=="undefined")DIRTY=false;var m="Saved on this phone \u2713";if(typeof toast==="function")toast(m);else if(typeof showToast==="function")showToast(m)}catch(e){alert("Could not save edits: "+e)}};})();</script>
 </body>
 </html>

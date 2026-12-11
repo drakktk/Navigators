@@ -5,6 +5,8 @@
 <script>/*pwa-shim*/(function(){var K="nav-edits:"+location.pathname.split("/").pop();var sv=null;try{sv=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}var cur,base=null;Object.defineProperty(window,"APP_DATA",{configurable:true,get:function(){return cur},set:function(v){if(base===null){base=JSON.stringify(v,function(k,x){return k==="fmap"?undefined:x}).length;if(sv&&sv.base===base){cur=sv.data;return}if(sv){try{localStorage.setItem(K+".old",JSON.stringify(sv))}catch(e){}}}cur=v}});window.__pwaSaveEdits=function(){var d=JSON.stringify({base:base,data:cur},function(k,x){return k==="fmap"?undefined:x});localStorage.setItem(K,d)};window.__pwaResetEdits=function(){localStorage.removeItem(K);location.reload()};})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="navigator-version" content="v3.5 · snapshot 2026-12-12 · Snapshot. Vignette validation deferred; entries partly unverified.">
+<meta name="navigator-built" content="file version not recorded in file; v3.5 per project record">
 <title>Neuro Localization Navigator</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
@@ -443,7 +445,7 @@ function card(r,i,maxS,nPres){
 function detailHTML(s){
   var h='<div class="dt"><p><b>Anatomy</b>'+esc(s.anatomy)+'</p><p><b>Causes</b>'+esc(s.causes)+'</p><p class="mnm"><b>Must-not-miss</b>'+esc(s.mnm)+'</p><p><b>Next</b>'+esc(s.tests)+'</p>';
   if(s.vasc&&s.vasc.some(Boolean)){var vl=['Artery','Territory','Source','Imaging pitfall'];h+='<p><b>Vascular</b>'+s.vasc.map(function(v,i){return v?'<i style="color:var(--mu)">'+vl[i]+':</i> '+esc(v):'';}).filter(Boolean).join(' · ')+'</p>';}
-  if(s.links&&s.links.length){var FILES={MRI:'mri-signal-navigator.html',CT:'ct-navigator.html',ID:'bacterial-id-navigator.html',ABG:'acid-base-navigator.html'};var LB={MRI:'MRI Signal Navigator',CT:'CT Navigator',ID:'Bacterial ID Navigator',ABG:'Acid-Base Navigator'};h+='<p><b>Cross-reference</b>'+s.links.map(function(l){return '<a class="chip b" style="text-decoration:none" href="'+FILES[l[0]]+'" onclick="event.stopPropagation();copyTxt(\''+esc(l[1]).replace(/\'/g,"")+'\')" title="Open '+LB[l[0]]+' (same folder) – the entry name is copied for search">'+LB[l[0]]+': '+esc(l[1])+'</a>';}).join('')+'</p>';}
+  if(s.links&&s.links.length){var FILES={MRI:'mri-signal-navigator.html',CT:'ct-navigator.html',ID:'bacterial-id-navigator.html',ABG:'acid-base-navigator.html'};var LB={MRI:'MRI Signal Navigator',CT:'CT Navigator',ID:'Bacterial ID Navigator',ABG:'Acid-Base Navigator'};h+='<p><b>Cross-reference</b>'+s.links.map(function(l){return '<a class="chip b" style="text-decoration:none" href="'+FILES[l[0]]+'" target="_blank" onclick="event.stopPropagation();copyTxt(\''+esc(l[1]).replace(/\'/g,"")+'\')" title="Open '+LB[l[0]]+' (same folder) – the entry name is copied for search">'+LB[l[0]]+': '+esc(l[1])+'</a>';}).join('')+'</p>';}
   if(s.aka.length)h+='<p><b>Also called</b>'+esc(s.aka.join(', '))+'</p>';
   if(s.dom)h+='<p><b>Dominance</b>Assumes '+(s.dom==='D'?'language-dominant':'non-dominant')+' hemisphere (set in Analyzer).</p>';
   h+='<table class="ftab">'+s.f.slice().sort(function(a,b){return b[2]-a[2];}).map(function(t){return '<tr><td class="w">'+'★'.repeat(+t[2])+'</td><td>'+esc(F[t[0]].label)+'</td><td class="r">'+esc(REL_WORD[t[1]])+'</td></tr>';}).join('')+'</table>';
@@ -752,6 +754,7 @@ function renderCardio(){
 
 initSlots();renderExamples();renderAtlas();renderAbout();renderTree();renderTables();teachInit();renderCardio();
 </script>
+<div id="nav-stamp" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b949e;padding:10px 16px;text-align:center;border-top:1px solid #30363d">Neuro Localization Navigator v3.5 · snapshot 2026-12-12 · Snapshot. Vignette validation deferred; entries partly unverified. · file version not recorded in file; v3.5 per project record</div>
 <script>/*pwa-post*/(function(){var o=window.saveFile;window.saveFile=function(){try{window.__pwaSaveEdits();if(typeof DIRTY!=="undefined")DIRTY=false;var m="Saved on this phone \u2713";if(typeof toast==="function")toast(m);else if(typeof showToast==="function")showToast(m)}catch(e){alert("Could not save edits: "+e)}};})();</script>
 </body>
 </html>

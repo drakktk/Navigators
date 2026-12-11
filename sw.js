@@ -1,5 +1,5 @@
-const CACHE = "nav-v065";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./antimicrobial-navigator.html"];
+const CACHE = "nav-v066";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./antimicrobial-navigator_v0.64_2026-12-12.html"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));
 });
